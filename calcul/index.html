@@ -108,6 +108,15 @@ body.kbcache:not(.clavform) #kbRetour{display:flex}
 .tbltitre .tblnom{font-size:calc(15px * var(--z));font-weight:700;color:var(--ink);padding:6px 0;text-align:left}
 .tbltitre .addrow{padding:7px 10px;border-radius:8px;background:var(--key-op);font-size:13px;font-weight:600;white-space:nowrap}
 .tbl .rowh{font:inherit;color:inherit;padding:10px 0;text-align:left}
+.tbl .cell.choisie{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.tbl th small.lettre,.tbl td small.numl{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+.tbl td:first-child small.numl{display:inline;margin-right:7px;font-size:10px}
+#barreGrille{display:none;align-items:center;gap:4px;padding:6px 8px;border-top:1px solid var(--rule);background:var(--surface)}
+body.grille #barreGrille{display:flex}
+body.grille .panel .display{display:none}
+#barreGrille b{min-width:2.4em;text-align:center;font-size:13px;color:var(--accent)}
+#barreGrille input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:9px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+#barreGrille button{min-width:30px;height:36px;border-radius:8px;background:var(--key-op);font-size:15px;color:var(--ink)}
 .tbl .cell.vide{min-height:2.6em;background:color-mix(in srgb, var(--key-op) 45%, transparent)}
 .tbl table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--rule);padding:0}
@@ -385,6 +394,10 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;c
     <main class="sheet" id="sheet" aria-label="Lignes de calcul"></main>
   </div>
   <div class="panel">
+    <div id="barreGrille" aria-label="Case du tableau">
+      <b id="bgRef">B2</b><input id="bgIn" class="clav" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Contenu de la case">
+      <button type="button" data-g="egal" aria-label="Commencer une formule" title="Formule : touchez ensuite les cases">=</button><button type="button" data-g="haut" aria-label="Case du dessus">↑</button><button type="button" data-g="bas" aria-label="Case du dessous">↓</button><button type="button" data-g="gauche" aria-label="Case de gauche">←</button><button type="button" data-g="droite" aria-label="Case de droite">→</button><button type="button" data-g="recopier" aria-label="Recopier vers le bas" title="Recopier vers le bas">⇣</button><button type="button" data-g="fermer" aria-label="Terminer">✕</button>
+    </div>
     <div class="selbar" id="selbar" hidden></div>
     <div class="hint" id="hint" hidden></div>
     <section class="display" aria-live="polite">
@@ -1269,6 +1282,7 @@ function ensureActive(){
   return e;
 }
 function insert(text){
+  if(cible&&cible.remplacer){ cible.value=''; cible.remplacer=false; }
   const e=ensureActive();
   const a=e.selectionStart??e.value.length, b=e.selectionEnd??e.value.length;
   e.setRangeText(text,a,b,'end');
@@ -1449,6 +1463,7 @@ function renderSelbar(){
   b.lastChild.setAttribute('aria-label','Tout désélectionner');
 }
 function backspace(rep){
+  if(cible&&cible.remplacer){ cible.value=''; cible.remplacer=false; cibleSaisie(); return true; }
   const e=ensureActive(); const a=e.selectionStart, b=e.selectionEnd;
   if(a!==b) e.setRangeText('',a,b,'end');
   else if(a>0) e.setRangeText('',a-1,a,'end');
@@ -1457,6 +1472,7 @@ function backspace(rep){
   cur().lines[active]=e.value; save(); refresh(); return true;
 }
 function newLine(){
+  if(cible&&cible.onEntree) return cible.onEntree();
   if(cible){ const b=cible.closest('.sheetpanel')&&cible.closest('.sheetpanel').querySelector('.btn.primary'); if(b) b.click(); else cible.blur(); return; }
   const e=ensureActive(), s=cur(), pos=e.selectionStart??e.value.length;
   s.lines[active]=e.value;
@@ -2047,12 +2063,13 @@ function vvh(){ const h=window.visualViewport?visualViewport.height:innerHeight;
 vvh(); if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ vvh(); const a=document.activeElement; if(a&&a.closest&&a.closest('.over')) a.scrollIntoView({block:'nearest'}); });
 function poserCible(c){
   if(cible===c) return;
+  if(cible&&cible.onQuitte){ const f=cible.onQuitte; f(); }
   cible=c; cacherSugg(); document.body.classList.toggle('clavform',!!c);
   if(c){ const P=document.querySelector('.panel'); document.documentElement.style.setProperty('--panelH',P.offsetHeight+'px'); setTimeout(()=>c.scrollIntoView({block:'nearest'}),60); }
 }
 document.addEventListener('focusin',e=>{
   if(e.target.classList&&e.target.classList.contains('clav')){ poserCible(e.target); return; }
-  if(!cible || e.target.closest('#kbd,#tiles')) return;
+  if(!cible || e.target.closest('#kbd,#tiles,#barreGrille')) return;
   const dansFenetre=cible.closest('.over')&&cible.closest('.over').contains(e.target);
   if(!dansFenetre || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) poserCible(null);
 });
@@ -2173,13 +2190,13 @@ function renderTableau(){
   const neg=v=>state.prefs.neg&&v<0, pointe=attendValeur();
   tabs.forEach((tb,n)=>{
     const cellule=it=>{ if(!it) return el('td');
-      const x=it.x, ok=x&&x.kind==='value', err=x&&x.kind==='error'&&x.msg!=='Calcul vide';
-      return el('td',null,el('button',{type:'button',className:'cell'+(it.i===active?' on':'')+(ok&&neg(x.value)?' neg':'')+(ok?'':' vide'),textContent:ok?show(x):err?'⚠':'',title:err?x.msg:'','data-i':it.i})); };
+      const x=it.x, ok=x&&x.kind==='value', dd=decoupe(s.lines[it.i].trim()), err=x&&x.kind==='error'&&x.msg!=='Calcul vide'&&!(dd&&!dd.f.trim());
+      return el('td',null,el('button',{type:'button',className:'cell'+(caseChoisie&&caseChoisie.i===it.i?' choisie':'')+(it.i===active&&!caseChoisie?' on':'')+(ok&&neg(x.value)?' neg':'')+(ok?'':' vide'),textContent:ok?show(x):err?'⚠':'',title:err?x.msg:'','data-i':it.i})); };
     const tb2=el('table',null,
-      el('thead',null,el('tr',null,el('th',{textContent:tb.annuel?'Année':''}),...tb.cols.map((c,k)=>el('th',{textContent:c.nom,'data-col':k,title:'Toucher pour modifier'})),
+      el('thead',null,el('tr',null,el('th',null,el('small',{className:'lettre',textContent:'A'}),tb.annuel?'Année':''),...tb.cols.map((c,k)=>el('th',{'data-col':k,title:'Toucher pour modifier'},el('small',{className:'lettre',textContent:lettreCol(k+1)}),c.nom)),
         el('th',{className:'plus'},el('button',{type:'button',className:'addcol',textContent:'+ Colonne'})))),
-      el('tbody',null,...tb.annees.map(y=>el('tr',null,
-          el('td',null,tb.auto?String(y):el('button',{type:'button',className:'rowh','data-row':String(y),textContent:libLigne(tb,y)}),tb.notes[y]?el('small',{textContent:tb.notes[y]}):null),
+      el('tbody',null,...tb.annees.map((y,ri)=>el('tr',null,
+          el('td',null,el('small',{className:'numl',textContent:String(ri+2)}),tb.auto?String(y):el('button',{type:'button',className:'rowh','data-row':String(y),textContent:libLigne(tb,y)}),tb.notes[y]?el('small',{textContent:tb.notes[y]}):null),
           ...tb.cols.map(c=>cellule(c.vals[y])),el('td'))),
         el('tr',{className:'tot'},el('td',{textContent:'Total'}),...tb.cols.map(c=>{
           if(c.pct) return el('td');
@@ -2202,8 +2219,11 @@ sheetEl.addEventListener('click',e=>{
   const rh=e.target.closest('.rowh'); if(rh){ tabCourant=tb; openLigneTableau(rh.dataset.row); return; }
   const c=e.target.closest('.cell'); if(!c) return;
   const j=+c.dataset.i;
-  if(active!==j && attendValeur()){ insert('L'+(j+1)); return; }
-  setActive(j); refresh(); focusRow(j);
+  if(attendValeur() && !(caseChoisie&&caseChoisie.i===j)){
+    const pos=caseChoisie&&cible===$('bgIn')&&tb===tabCase()?posDe(tb,j):null;
+    insert(pos?lettreCol(pos.c+1)+(pos.r+2):'L'+(j+1)); return; }
+  const pos=posDe(tb,j); if(!pos) return;
+  choisirCase(tb,pos.c,pos.r,caseChoisie&&caseChoisie.i===j);
 });
 function chipsVariables(met){
   const vs=[]; results.forEach(r=>{ if(r&&r.kind==='value'&&r.name&&!vs.some(v=>v.n===r.name)) vs.push({n:r.name,v:show(r)}); });
@@ -2246,6 +2266,80 @@ function ajouterCroix(B){
   });
 }
 // Renommer une colonne : doigt maintenu (ou toucher) sur son titre ; le titre du bloc et les lignes suivent
+
+
+/* --- saisie façon Excel : une case choisie, sa formule dans la barre au-dessus du clavier --- */
+// Colonnes A (années / libellés), B, C… (sans L, réservée aux lignes) ; ligne 1 = titres, données à partir de 2.
+const LETTRES='ABCDEFGHIJKMNOPQRSTUVWXYZ';
+const lettreCol=k=>LETTRES[k]||('Z'+k);
+let caseChoisie=null;   // {h, i (ligne de la feuille), c, r}
+const tabCase=()=>caseChoisie?tabs.find(t=>t.h===caseChoisie.h):null;
+function posDe(tb,i){ for(let c=0;c<tb.cols.length;c++) for(let r=0;r<tb.annees.length;r++){ const it=tb.cols[c].vals[tb.annees[r]]; if(it&&it.i===i) return {c,r}; } return null; }
+function versA1(tb,f){ return f.replace(/\b[lL](\d+)\b/g,(m,n)=>{ const p=posDe(tb,+n-1); return p?lettreCol(p.c+1)+(p.r+2):m; }); }
+function depuisA1(tb,f){
+  return f.replace(/^\s*=\s*/,'').replace(/\$?\b([A-KM-Z])\$?([1-9]\d*)\b/g,(m,l,n)=>{
+    const k=LETTRES.indexOf(l), r=+n-2; if(r<0||r>=tb.annees.length) return m;
+    if(k===0) return tb.annuel?String(tb.annees[r]):m;
+    const c=tb.cols[k-1], it=c&&c.vals[tb.annees[r]]; return it?'L'+(it.i+1):m; });
+}
+const bgIn=$('bgIn');
+function choisirCase(tb,c,r,editer){
+  valider();
+  const it=tb.cols[c]&&tb.cols[c].vals[tb.annees[r]]; if(!it) return;
+  caseChoisie={h:tb.h,i:it.i,c,r};
+  const d=decoupe(cur().lines[it.i].trim());
+  $('bgRef').textContent=lettreCol(c+1)+(r+2);
+  bgIn.value=d?versA1(tb,d.f.trim()):''; bgIn.dataset.orig=bgIn.value;
+  bgIn.remplacer=!editer;
+  document.body.classList.add('grille'); document.body.classList.remove('kbcache');
+  if(document.activeElement!==bgIn) bgIn.focus({preventScroll:true}); else poserCible(bgIn);
+  const n=bgIn.value.length; try{ bgIn.setSelectionRange(n,n); }catch(e){}
+  renderTableau();
+  const b=sheetEl.querySelector('.tbl .cell[data-i="'+it.i+'"]'); if(b) b.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function valider(){
+  if(!caseChoisie) return;
+  const tb=tabCase(), v=bgIn.value.trim(); if(!tb||v===bgIn.dataset.orig) return;
+  const s=cur(), L=s.lines, d=decoupe(L[caseChoisie.i].trim()); if(!d) return;
+  L[caseChoisie.i]=d.lab+' : '+depuisA1(tb,v); bgIn.dataset.orig=v;
+  save(); refresh();
+}
+function deplacer(dc,dr){
+  const tb=tabCase(); if(!tb) return;
+  const c=Math.max(0,Math.min(tb.cols.length-1,caseChoisie.c+dc)), r=Math.max(0,Math.min(tb.annees.length-1,caseChoisie.r+dr));
+  valider(); const t2=tabCase()||tb; choisirCase(t2,c,r,false);
+}
+function quitterGrille(){
+  valider(); caseChoisie=null; document.body.classList.remove('grille');
+  if(cible===bgIn){ bgIn.onQuitte=null; poserCible(null); bgIn.onQuitte=quitterGrilleSilence; }
+  bgIn.blur(); renderTableau();
+}
+function quitterGrilleSilence(){ valider(); caseChoisie=null; document.body.classList.remove('grille'); setTimeout(renderTableau,0); }
+bgIn.onQuitte=quitterGrilleSilence;
+bgIn.onEntree=()=>{ deplacer(0,1); };
+bgIn.addEventListener('pointerdown',()=>{ bgIn.remplacer=false; });
+// Recopier vers le bas : la formule suit la ligne (B2 devient B3, B4…), comme dans Excel
+function recopierBas(){
+  valider(); const tb=tabCase(); if(!tb) return;
+  const {c,r}=caseChoisie, col=tb.cols[c], src=col.vals[tb.annees[r]];
+  const s=cur(), L=s.lines, d0=decoupe(L[src.i].trim()); if(!d0) return;
+  undoLines={id:s.id,lines:L.slice()}; let n=0;
+  for(let t=r+1;t<tb.annees.length;t++){
+    const it=col.vals[tb.annees[t]]; if(!it) continue; let manque=false;
+    let f=d0.f.trim().replace(/\b[lL](\d+)\b/g,(m,k)=>{ const p=posDe(tb,+k-1); if(!p) return m;
+      const cible2=tb.cols[p.c].vals[tb.annees[p.r+t-r]]; if(!cible2){ manque=true; return m; } return 'L'+(cible2.i+1); });
+    if(tb.annuel) f=f.replace(new RegExp('(^|[^\\d,.])'+tb.annees[r]+'(?![\\d,.])','g'),'$1'+tb.annees[t]);
+    if(manque) continue;
+    const d=decoupe(L[it.i].trim()); L[it.i]=(d?d.lab:L[it.i])+' : '+f; n++;
+  }
+  save(); refresh(); choisirCase(tabs.find(x=>x.h===tb.h)||tb,c,r,false);
+  annulable(s,n+' case'+(n>1?'s':'')+' recopiée'+(n>1?'s':''));
+}
+$('barreGrille').addEventListener('pointerdown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
+$('barreGrille').addEventListener('click',e=>{
+  const g=e.target.closest('button'); if(!g) return;
+  ({egal:()=>insert('='),haut:()=>deplacer(0,-1),bas:()=>deplacer(0,1),gauche:()=>deplacer(-1,0),droite:()=>deplacer(1,0),recopier:recopierBas,fermer:quitterGrille})[g.dataset.g]();
+});
 
 /* --- formules de colonne : [Colonne] = même ligne, [Colonne -1] = ligne d'avant, [Année] --- */
 const etiquette=(tb,nom,k)=>tb.annuel?nom+' '+k+(tb.notes[k]?' ('+tb.notes[k]+')':''):nom+' · '+k;
