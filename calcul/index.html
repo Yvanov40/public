@@ -102,7 +102,13 @@ body.kbcache:not(.clavform) #kbRetour{display:flex}
 .res:empty{padding:0}
 /* Séries en tableau : années en lignes, séries en colonnes */
 .row.entab{display:none}
-.tbl{overflow-x:auto;border-bottom:1px solid var(--rule);background:var(--surface)}
+.tbl{border-bottom:1px solid var(--rule);background:var(--surface)}
+.tblscroll{overflow-x:auto}
+.tbltitre{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px 2px 12px}
+.tbltitre .tblnom{font-size:calc(15px * var(--z));font-weight:700;color:var(--ink);padding:6px 0;text-align:left}
+.tbltitre .addrow{padding:7px 10px;border-radius:8px;background:var(--key-op);font-size:13px;font-weight:600;white-space:nowrap}
+.tbl .rowh{font:inherit;color:inherit;padding:10px 0;text-align:left}
+.tbl .cell.vide{min-height:2.6em;background:color-mix(in srgb, var(--key-op) 45%, transparent)}
 .tbl table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--rule);padding:0}
 .tbl th{font-weight:600;font-size:calc(12.5px * var(--z));color:var(--ink);padding:10px 10px 8px;white-space:normal;vertical-align:bottom;min-width:6em;line-height:1.2;border-bottom:1px solid var(--ink)}
@@ -2092,60 +2098,113 @@ function copy(text,msg){
   $('kbRetour').addEventListener('click',()=>{ cacher(false); ensureActive(); });
 })();
 
-/* ===================== Séries en tableau ===================== */
-// Les lignes « Intérêts 2026 », « Résultat 2026 »… s'affichent en tableau (années en lignes, séries en colonnes) ;
-// les lignes uniques (loyer, taux, emprunt…) restent des lignes. Rien ne change dans la feuille elle-même.
-function tableauInfo(){
-  const s=cur(), L=s.lines, T=seriesDe(s,results); if(!T) return null;
+/* ===================== Tableaux ===================== */
+// Une feuille reste faite de lignes. Un tableau est une suite de lignes rangées ainsi :
+//   ## Nom du tableau
+//   # Colonne            (une colonne = un bloc)
+//   Colonne 2026 : …     (lignes en années)  ou  Colonne · Loyer : …  (lignes en libellés)
+//   Total : total
+// Les séries « X 2026 » écrites hors d'un tableau forment toujours un tableau automatique.
+const RE_LIGNE_AN=/^(.*?)\s+((?:19|20)\d{2})\s*(?:\(([^)]*)\))?$/u, RE_LIGNE_LIB=/^(.+?)\s+·\s+(.+)$/u;
+const decoupe=t=>{ const m=t.match(/^((?:[^:()=<>]|\([^()]*\))+?)\s*:\s*(.*)$/); return m&&/\p{L}/u.test(m[1])?{lab:m[1].trim(),f:m[2]}:null; };
+function celluleDe(lab){ let m=lab.match(RE_LIGNE_LIB); if(m) return {stem:m[1].trim(),key:m[2].trim(),note:''};
+  m=lab.match(RE_LIGNE_AN); return m&&m[1].trim()?{stem:m[1].trim(),key:+m[2],note:(m[3]||'').trim()}:null; }
+function tablesDe(s,r){
+  const L=s.lines, tabs=[];
+  for(let h=0;h<L.length;h++){
+    const t=L[h].trim(); if(!/^##(?!#)/.test(t)) continue;
+    const tb={h,nom:t.replace(/^##\s*/,'').trim()||'Tableau',cols:[],annees:[],notes:{},cache:new Set([h])};
+    let col=null, j=h+1;
+    for(;j<L.length;j++){
+      const u=L[j].trim();
+      if(u.startsWith('##')) break;
+      if(u.startsWith('#')){
+        let k=j+1; while(k<L.length&&!L[k].trim()) k++;
+        const d=k<L.length?decoupe(L[k].trim()):null; if(!d||!celluleDe(d.lab)) break;
+        col={nom:u.replace(/^#\s*/,'').trim()||'Colonne',titre:j,vals:{},stem:null,total:-1,fin:j}; tb.cols.push(col); tb.cache.add(j); continue;
+      }
+      if(!u) break;   // une ligne vide termine le tableau
+      if(!col) break;
+      if(r[j]&&r[j].isTotal){ col.total=j; col.fin=j; tb.cache.add(j); continue; }
+      const d=decoupe(u), c=d&&celluleDe(d.lab); if(!c) break;
+      if(!col.stem) col.stem=c.stem; else if(c.stem.toLowerCase()!==col.stem.toLowerCase()) break;
+      col.vals[c.key]={i:j,x:r[j],stem:c.stem,key:c.key}; col.fin=j; tb.cache.add(j);
+      if(c.note&&!tb.notes[c.key]) tb.notes[c.key]=c.note;
+      if(!tb.annees.includes(c.key)) tb.annees.push(c.key);
+    }
+    const fin=j-1; tb.fin=fin; tb.annuel=tb.annees.every(k=>typeof k==='number');
+    if(tb.annuel) tb.annees.sort((a,b)=>a-b);
+    tb.cols.forEach(c=>{ const v=Object.values(c.vals).filter(it=>it.x&&it.x.kind==='value');
+      c.argent=v.some(it=>it.x.cur==='€'); c.pct=v.length>0&&v.every(it=>it.x.isPct); });
+    const vus={}; tb.cols.forEach(c=>{ const k=c.nom.toLowerCase(); vus[k]=(vus[k]||0)+1; if(vus[k]>1) c.nom+=' ('+vus[k]+')'; });
+    tabs.push(tb); h=fin;
+  }
+  return tabs;
+}
+// Séries hors tableau : un tableau automatique, comme avant
+function tableauAuto(dans){
+  const s=cur(), L=s.lines, T=seriesDe({lines:L.map((t,i)=>dans.has(i)?'':t)},results); if(!T) return null;
   const inSerie=new Set(T.cols.flatMap(c=>Object.values(c.vals).map(it=>it.i))), cache=new Set(inSerie);
   for(let k=0;k<L.length;k++){
-    if(!L[k].trim().startsWith('#')) continue;
+    if(dans.has(k)||!L[k].trim().startsWith('#')) continue;
     const bloc=[]; for(let j=k+1;j<L.length && !L[j].trim().startsWith('#');j++) bloc.push(j);
     const utiles=bloc.filter(b=>L[b].trim()!=='');
     if(utiles.some(b=>inSerie.has(b)) && utiles.every(b=>inSerie.has(b)||(results[b]&&results[b].isTotal))){ cache.add(k); bloc.forEach(b=>cache.add(b)); }
   }
-  cache.delete(L.length-1);
-  return {T,cache};
+  T.cols.forEach(c=>{ Object.values(c.vals).forEach(it=>{ it.key=it.year; }); c.titre=titreDe(Object.values(c.vals)[0].i); });
+  return {auto:true,h:-1,nom:null,cols:T.cols,annees:T.annees,notes:T.notes,cache,annuel:true,fin:Math.max(...cache)};
 }
-let tabInfo=null;
-// En cours de formule (après +, −, ×, (, ; …), toucher une case insère sa référence, comme dans un tableur
+let tabs=[], tabCourant=null;
+const tabDe=elt=>{ const w=elt&&elt.closest('.tbl'); return w?tabs[+w.dataset.t]:null; };
 function attendValeur(){
-  const e=active>=0?inputAt(active):null; if(!e||document.activeElement!==e) return false;
+  const e=cible||(active>=0?inputAt(active):null); if(!e||document.activeElement!==e) return false;
   const avant=e.value.slice(0,e.selectionStart??e.value.length).trimEnd();
   return /[+\-−×*\/÷^(;=<>≤≥]$/.test(avant) || /^[^:#]*\p{L}[^:]*:$/u.test(avant);
 }
+const libLigne=(tb,k)=>tb.annuel?String(k):k;
 function renderTableau(){
   sheetEl.querySelectorAll('.tbl').forEach(x=>x.remove());
-  tabInfo=state.prefs.tableau!==false&&!sel.size?tableauInfo():null;
+  const s=cur(), voir=state.prefs.tableau!==false&&!sel.size; tabs=voir?tablesDe(s,results):[];
+  const dans=new Set(tabs.flatMap(tb=>[...tb.cache]));
+  const auto=voir?tableauAuto(dans):null; if(auto) tabs.push(auto);
   $('tabBtn').setAttribute('aria-pressed',String(state.prefs.tableau!==false));
-  sheetEl.querySelectorAll('.row').forEach(row=>{ const i=+row.dataset.i; row.classList.toggle('entab',!!tabInfo&&tabInfo.cache.has(i)&&i!==active); });
-  if(!tabInfo) return;
-  const {T,cache}=tabInfo, first=Math.min(...cache), row0=sheetEl.querySelector('.row[data-i="'+first+'"]');
-  const neg=v=>state.prefs.neg&&v<0;
-  const tb=el('table',null,
-    el('thead',null,el('tr',null,el('th',{textContent:'Année'}),...T.cols.map((c,k)=>el('th',{textContent:c.nom,'data-col':k,title:'Maintenir pour renommer'})),
-      el('th',{className:'plus'},el('button',{type:'button',className:'addcol',textContent:'+ Colonne','aria-label':'Ajouter une colonne calculée'})))),
-    el('tbody',null,...T.annees.map(y=>el('tr',null,el('td',null,String(y),T.notes[y]?el('small',{textContent:T.notes[y]}):null),
-      ...T.cols.map(c=>{ const it=c.vals[y]; if(!it) return el('td');
-        return el('td',null,el('button',{type:'button',className:'cell'+(it.i===active?' on':'')+(neg(it.x.value)?' neg':''),textContent:show(it.x),'data-i':it.i,'aria-label':c.nom+' '+y+' : '+show(it.x)})); }),el('td'))),
-      el('tr',{className:'tot'},el('td',{textContent:'Total'}),...T.cols.map(c=>{
-        if(c.pct) return el('td');
-        const v=Object.values(c.vals).reduce((a,it)=>a+(it.x.isPct?0:it.x.value),0);
-        return el('td',{className:neg(v)?'neg':'',textContent:fmt(v,c.argent)+(c.argent?' €':'')}); }),el('td'))));
-  const w=el('div',{className:'tbl'+(attendValeur()?' pointe':'')},tb);
-  if(row0) sheetEl.insertBefore(w,row0); else sheetEl.appendChild(w);
+  const cache=new Set(tabs.flatMap(tb=>[...tb.cache])); cache.delete(s.lines.length-1);
+  sheetEl.querySelectorAll('.row').forEach(row=>{ const i=+row.dataset.i; row.classList.toggle('entab',cache.has(i)&&i!==active); });
+  const neg=v=>state.prefs.neg&&v<0, pointe=attendValeur();
+  tabs.forEach((tb,n)=>{
+    const cellule=it=>{ if(!it) return el('td');
+      const x=it.x, ok=x&&x.kind==='value', err=x&&x.kind==='error'&&x.msg!=='Calcul vide';
+      return el('td',null,el('button',{type:'button',className:'cell'+(it.i===active?' on':'')+(ok&&neg(x.value)?' neg':'')+(ok?'':' vide'),textContent:ok?show(x):err?'⚠':'',title:err?x.msg:'','data-i':it.i})); };
+    const tb2=el('table',null,
+      el('thead',null,el('tr',null,el('th',{textContent:tb.annuel?'Année':''}),...tb.cols.map((c,k)=>el('th',{textContent:c.nom,'data-col':k,title:'Toucher pour modifier'})),
+        el('th',{className:'plus'},el('button',{type:'button',className:'addcol',textContent:'+ Colonne'})))),
+      el('tbody',null,...tb.annees.map(y=>el('tr',null,
+          el('td',null,tb.auto?String(y):el('button',{type:'button',className:'rowh','data-row':String(y),textContent:libLigne(tb,y)}),tb.notes[y]?el('small',{textContent:tb.notes[y]}):null),
+          ...tb.cols.map(c=>cellule(c.vals[y])),el('td'))),
+        el('tr',{className:'tot'},el('td',{textContent:'Total'}),...tb.cols.map(c=>{
+          if(c.pct) return el('td');
+          const v=Object.values(c.vals).reduce((a,it)=>a+(it.x&&it.x.kind==='value'&&!it.x.isPct?it.x.value:0),0);
+          return el('td',{className:neg(v)?'neg':'',textContent:fmt(v,c.argent)+(c.argent?' €':'')}); }),el('td'))));
+    const w=el('div',{className:'tbl'+(pointe?' pointe':''),'data-t':n},
+      tb.auto?null:el('div',{className:'tbltitre'},el('button',{type:'button',className:'tblnom',textContent:tb.nom}),
+        el('button',{type:'button',className:'addrow',textContent:'+ Ligne'})),
+      el('div',{className:'tblscroll'},tb2));
+    const avant=sheetEl.querySelector('.row[data-i="'+(tb.auto?Math.min(...tb.cache):tb.h)+'"]');
+    if(avant) sheetEl.insertBefore(w,avant); else sheetEl.appendChild(w);
+  });
 }
 sheetEl.addEventListener('pointerdown',e=>{ if(e.target.closest('.tbl button')) e.preventDefault(); });
 sheetEl.addEventListener('click',e=>{
-  if(e.target.closest('.addcol')){ openColonne(); return; }
-  const c=e.target.closest('.tbl .cell'); if(!c) return;
+  const tb=tabDe(e.target); if(!tb) return;
+  if(e.target.closest('.addcol')){ tabCourant=tb; openColonne(); return; }
+  if(e.target.closest('.addrow')){ tabCourant=tb; ajouterLigneTableau(); return; }
+  if(e.target.closest('.tblnom')){ tabCourant=tb; openTableau(); return; }
+  const rh=e.target.closest('.rowh'); if(rh){ tabCourant=tb; openLigneTableau(rh.dataset.row); return; }
+  const c=e.target.closest('.cell'); if(!c) return;
   const j=+c.dataset.i;
   if(active!==j && attendValeur()){ insert('L'+(j+1)); return; }
   setActive(j); refresh(); focusRow(j);
 });
-$('tabBtn').addEventListener('click',()=>{ setPref('tableau',state.prefs.tableau===false); toast(state.prefs.tableau===false?'Séries affichées en lignes':'Séries affichées en tableau'); });
-
-// Dans les formulaires de formule : variables de la feuille (imposition = 30 %) et tuiles de formules
 function chipsVariables(met){
   const vs=[]; results.forEach(r=>{ if(r&&r.kind==='value'&&r.name&&!vs.some(v=>v.n===r.name)) vs.push({n:r.name,v:show(r)}); });
   if(!vs.length) return el('div',{className:'chips'},el('small',{textContent:'Variables : écrivez une ligne comme « imposition = 30 % » dans la feuille pour l’utiliser ici.'}));
@@ -2187,139 +2246,263 @@ function ajouterCroix(B){
   });
 }
 // Renommer une colonne : doigt maintenu (ou toucher) sur son titre ; le titre du bloc et les lignes suivent
+
+/* --- formules de colonne : [Colonne] = même ligne, [Colonne -1] = ligne d'avant, [Année] --- */
+const etiquette=(tb,nom,k)=>tb.annuel?nom+' '+k+(tb.notes[k]?' ('+tb.notes[k]+')':''):nom+' · '+k;
+const colNommee=(tb,n)=>tb.cols.find(c=>c.nom.toLowerCase()===n.trim().toLowerCase());
+function inconnue(f,tb){ for(const m of f.matchAll(/\[([^\]]+?)(?:\s*-\s*1)?\]/g)){ const n=m[1].trim(); if(/^ann[ée]e$/i.test(n)){ if(!tb.annuel) return n; continue; } if(!colNommee(tb,n)) return n; } return null; }
+function formulePour(f,tb,y,r){
+  let manque=false;
+  const g=f.replace(/\[([^\]]+?)(\s*-\s*1)?\]/g,(m,n,moins)=>{
+    if(/^ann[ée]e$/i.test(n.trim())) return String(y);
+    const x=colNommee(tb,n), yy=moins?(r>0?tb.annees[r-1]:null):y, it=x&&yy!=null&&x.vals[yy];
+    if(!it){ manque=true; return m; } return 'L'+(it.i+1); });
+  return manque?null:g;
+}
+function formuleColonne(c,tb){
+  const L=cur().lines, g=[];
+  tb.annees.forEach((y,r)=>{ const it=c.vals[y]; if(!it) return;
+    const d=decoupe(L[it.i].trim()); if(!d||!d.f.trim()) return;
+    let f=d.f.trim().replace(/\b[lL](\d+)\b/g,(m,n)=>{ const j=+n-1, p=r>0?tb.annees[r-1]:null;
+      for(const x of tb.cols){ if(x.vals[y]&&x.vals[y].i===j) return '['+x.nom+']'; if(p!=null&&x.vals[p]&&x.vals[p].i===j) return '['+x.nom+' -1]'; }
+      return m; });
+    if(tb.annuel) f=f.replace(new RegExp('(^|[^\\d,.])'+y+'(?![\\d,.])','g'),'$1[Année]');
+    g.push(f);
+  });
+  const n={}; g.forEach(x=>{ n[x]=(n[x]||0)+1; });
+  const f=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';
+  return {f,pareil:g.every(x=>x===f),vide:!g.length};
+}
+function chipsColonnes(tb,met,sauf){
+  const cs=tb.cols.filter(x=>x!==sauf);
+  return el('div',{className:'chips'},el('small',{textContent:'Colonnes (même ligne, ou ligne d’avant)'}),
+    ...cs.map(x=>el('button',{className:'btn',type:'button',textContent:x.nom,on:{click:()=>met('['+x.nom+']')}})),
+    ...[...cs,...(sauf?[sauf]:[])].map(x=>el('button',{className:'btn',type:'button',textContent:x.nom+' ↑',title:'valeur de la ligne d’avant',on:{click:()=>met('['+x.nom+' -1]')}})),
+    ...(tb.annuel?[el('button',{className:'btn',type:'button',textContent:'Année',on:{click:()=>met('[Année]')}})]:[]));
+}
+function chipsOperations(met,tu){
+  return el('div',{className:'chips'},el('small',{textContent:'Opérations et formules'}),...['+','−','×','÷','max(…; 0)'].map(o=>el('button',{className:'btn',type:'button',textContent:o,on:{click:()=>met(o==='max(…; 0)'?'max(':' '+o+' ')}})),tu.btn);
+}
+const NOTE_COL='Laissez la formule vide pour remplir les cases à la main. [Loyer] = la case de la même ligne, [Loyer -1] = celle de la ligne d’avant (ex. [Loyer -1] × (1 + 2 %) pour indexer ; la 1re ligne reste à remplir), [Année] = l’année de la ligne. max([Résultat]; 0) × 30 % : 0 si négatif, sinon × taux.';
+function annulable(s,msg){
+  toast(msg,{label:'Annuler',fn:()=>{ const t=state.sheets.find(x=>x.id===undoLines.id); if(!t) return;
+    t.lines=undoLines.lines; undoLines=null; state.cur=t.id; active=-1; save(); renderAll(); toast('Modification annulée'); }});
+}
+
+/* --- colonnes : ajouter, modifier, renommer, supprimer --- */
+let colOpts={nom:'Impôt',f:''};
+function openColonne(){
+  const tb=tabCourant; if(!tb) return;
+  $('formTitle').textContent='Nouvelle colonne'+(tb.nom?' · '+tb.nom:'');
+  const B=$('formBody'); B.innerHTML='';
+  const st='flex:1 1 100%;width:100%;text-align:left;margin-top:6px';
+  const dern=tb.cols.find(c=>/r[ée]sultat/i.test(c.nom))||tb.cols[tb.cols.length-1];
+  const fIn=el('input',{id:'coF',className:'clav',inputMode:'none',value:colOpts.f||(tb.auto&&dern?'max(['+dern.nom+']; 0) × 30 %':''),autocomplete:'off',autocapitalize:'off',spellcheck:false,style:st,placeholder:'vide = cases à remplir'});
+  const met=inserer(fIn), tu=choixTuiles(met);
+  B.append(
+    el('label',null,el('span',null,'Titre de la colonne'),el('input',{id:'coN',className:'clav',inputMode:'none',value:colOpts.nom,autocomplete:'off'})),
+    el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'facultative ; touchez une colonne pour l’ajouter'})),fIn),
+    chipsColonnes(tb,met,null), chipsVariables(met), chipsOperations(met,tu), tu.box,
+    el('p',{className:'note',textContent:NOTE_COL}),
+    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter la colonne',on:{click:addColonne}})));
+  ajouterCroix(B);
+  showOver('formOver');
+}
+function addColonne(){
+  const tb=tabCourant; if(!tb) return;
+  const nom=($('coN').value.trim()||'Colonne').replace(/^#+\s*/,'').replace(/[:=·]/g,''), f=$('coF').value.trim();
+  if(tb.cols.some(c=>c.nom.toLowerCase()===nom.toLowerCase())){ toast('Une colonne s’appelle déjà « '+nom+' » : choisissez un autre nom'); return; }
+  const inc=f&&inconnue(f,tb); if(inc){ toast('Colonne inconnue : '+inc); return; }
+  colOpts={nom,f};
+  const out=['# '+nom];
+  tb.annees.forEach((y,r)=>{ const g=f?formulePour(f,tb,y,r):'';
+    if(tb.auto){ if(g) out.push(etiquette(tb,nom,y)+' : '+g); } else out.push(etiquette(tb,nom,y)+' : '+(g||'')); });
+  if(out.length<2){ toast('Aucune ligne à calculer avec cette formule'); return; }
+  out.push('Total : total');
+  const s=cur(); undoLines={id:s.id,lines:s.lines.slice()};
+  closeOver(); insertLines(tb.fin+1,out); active=s.lines.length-1; save(); renderRows(); focusRow(active);
+  annulable(s,'Colonne « '+nom+' » ajoutée');
+}
+// Toucher (ou maintenir) le titre d'une colonne : la modifier
 (()=>{ let t=null;
   const stop=()=>{ clearTimeout(t); t=null; };
-  sheetEl.addEventListener('pointerdown',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(!th) return; e.preventDefault(); stop(); t=setTimeout(()=>{ t=null; buzz(20); openRenommer(+th.dataset.col); },500); });
+  sheetEl.addEventListener('pointerdown',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(!th) return; e.preventDefault(); stop(); t=setTimeout(()=>{ t=null; buzz(20); tabCourant=tabDe(th); openRenommer(+th.dataset.col); },500); });
   ['pointerup','pointercancel','pointerleave'].forEach(n=>sheetEl.addEventListener(n,stop));
   sheetEl.addEventListener('pointermove',e=>{ if(t&&e.target.closest&&!e.target.closest('.tbl th[data-col]')) stop(); });
-  sheetEl.addEventListener('click',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(th&&!document.getElementById('formOver').classList.contains('open')) openRenommer(+th.dataset.col); });
+  sheetEl.addEventListener('click',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(th&&!document.getElementById('formOver').classList.contains('open')){ tabCourant=tabDe(th); openRenommer(+th.dataset.col); } });
 })();
-// Formule d'une colonne, écrite avec les noms des autres colonnes ([Intérêts]…), lue sur ses lignes
-function formuleColonne(c,T){
-  const L=cur().lines, g=[];
-  T.annees.forEach(y=>{ const it=c.vals[y]; if(!it) return;
-    const t=L[it.i], p=t.indexOf(':'); if(p<0) return;
-    g.push(t.slice(p+1).trim().replace(/\b[lL](\d+)\b/g,(m,n)=>{ const j=+n-1, col=T.cols.find(x=>x.vals[y]&&x.vals[y].i===j); return col?'['+col.nom+']':m; }));
-  });
-  return {f:g[0]||'',pareil:g.every(x=>x===g[0])};
-}
 function openRenommer(k){
-  const T=tabInfo&&tabInfo.T, c=T&&T.cols[k]; if(!c) return;
+  const tb=tabCourant, c=tb&&tb.cols[k]; if(!c) return;
   if(document.getElementById('formOver').classList.contains('open')) return;
-  const F=formuleColonne(c,T);
+  const F=formuleColonne(c,tb);
   $('formTitle').textContent='Modifier la colonne';
   const B=$('formBody'); B.innerHTML='';
   const st='flex:1 1 100%;width:100%;text-align:left;margin-top:6px';
   const inp=el('input',{id:'rnN',className:'clav',inputMode:'none',value:c.nom,autocomplete:'off',style:st});
-  const fIn=el('input',{id:'rnF',className:'clav',inputMode:'none',value:F.f,autocomplete:'off',autocapitalize:'off',spellcheck:false,style:st});
+  const fIn=el('input',{id:'rnF',className:'clav',inputMode:'none',value:F.f,autocomplete:'off',autocapitalize:'off',spellcheck:false,style:st,placeholder:'vide = cases remplies à la main'});
   const met=inserer(fIn), tu=choixTuiles(met);
   B.append(
-    el('label',{style:'flex-wrap:wrap'},el('span',null,'Nom',el('small',{textContent:'le titre du bloc et chaque ligne de la colonne changent'})),inp),
-    el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'appliquée à chaque année ; touchez une colonne pour l’ajouter'})),fIn),
-    ...(F.pareil?[]:[el('p',{className:'note',textContent:'Les années n’ont pas toutes la même formule (celle de la 1re année est affichée). Si vous la modifiez, elle remplacera celle de chaque année.'})]),
-    el('div',{className:'chips'},el('small',{textContent:'Colonnes'}),...T.cols.filter(x=>x!==c).map(x=>el('button',{className:'btn',type:'button',textContent:x.nom,on:{click:()=>met('['+x.nom+']')}}))),
-    chipsVariables(met),
-    el('div',{className:'chips'},el('small',{textContent:'Opérations et formules'}),...['+','−','×','÷','max(…; 0)'].map(o=>el('button',{className:'btn',type:'button',textContent:o,on:{click:()=>met(o==='max(…; 0)'?'max(':' '+o+' ')}})),tu.btn),
-    tu.box,
+    el('label',{style:'flex-wrap:wrap'},el('span',null,'Nom',el('small',{textContent:'le titre et chaque ligne de la colonne changent'})),inp),
+    el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'appliquée à chaque ligne du tableau'})),fIn),
+    ...(F.pareil?[]:[el('p',{className:'note',textContent:'Les lignes n’ont pas toutes la même formule (la plus fréquente est affichée). Si vous la modifiez, elle remplacera celle de chaque ligne (sauf la 1re si elle utilise la ligne d’avant).'})]),
+    chipsColonnes(tb,met,c), chipsVariables(met), chipsOperations(met,tu), tu.box,
     el('div',{className:'btnrow',style:'margin-top:12px;justify-content:space-between'},
       el('button',{className:'btn primary',type:'button',textContent:'Enregistrer',on:{click:()=>modifierColonne(k,inp.value,fIn.value.trim(),F.f)}}),
       el('button',{className:'btn danger',type:'button',textContent:'Supprimer la colonne',on:{click:()=>supprimerColonne(k)}})));
   ajouterCroix(B);
   showOver('formOver'); setTimeout(()=>{ inp.focus(); },50);
 }
-// Supprimer une colonne : ses lignes (et son bloc « # Titre … Total » s'il ne contient qu'elle), avec Annuler
-function supprimerColonne(k){
-  const T=tabInfo&&tabInfo.T, c=T&&T.cols[k]; if(!c) return closeOver();
-  const s=cur(), L=s.lines, sup=new Set(Object.values(c.vals).map(it=>it.i));
-  new Set([...sup].map(i=>titreDe(i)).filter(h=>h>=0)).forEach(h=>{
-    const bloc=[]; for(let j=h+1;j<L.length&&!L[j].trim().startsWith('#');j++) bloc.push(j);
-    if(bloc.every(j=>sup.has(j)||L[j].trim()===''||(results[j]&&results[j].isTotal))){ sup.add(h); bloc.forEach(j=>{ if(j<L.length-1) sup.add(j); }); }
+function modifierColonne(k,nv,f,f0){
+  const tb=tabCourant, c=tb&&tb.cols[k]; if(!c) return closeOver();
+  const s=cur(), L=s.lines; undoLines={id:s.id,lines:L.slice()};
+  if(f!==f0){
+    const inc=f&&inconnue(f,tb); if(inc){ toast('Colonne inconnue : '+inc); return; }
+    if([...f.matchAll(/\[([^\]]+?)(\s*-\s*1)?\]/g)].some(m=>!m[2]&&m[1].trim().toLowerCase()===c.nom.toLowerCase())){ toast('Une case ne peut pas se calculer avec elle-même (utilisez « ↑ » pour la ligne d’avant)'); return; }
+    let saute=0;
+    tb.annees.forEach((y,r)=>{ const it=c.vals[y]; if(!it) return;
+      const g=f?formulePour(f,tb,y,r):''; if(g===null){ if(r>0) saute++; return; }
+      const d=decoupe(L[it.i].trim()); L[it.i]=(d?d.lab:etiquette(tb,c.stem||c.nom,y))+' : '+g; });
+    if(saute) setTimeout(()=>toast(saute+' ligne'+(saute>1?'s':'')+' sans valeur dans une colonne utilisée : inchangée'+(saute>1?'s':'')),1800);
+  }
+  if(String(nv||'').trim() && String(nv).trim()!==c.nom) return renommerColonne(k,nv,true);
+  closeOver(); save(); renderRows(); annulable(s,'Colonne modifiée');
+}
+function renommerColonne(k,nv,garderUndo){
+  const tb=tabCourant, c=tb&&tb.cols[k]; nv=String(nv||'').trim().replace(/^#+\s*/,'').replace(/[:=·]/g,'');
+  if(!c||!nv){ closeOver(); return; }
+  if(tb.cols.some(x=>x!==c&&x.nom.toLowerCase()===nv.toLowerCase())){ toast('Une colonne s’appelle déjà « '+nv+' »'); return; }
+  const s=cur(), L=s.lines; if(!garderUndo) undoLines={id:s.id,lines:L.slice()};
+  Object.values(c.vals).forEach(it=>{
+    const st=it.stem||c.nom, re=new RegExp('^(\\s*)'+escRe(st)+'(?=\\s+(?:(?:19|20)\\d{2}|·))','i');
+    L[it.i]=re.test(L[it.i])?L[it.i].replace(re,(m,sp)=>sp+nv):L[it.i];
   });
-  // une autre ligne qui s'en sert ? on ne supprime pas
-  const refs=t=>{ const r=[]; t.replace(/\b[lL](\d+)\s*:\s*[lL](\d+)\b/g,(m,a,b)=>{ for(let x=+a;x<=+b;x++) r.push(x-1); return ''; }).replace(/\b[lL](\d+)\b/g,(m,a)=>{ r.push(+a-1); return m; }); return r; };
-  const lit=L.findIndex((t,i)=>!sup.has(i)&&!(results[i]&&results[i].isTotal)&&refs(t).some(j=>sup.has(j)&&!(results[j]&&results[j].isTotal)));
-  if(lit>=0){ const lab=labelOf(lit)||('ligne '+(lit+1)); toast('« '+lab+' » utilise cette colonne : modifiez-la d’abord'); return; }
+  if(c.titre>=0){ const ancien=L[c.titre].replace(/^#+\s*/,'').trim().toLowerCase();
+    if(!tb.auto||ancien===c.nom.toLowerCase()||Object.values(c.vals).some(it=>(it.stem||'').toLowerCase()===ancien)) L[c.titre]='# '+nv; }
+  closeOver(); titleSnap=null; save(); renderRows(); annulable(s,'Colonne renommée « '+nv+' »');
+}
+const refsDe=t=>{ const r=[]; t.replace(/\b[lL](\d+)\s*:\s*[lL](\d+)\b/g,(m,a,b)=>{ for(let x=+a;x<=+b;x++) r.push(x-1); return ''; }).replace(/\b[lL](\d+)\b/g,(m,a)=>{ r.push(+a-1); return m; }); return r; };
+function supprimerLignes(sup,msg,verifier){
+  const s=cur(), L=s.lines;
+  if(verifier){
+    const lit=L.findIndex((t,i)=>!sup.has(i)&&!(results[i]&&results[i].isTotal)&&refsDe(t).some(j=>sup.has(j)&&!(results[j]&&results[j].isTotal)));
+    if(lit>=0){ toast('« '+(labelOf(lit)||('ligne '+(lit+1)))+' » s’en sert : modifiez-la d’abord'); return false; }
+  }
   undoLines={id:s.id,lines:L.slice()};
   [...sup].sort((a,b)=>b-a).forEach(i=>{ L.splice(i,1); shiftRefs(L,i,-1); });
   if(!L.length) L.push('');
-  closeOver(); active=L.length-1; save(); renderRows();
-  toast('Colonne « '+c.nom+' » supprimée',{label:'Annuler',fn:()=>{
-    const t=state.sheets.find(x=>x.id===undoLines.id); if(!t) return;
-    t.lines=undoLines.lines; undoLines=null; state.cur=t.id; active=-1; save(); renderAll(); toast('Colonne remise');
-  }});
+  closeOver(); active=L.length-1; save(); renderRows(); annulable(s,msg); return true;
 }
-function modifierColonne(k,nv,f,f0){
-  const T=tabInfo&&tabInfo.T, c=T&&T.cols[k]; if(!c) return closeOver();
-  if(f && f!==f0){
-    const noms=[...f.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1].trim().toLowerCase());
-    const col=n=>T.cols.find(x=>x.nom.toLowerCase()===n);
-    const inconnu=noms.find(n=>!col(n)); if(inconnu){ toast('Colonne inconnue : '+inconnu); return; }
-    if(noms.includes(c.nom.toLowerCase())){ toast('La colonne ne peut pas se calculer avec elle-même'); return; }
-    const L=cur().lines; let saute=0;
-    T.annees.forEach(y=>{ const it=c.vals[y]; if(!it) return;
-      if(noms.some(n=>!col(n).vals[y])){ saute++; return; }
-      const t=L[it.i], p=t.indexOf(':'); if(p<0) return;
-      L[it.i]=t.slice(0,p).trimEnd()+' : '+f.replace(/\[([^\]]+)\]/g,(m,n)=>'L'+(col(n.trim().toLowerCase()).vals[y].i+1));
-    });
-    if(saute) setTimeout(()=>toast(saute+' année'+(saute>1?'s':'')+' sans valeur dans une colonne utilisée : formule inchangée'),1800);
-  }
-  if(String(nv||'').trim() && String(nv).trim()!==c.nom) return renommerColonne(k,nv);
-  closeOver(); save(); renderRows(); toast('Colonne modifiée');
-}
-function renommerColonne(k,nv){
-  const c=tabInfo&&tabInfo.T.cols[k]; nv=String(nv||'').trim().replace(/^#+\s*/,'').replace(/[:=]/g,'');
-  if(!c||!nv){ closeOver(); return; }
-  if(tabInfo.T.cols.some(x=>x!==c&&x.nom.toLowerCase()===nv.toLowerCase())){ toast('Une colonne s’appelle déjà « '+nv+' »'); return; }
-  const L=cur().lines, items=Object.values(c.vals), titres=new Set();
-  items.forEach(it=>{
-    const re=new RegExp('^(\\s*)'+escRe(it.stem||c.nom)+'(?=\\s*(?:19|20)\\d{2})','i');
-    if(it.stem) L[it.i]=L[it.i].replace(re,(m,sp)=>sp+nv);
-    else L[it.i]=L[it.i].replace(/^(\s*)/,'$1'+nv+' ');
-    const h=titreDe(it.i); if(h>=0) titres.add(h);
+function supprimerColonne(k){
+  const tb=tabCourant, c=tb&&tb.cols[k]; if(!c) return closeOver();
+  const L=cur().lines, sup=new Set(Object.values(c.vals).map(it=>it.i));
+  if(!tb.auto){ for(let j=c.titre;j<=c.fin;j++) sup.add(j); }
+  else new Set([...sup].map(i=>titreDe(i)).filter(h=>h>=0)).forEach(h=>{
+    const bloc=[]; for(let j=h+1;j<L.length&&!L[j].trim().startsWith('#');j++) bloc.push(j);
+    if(bloc.every(j=>sup.has(j)||L[j].trim()===''||(results[j]&&results[j].isTotal))){ sup.add(h); bloc.forEach(j=>{ if(j<L.length-1) sup.add(j); }); }
   });
-  titres.forEach(h=>{ const ancien=L[h].replace(/^#+\s*/,'').trim().toLowerCase();
-    if(ancien===c.nom.toLowerCase()||items.some(it=>(it.stem||'').toLowerCase()===ancien)) L[h]='# '+nv; });
-  closeOver(); titleSnap=null; save(); renderRows(); toast('Colonne renommée « '+nv+' »');
+  supprimerLignes(sup,'Colonne « '+c.nom+' » supprimée',true);
 }
-// Nouvelle colonne : une formule sur les autres colonnes, calculée année par année
-let colOpts={nom:'Impôt',f:''};
-function openColonne(){
-  const T=tabInfo&&tabInfo.T; if(!T) return;
-  $('formTitle').textContent='Nouvelle colonne';
+
+/* --- lignes du tableau : ajouter, renommer, supprimer --- */
+function ajouterLigneTableau(){
+  const tb=tabCourant; if(!tb||tb.auto) return;
+  if(!tb.cols.length){ openColonne(); return; }
+  if(tb.annuel){ const der=tb.annees.length?tb.annees[tb.annees.length-1]:new Date().getFullYear()-1; return ajouterRang(tb,der+1); }
+  $('formTitle').textContent='Nouvelle ligne · '+tb.nom;
   const B=$('formBody'); B.innerHTML='';
-  const dern=T.cols.find(c=>/r[ée]sultat/i.test(c.nom))||T.cols[T.cols.length-1];
-  const fIn=el('input',{id:'coF',className:'clav',inputMode:'none',value:colOpts.f||('max(['+dern.nom+']; 0) × 30 %'),autocomplete:'off',autocapitalize:'off',spellcheck:false,style:'flex:1 1 100%;width:100%;text-align:left;margin-top:6px'});
-  const met=inserer(fIn), tu=choixTuiles(met);
-  B.append(
-    el('label',null,el('span',null,'Titre de la colonne'),el('input',{id:'coN',className:'clav',inputMode:'none',value:colOpts.nom,autocomplete:'off'})),
-    el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'touchez une colonne pour l’ajouter'})),fIn),
-    el('div',{className:'chips'},el('small',{textContent:'Colonnes'}),...T.cols.map(c=>el('button',{className:'btn',type:'button',textContent:c.nom,on:{click:()=>met('['+c.nom+']')}}))),
-    chipsVariables(met),
-    el('div',{className:'chips'},el('small',{textContent:'Opérations et formules'}),...['+','−','×','÷','max(…; 0)'].map(o=>el('button',{className:'btn',type:'button',textContent:o,on:{click:()=>met(o==='max(…; 0)'?'max(':' '+o+' ')}})),tu.btn),
-    tu.box,
-    el('p',{className:'note',textContent:'Exemples : max([Résultat]; 0) × 30 % (0 si négatif, sinon × taux), [Loyer] − [Intérêts], [Impôt] + [Prélèvements]. Le taux peut être une variable de la feuille (ex. une ligne « imposition = 30 % », puis × imposition). Une ligne est créée pour chaque année ; tout reste lié.'}),
-    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter la colonne',on:{click:addColonne}})));
-  ajouterCroix(B);
+  const inp=el('input',{id:'lgN',className:'clav',inputMode:'none',value:'',autocomplete:'off',style:'flex:1 1 100%;width:100%;text-align:left;margin-top:6px',placeholder:'ex. Taxe foncière'});
+  B.append(el('label',{style:'flex-wrap:wrap'},el('span',null,'Libellé de la ligne'),inp),
+    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter la ligne',on:{click:()=>{
+      const v=inp.value.trim().replace(/[:=]/g,''); if(!v) return toast('Écrivez un libellé');
+      if(tb.annees.some(k=>String(k).toLowerCase()===v.toLowerCase())) return toast('Cette ligne existe déjà');
+      closeOver(); ajouterRang(tb,v); }}})));
+  ajouterCroix(B); showOver('formOver'); setTimeout(()=>inp.focus(),50);
+}
+function ajouterRang(tb,key){
+  const s=cur(); undoLines={id:s.id,lines:s.lines.slice()};
+  const modeles=tb.cols.map(c=>{ const F=formuleColonne(c,tb); return F.vide?'':F.f; });
+  for(let k=tb.cols.length-1;k>=0;k--){ const c=tb.cols[k], its=Object.values(c.vals).map(it=>it.i);
+    insertLines((its.length?Math.max(...its):c.titre)+1,[etiquette(tb,c.stem||c.nom,key)+' :']); }
+  results=computeSheet(s.lines);
+  const nt=tablesDe(s,results).find(t=>t.h===tb.h);
+  if(nt){ const r=nt.annees.indexOf(key);
+    nt.cols.forEach((c,k)=>{ const it=c.vals[key]; if(!it||!modeles[k]) return; const g=formulePour(modeles[k],nt,key,r); if(g!=null) s.lines[it.i]=etiquette(nt,c.stem||c.nom,key)+' : '+g; }); }
+  active=s.lines.length-1; save(); renderRows(); annulable(s,'Ligne « '+key+' » ajoutée');
+}
+function openLigneTableau(cle){
+  const tb=tabCourant; if(!tb) return; const key=tb.annuel?+cle:cle;
+  $('formTitle').textContent='Ligne « '+cle+' »';
+  const B=$('formBody'); B.innerHTML='';
+  const inp=tb.annuel?null:el('input',{id:'lgR',className:'clav',inputMode:'none',value:cle,autocomplete:'off',style:'flex:1 1 100%;width:100%;text-align:left;margin-top:6px'});
+  B.append(...(inp?[el('label',{style:'flex-wrap:wrap'},el('span',null,'Libellé'),inp)]:[]),
+    el('div',{className:'btnrow',style:'margin-top:12px;justify-content:space-between'},
+      ...(inp?[el('button',{className:'btn primary',type:'button',textContent:'Renommer',on:{click:()=>{
+        const v=inp.value.trim().replace(/[:=]/g,''); if(!v||v===cle) return closeOver();
+        if(tb.annees.some(k=>String(k).toLowerCase()===v.toLowerCase())) return toast('Cette ligne existe déjà');
+        const s=cur(), L=s.lines; undoLines={id:s.id,lines:L.slice()};
+        tb.cols.forEach(c=>{ const it=c.vals[key]; if(!it) return; const d=decoupe(L[it.i].trim()); L[it.i]=(c.stem||c.nom)+' · '+v+' : '+(d?d.f:''); });
+        closeOver(); save(); renderRows(); annulable(s,'Ligne renommée'); }}})]:[]),
+      el('button',{className:'btn danger',type:'button',textContent:'Supprimer la ligne',on:{click:()=>{
+        supprimerLignes(new Set(tb.cols.map(c=>c.vals[key]).filter(Boolean).map(it=>it.i)),'Ligne « '+cle+' » supprimée',false); }}})));
+  if(inp) ajouterCroix(B);
   showOver('formOver');
 }
-function addColonne(){
-  const T=tabInfo&&tabInfo.T; if(!T) return;
-  const nom=$('coN').value.trim()||'Calcul', f=$('coF').value.trim();
-  const noms=[...f.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
-  if(!noms.length){ toast('Touchez une colonne pour l’ajouter à la formule'); return; }
-  const col=n=>T.cols.find(c=>c.nom.toLowerCase()===n.trim().toLowerCase());
-  const inconnu=noms.find(n=>!col(n)); if(inconnu){ toast('Colonne inconnue : '+inconnu); return; }
-  const ans=T.annees.filter(y=>noms.every(n=>col(n).vals[y]));
-  if(!ans.length){ toast('Aucune année commune à ces colonnes'); return; }
-  if(T.cols.some(c=>c.nom.toLowerCase()===nom.toLowerCase())){ toast('Une colonne s’appelle déjà « '+nom+' » : choisissez un autre nom'); return; }
-  colOpts={nom,f};
-  const out=['# '+nom];
-  ans.forEach(y=>{ const note=T.notes[y]; out.push(nom+' '+y+(note?' ('+note+')':'')+' : '+f.replace(/\[([^\]]+)\]/g,(m,n)=>'L'+(col(n).vals[y].i+1))); });
-  out.push('Total : total');
-  const at=Math.max(...tabInfo.cache)+1;
-  closeOver(); insertLines(at,out); active=cur().lines.length-1; save(); renderRows(); focusRow(active);
-  toast('Colonne « '+nom+' » ajoutée');
+
+/* --- tableau : créer, renommer, supprimer --- */
+function openTableau(){
+  const tb=tabCourant; if(!tb||tb.auto) return;
+  $('formTitle').textContent='Tableau';
+  const B=$('formBody'); B.innerHTML='';
+  const inp=el('input',{id:'tbN',className:'clav',inputMode:'none',value:tb.nom,autocomplete:'off',style:'flex:1 1 100%;width:100%;text-align:left;margin-top:6px'});
+  B.append(el('label',{style:'flex-wrap:wrap'},el('span',null,'Nom du tableau'),inp),
+    el('div',{className:'btnrow',style:'margin-top:12px;justify-content:space-between'},
+      el('button',{className:'btn primary',type:'button',textContent:'Renommer',on:{click:()=>{
+        const v=inp.value.trim().replace(/^#+\s*/,''); if(!v) return closeOver();
+        const s=cur(); undoLines={id:s.id,lines:s.lines.slice()}; s.lines[tb.h]='## '+v; closeOver(); save(); renderRows(); annulable(s,'Tableau renommé'); }}}),
+      el('button',{className:'btn danger',type:'button',textContent:'Supprimer le tableau',on:{click:()=>{
+        const sup=new Set(); for(let j=tb.h;j<=tb.fin;j++) sup.add(j); supprimerLignes(sup,'Tableau « '+tb.nom+' » supprimé',true); }}})));
+  ajouterCroix(B); showOver('formOver');
 }
+let ntOpts={mode:'annees'};
+function openNouveauTableau(){
+  $('formTitle').textContent='Nouveau tableau';
+  const B=$('formBody'); B.innerHTML='';
+  const st='flex:1 1 100%;width:100%;text-align:left;margin-top:6px', an=new Date().getFullYear();
+  const champ=(id,v,ph,large)=>el('input',{id,className:'clav',inputMode:'none',value:v,autocomplete:'off',placeholder:ph||'',style:large?st:''});
+  const zA=el('div',null,el('label',null,el('span',null,'Première année'),champ('ntDe',String(an))),el('label',null,el('span',null,'Dernière année'),champ('ntA',String(an+9))));
+  const zL=el('div',null,el('label',{style:'flex-wrap:wrap'},el('span',null,'Libellés des lignes',el('small',{textContent:'séparés par ;'})),champ('ntL','Loyer; Charges; Taxe foncière','',true)));
+  const modes=el('div',{className:'seg',style:'margin:10px 0 4px'});
+  const choisir=m=>{ ntOpts.mode=m; zA.hidden=m!=='annees'; zL.hidden=m==='annees'; [...modes.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m))); };
+  [['annees','Lignes en années'],['libelles','Lignes en libellés']].forEach(([m,t])=>modes.append(el('button',{type:'button',textContent:t,'data-m':m,on:{click:()=>choisir(m)}})));
+  const voir=state.prefs.tableau!==false;
+  B.append(el('label',{style:'flex-wrap:wrap'},el('span',null,'Nom du tableau'),champ('ntN','Prévisionnel','',true)),
+    modes,zA,zL,
+    el('label',null,el('span',null,'Première colonne'),champ('ntC','Montant')),
+    el('p',{className:'note',textContent:'Le tableau s’ajoute sous la ligne où vous êtes ; les variables (loyer = …, taux = …) restent des lignes au-dessus ou en dessous. Ensuite : touchez une case pour la remplir, « + Colonne » pour une colonne (calculée ou à remplir), « + Ligne » pour une ligne de plus, le nom du tableau pour le renommer ou le supprimer.'}),
+    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Créer le tableau',on:{click:creerTableau}})),
+    el('h3',{textContent:'Affichage',style:'margin-top:18px'}),
+    el('div',{className:'btnrow'},el('button',{className:'btn',type:'button',textContent:voir?'Tout afficher en lignes':'Afficher les tableaux',on:{click:()=>{ closeOver(); setPref('tableau',!voir); toast(voir?'Tout est affiché en lignes':'Tableaux affichés'); }}})));
+  choisir(ntOpts.mode); ajouterCroix(B); showOver('formOver');
+}
+function creerTableau(){
+  const nom=$('ntN').value.trim().replace(/^#+\s*/,'')||'Tableau', col=($('ntC').value.trim()||'Montant').replace(/^#+\s*/,'').replace(/[:=·]/g,'');
+  let cles=[];
+  if(ntOpts.mode==='annees'){ const a=parseInt($('ntDe').value,10), b=parseInt($('ntA').value,10);
+    if(!(a>=1900&&a<=2099&&b>=a&&b<=2099)) return toast('Années entre 1900 et 2099, la dernière après la première');
+    if(b-a>59) return toast('60 années au plus'); for(let y=a;y<=b;y++) cles.push(y); }
+  else { cles=[...new Set($('ntL').value.split(/[;\n]/).map(x=>x.trim().replace(/[:=]/g,'')).filter(Boolean))]; if(!cles.length) return toast('Écrivez au moins un libellé'); }
+  const tb={annuel:ntOpts.mode==='annees',notes:{}};
+  const out=['## '+nom,'# '+col,...cles.map(k=>etiquette(tb,col,k)+' :'),'Total : total'];
+  const s=cur(), L=s.lines;
+  let at=active>=0?active+1:L.length-1; const t=tabs.find(x=>x.cache.has(active)); if(t) at=t.fin+1;
+  if(at>L.length-1) at=L.length-1;
+  if(L[at]!==undefined&&L[at].trim()) out.push('');
+  undoLines={id:s.id,lines:L.slice()};
+  closeOver(); insertLines(at,out); save(); renderRows();
+  const premier=at+out.indexOf('# '+col)+1; setActive(premier); refresh(); focusRow(premier);
+  annulable(s,'Tableau « '+nom+' » créé');
+}
+$('tabBtn').addEventListener('click',openNouveauTableau);
 
 /* ===================== Appli autonome : mise à jour depuis le site ===================== */
 // La page est dans l'appli ; sur demande, la dernière version est téléchargée depuis le site,
