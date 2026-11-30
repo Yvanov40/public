@@ -1,0 +1,54 @@
+# Construit « Calcul » pour ordinateur (dossier calcul/bureau) et la publie dans la version « calcul-bureau » du dépôt :
+#   Windows : https://github.com/Yvanov40/public/releases/download/calcul-bureau/Calcul-Windows.exe
+#   Mac     : https://github.com/Yvanov40/public/releases/download/calcul-bureau/Calcul-Mac.dmg
+# La calculette (calcul/index.html…) est copiée dans l'application : elle marche hors connexion
+# et se met ensuite à jour d'elle-même depuis le site (voir calcul/bureau/main.js).
+name: Calcul ordinateur
+on:
+  push:
+    branches: [main]
+    paths: ["calcul/bureau/**", ".github/workflows/calcul-bureau.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  construire:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, cible: windows, fichier: Calcul-Windows.exe }
+          - { os: macos-latest, cible: mac, fichier: Calcul-Mac.dmg }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Copier la calculette dans l'application
+        shell: bash
+        working-directory: calcul
+        run: |
+          mkdir -p bureau/www
+          cp index.html sw.js manifest.webmanifest icone-192.png icone-512.png icone-maskable-512.png bureau/www/
+          cp -r vendor bureau/www/
+      - name: Construire
+        working-directory: calcul/bureau
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+        run: npm install --no-audit --no-fund && npm run ${{ matrix.cible }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.cible }}", path: "calcul/bureau/dist/${{ matrix.fichier }}" }
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: fichiers, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: calcul-bureau
+          name: "Calcul — ordinateur (Windows et Mac)"
+          body: |
+            La calculette « Calcul en lignes » pour ordinateur. Elle marche hors connexion et se met à jour d'elle-même (« Installer » quand elle le propose, ou Réglages › Mise à jour).
+            Windows : « Calcul-Windows.exe ». Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires › Exécuter quand même.
+            Mac : « Calcul-Mac.dmg », glisser Calcul dans Applications. Au premier lancement : clic droit › Ouvrir (ou Réglages › Confidentialité et sécurité › Ouvrir quand même).
+          files: fichiers/*
+          make_latest: false

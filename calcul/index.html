@@ -2602,7 +2602,9 @@ $('tabBtn').addEventListener('click',openNouveauTableau);
 // La page est dans l'appli ; sur demande, la dernière version est téléchargée depuis le site,
 // rangée dans l'appli et utilisée à la place (feuilles et réglages gardés : même adresse locale).
 const MAJ_SITE='https://yvanov40.github.io/public/calcul/';
-const AUTONOME=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&location.hostname==='localhost');
+// Appli pour ordinateur (Windows, Mac) : window.calculBureau, donné par l'application
+const BUREAU=window.calculBureau||null;
+const AUTONOME=!!BUREAU||!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&location.hostname==='localhost');
 const majPl=()=>(window.Capacitor&&window.Capacitor.Plugins)||{};
 const numV=v=>parseInt(String(v||'').replace(/\D+/g,''),10)||0;
 async function versionDe(url){
@@ -2624,6 +2626,19 @@ async function majVerifier(manuel){
 const blobB64=b=>new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=ko; r.readAsDataURL(b); });
 async function majInstaller(){
   const s=majDispo, P=majPl(); if(!s||majEnCours) return;
+  if(BUREAU){
+    majEnCours=true; toast('Téléchargement de la mise à jour…');
+    try{
+      const dossier=s.v.replace(/[^\w.-]/g,'');
+      for(const f of [...new Set(['index.html','sw.js',...s.fichiers])]){
+        const r=await fetch(MAJ_SITE+f+'?v='+encodeURIComponent(s.v),{cache:'no-store'}); if(!r.ok) throw new Error(f);
+        await BUREAU.ecrire(dossier,f,await blobB64(await r.blob()));
+      }
+      save(); localStorage.setItem('calc-maj-attente',s.v);
+      await BUREAU.activer(dossier);
+    }catch(e){ majEnCours=false; localStorage.removeItem('calc-maj-attente'); toast('Mise à jour interrompue : réessayez'); }
+    return;
+  }
   if(!P.Filesystem||!P.WebView){ toast('Cette version de l’appli ne sait pas se mettre à jour'); return; }
   majEnCours=true; toast('Téléchargement de la mise à jour…');
   try{
@@ -2640,7 +2655,10 @@ async function majInstaller(){
 if(AUTONOME){
   // Nouvelle version bien ouverte : on la garde pour les prochains lancements, et on range les anciennes
   const att=localStorage.getItem('calc-maj-attente');
-  if(att){
+  if(att&&BUREAU){
+    localStorage.removeItem('calc-maj-attente');
+    BUREAU.confirmer().then(ok=>{ if(ok) setTimeout(()=>toast('Mise à jour installée'),500); }).catch(()=>{});
+  } else if(att){
     localStorage.removeItem('calc-maj-attente');
     const P=majPl();
     Promise.resolve().then(()=>P.WebView.persistServerBasePath()).then(()=>{
@@ -2650,6 +2668,7 @@ if(AUTONOME){
     }).catch(()=>{});
   }
   setTimeout(()=>majVerifier(false),3000);
+  if(BUREAU) setInterval(()=>majVerifier(false),6*3600*1000);   // l'ordinateur reste souvent ouvert longtemps
 }
 
 /* ===================== Export : PDF, mail ===================== */
@@ -2900,7 +2919,7 @@ async function deliver(blob,nom){
     return 'partage';
   }
   const file=new File([blob],nom,{type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[file]})){   // navigateur du téléphone
+  if(!window.calculBureau && navigator.canShare && navigator.canShare({files:[file]})){   // navigateur du téléphone (sur ordinateur : « Enregistrer sous »)
     try{ await navigator.share({files:[file],title:nom}); }catch(e){ if(e&&e.name!=='AbortError') throw e; }
     return 'partage';
   }
