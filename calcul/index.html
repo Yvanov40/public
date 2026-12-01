@@ -188,7 +188,11 @@ body.grille .panel .display{display:none}
   box-shadow:0 6px 22px rgb(0 0 0 / .28),inset 0 0 0 1px var(--rule);pointer-events:none}
 .pop span{min-width:38px;height:46px;display:grid;place-items:center;border-radius:9px;font-size:21px}
 .pop span.hi{background:var(--accent);color:var(--accent-ink)}
-.tiles{height:calc(var(--padh) + 10px);overflow-y:auto;overscroll-behavior:contain;padding:0 10px 10px}
+.tiles{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(94vw,480px);bottom:calc(var(--panelH,45vh) + 10px);
+  max-height:calc(100dvh - var(--panelH,45vh) - var(--bandeau-haut,env(safe-area-inset-top,0px)) - 70px);overflow-y:auto;overscroll-behavior:contain;
+  padding:12px 12px 12px;border-radius:18px;background:var(--surface);box-shadow:0 12px 40px rgb(0 0 0 / .32),inset 0 0 0 1px var(--rule);
+  animation:bulle .16s ease-out}
+@keyframes bulle{from{opacity:0;transform:translate(-50%,10px) scale(.98)}to{opacity:1;transform:translate(-50%,0)}}
 .tiles h4{margin:6px 2px 6px;font-size:12px;font-weight:600;color:var(--muted)}
 .tiles h4:first-child{margin-top:0}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
@@ -1564,6 +1568,7 @@ function holdable(b,onHold,onTap){
 }
 let tilesTheme=null, tilesDepuis=0;
 function setTiles(open){
+  if(open&&tilesOpen) open=false;   // la touche Tuiles ouvre et ferme la bulle
   if(open){ tilesTheme=null; tilesDepuis=Date.now(); }
   tilesOpen=open;
   renderPad();
@@ -1583,7 +1588,7 @@ function renderTiles(){
   const grid=el('div',{className:'tgrid'});
   T.append(bar,grid);
   if(tilesTheme===null){
-    bar.append(el('button',{type:'button',textContent:'← Pavé',on:{click:()=>setTiles(false)}}),el('span',{textContent:'Thèmes'}));
+    bar.append(el('button',{type:'button',textContent:'✕ Fermer',on:{click:()=>setTiles(false)}}),el('span',{textContent:'Thèmes'}));
     themes.forEach(([nom,aide])=>grid.append(el('button',{className:'tile theme',type:'button',on:{click:()=>{ tilesTheme=nom; renderTiles(); T.scrollTop=0; }}},el('b',{textContent:nom}),el('small',{textContent:aide}))));
     T.append(el('p',{textContent:'Dans un thème, maintenez une tuile pour l’ajouter aux favoris. Touchez le numéro d’une ligne pour la sélectionner.'}));
     return;
@@ -1700,7 +1705,6 @@ function keyBtn(lab,v,cls){
   return el('button',{className:'k'+(cls?' '+cls:''),type:'button',textContent:lab,'data-v':v,'aria-label':LABELS[v]||lab});
 }
 function renderPad(){
-  $('kbd').classList.toggle('hide',tilesOpen);
   renderTiles();
   const pad=$('pad'); pad.innerHTML='';
   KEYS.forEach(([lab,v,cls])=>pad.appendChild(keyBtn(lab,v,cls)));
@@ -1910,6 +1914,11 @@ function kbFinish(){
   K.addEventListener('click',e=>{ if(e.detail!==0) return; const k=e.target.closest('.k'); if(k) press(k.dataset.v); });
   K.addEventListener('contextmenu',e=>e.preventDefault());
 })();
+// La bulle des tuiles se ferme quand on touche ailleurs (une touche du clavier agit quand même)
+document.addEventListener('pointerdown',e=>{ if(tilesOpen && !e.target.closest('#tiles,[data-v="tiles"]')) setTiles(false); },true);
+// Hauteur du clavier : la bulle se pose juste au-dessus
+(()=>{ const P=document.querySelector('.panel'); const maj=()=>document.documentElement.style.setProperty('--panelH',P.offsetHeight+'px');
+  if(window.ResizeObserver) new ResizeObserver(maj).observe(P); maj(); })();
 // Le doigt qui vient de toucher « Tuiles » ne doit pas ouvrir la tuile qui apparaît sous lui
 $('tiles').addEventListener('click',e=>{ if(Date.now()-tilesDepuis<450){ e.stopPropagation(); e.preventDefault(); } },true);
 ['tiles','selbar'].forEach(id=>{ $(id).addEventListener('pointerdown',e=>{ if(e.target.closest('button')) e.preventDefault(); });
