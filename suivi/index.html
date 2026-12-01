@@ -106,7 +106,7 @@
     const CAL_DEFAUT = { rdv: "#7d9c7c", tache: "#c9a45c", dutreil: "#6b77b0", perso: "#8b68c1", retard: "#c0504d" };
     window.CAL_DEFAUT = CAL_DEFAUT;
     // mise en page : taille, tuiles par ligne, cases de l'accueil, menu, onglets… (d'origine tant qu'on n'y touche pas)
-    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", coins: "arrondis", relief: "normal", largeur: "pleine",
+    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine",
       ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: [] };
     const CARTES_ACCUEIL = ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"];  // dans l'ordre de la page
     window.PAGE_DEFAUT = PAGE_DEFAUT;
@@ -162,6 +162,7 @@
       if (pg.ouverture === "audit") pg.ouverture = "simulations";
       r.classList.toggle("barre-haut", pg.menu === "haut");
       r.classList.toggle("bas-icones", pg.bas === "icones");
+      r.classList.toggle("doux", pg.style !== "classique");
       r.classList.toggle("coins-droits", pg.coins === "droits");
       r.classList.toggle("coins-ronds", pg.coins === "ronds");
       r.classList.toggle("relief-plat", pg.relief === "plat");
@@ -807,6 +808,7 @@ input[type="time"] { cursor: pointer; }
 
 /* ---------- barre d'onglets fixe (ordinateur) ---------- */
 .onglets-haut { display: flex; gap: 2px; margin-left: 28px; align-self: stretch; align-items: stretch; }
+.onglets-haut a .ic { font-style: normal; }
 .onglets-haut a { color: rgba(255,255,255,.72); text-decoration: none; padding: 0 14px; display: flex; align-items: center; font-size: 14.5px; border-bottom: 3px solid transparent; white-space: nowrap; }
 .onglets-haut a:hover { color: #fff; background: rgba(255,255,255,.06); }
 .onglets-haut a[aria-current="page"] { color: #fff; font-weight: 600; border-bottom-color: var(--barre-discret); }
@@ -2358,6 +2360,108 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
   .semaine.deux-jours .semaine-axe span { right: 3px; font-size: 9.5px; }
 }
 }
+/* =====================================================================================
+   Style « Moderne et doux » (Personnaliser › Mise en page › Style). Le style « Classique » reste disponible.
+   Cartes blanches sans trait, ombres légères teintées, formes rondes, pastilles pastel par type, icônes au trait.
+   ===================================================================================== */
+.doux-debut {}  /* (règle vide : protège la suivante d'une accolade en trop plus haut) */
+html.doux { --r-carte: 20px; --r-moyen: 14px;
+  --ombre: 0 1px 2px rgba(12,45,57,.04), 0 12px 28px -16px rgba(12,45,57,.22);
+  --ombre-forte: 0 2px 4px rgba(12,45,57,.05), 0 18px 36px -16px rgba(12,45,57,.28);
+  --p-tache: color-mix(in srgb, var(--cal-tache, #c9a45c) 17%, var(--carte));
+  --p-rdv: color-mix(in srgb, var(--cal-rdv, #7d9c7c) 20%, var(--carte));
+  --p-retard: color-mix(in srgb, var(--cal-retard, #c0504d) 13%, var(--carte));
+  --p-perso: color-mix(in srgb, var(--cal-perso, #8b68c1) 16%, var(--carte));
+  --t-tache: color-mix(in srgb, var(--cal-tache, #c9a45c) 55%, var(--texte));
+  --t-rdv: color-mix(in srgb, var(--cal-rdv, #7d9c7c) 50%, var(--texte));
+  --t-retard: color-mix(in srgb, var(--cal-retard, #c0504d) 80%, var(--texte));
+  --t-perso: color-mix(in srgb, var(--cal-perso, #8b68c1) 70%, var(--texte)); }
+html.doux[data-theme="light"] { --fond: #f3f1ed; --carte: #ffffff; --bordure: #ebe7df; --section: #f2efe9; --colonne: #f6f4ef; }
+@media (prefers-color-scheme: light) { html.doux:not([data-theme]) { --fond: #f3f1ed; --carte: #ffffff; --bordure: #ebe7df; --section: #f2efe9; --colonne: #f6f4ef; } }
+html.doux[data-theme="dark"] { --ombre: 0 10px 26px -14px rgba(0,0,0,.6); --ombre-forte: 0 16px 34px -14px rgba(0,0,0,.7); }
+
+/* titres de rubriques : la police du texte, en gras serré ; les grands chiffres et le nom de l'appli gardent la police des titres */
+html.doux :is(.m-h2, .menu-panneau h3, .feuille-entete h3, .feuille h4, .cal-entete h2, .cal-panneau h3, .cal-avenir h4, .k-bloc-tete h2, .k-groupe h3,
+  .colonne > header h2, .taches h4, .a-bloc h3, .eq-boite h3, .rubrique, .filtres-entete b, .jl-titre b) { font-family: var(--ui) !important; font-weight: 650; letter-spacing: -.015em; }
+
+/* cartes : plus de trait, une ombre douce */
+html.doux:not(.relief-plat) :is(.acc-carte, .m-client, .d-carte, .indic, .k-statut, .carte-dossier, .section, .k-bloc, .cal, .cal-panneau, .outil-carte, .jour-liste-tuiles .cal-element, .colonne) { border-color: transparent; box-shadow: var(--ombre); }
+html.doux:not(.relief-plat) :is(.d-carte, .indic, .carte-dossier) { border-left-color: var(--c, var(--bleu)); }
+html.doux:not(.relief-plat) .k-statut { border-top-color: var(--c); }
+html.doux:not(.coins-droits) :is(.acc-carte, .section, .k-bloc, .cal, .cal-panneau, .filtres, .feuille-boite, .outil-carte) { border-radius: var(--r-carte); }
+html.doux:not(.coins-droits) :is(.m-client, .d-carte, .indic, .k-statut, .carte-dossier, .t-tuile, .nature-tuile, .menu-tuile, .alerte-modif, .message, .colonne) { border-radius: var(--r-moyen); }
+html.doux .acc-carte { padding: 18px 18px 18px; }
+@media (hover: hover) { html.doux:not(.relief-plat) :is(.m-client, .d-carte, .carte-dossier, .k-statut, .outil-carte) { transition: box-shadow .15s, transform .15s; }
+  html.doux:not(.relief-plat) :is(.m-client, .d-carte, .carte-dossier, .k-statut, .outil-carte):hover { box-shadow: var(--ombre-forte); transform: translateY(-1px); } }
+
+/* boutons et champs */
+html.doux:not(.coins-droits) :is(.bouton, .alerte-modif button, .message button, .m-onglet, .btn-filtres, .jour-liste-ajout) { border-radius: 999px; }
+html.doux .bouton { padding: 12px 22px; }
+html.doux .bouton.leger { background: var(--bleu-doux); }
+html.doux:not(.coins-droits) :is(.champ input, .champ select, .champ textarea, .filtres input, .filtres select) { border-radius: 12px; }
+html.doux :is(.champ input, .champ select, .champ textarea):focus { outline: 0; border-color: var(--or); box-shadow: 0 0 0 4px color-mix(in srgb, var(--or) 18%, transparent); }
+html.doux .alerte-modif { border-color: transparent; background: var(--or-doux); padding: 10px 10px 10px 16px; }
+html.doux .menu-tuile { border-color: transparent; background: var(--section); padding-block: 12px; }
+html.doux .menu-tuile:hover { background: var(--or-doux); }
+html.doux .menu-panneau h4 { text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 600; color: var(--discret); }
+html.doux:not(.relief-plat) .flottant { box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--or) 70%, transparent), 0 2px 5px rgba(12,45,57,.12); }
+html.doux .message { box-shadow: var(--ombre-forte); }
+
+/* ma journée : l'heure dans une pastille de la couleur du type */
+html.doux .jr-ligne { border-top: 0; padding: 6px 0; }
+html.doux .jr-ligne { grid-template-columns: auto minmax(0, 1fr) auto; }
+html.doux .jr-heure { background: var(--p-tache); color: var(--t-tache); border-radius: 999px; padding: 5px 9px; min-width: 92px; text-align: center; font-weight: 600; font-size: 11.5px; letter-spacing: -.01em; white-space: nowrap; }
+html.doux .jr-ligne.rdv .jr-heure { background: var(--p-rdv); color: var(--t-rdv); }
+html.doux .jr-ligne.retard .jr-heure { background: var(--p-retard); color: var(--t-retard); }
+html.doux .jr-ligne.perso .jr-heure { background: var(--p-perso); color: var(--t-perso); }
+html.doux .jr-bouton { border-color: transparent; background: var(--section); }
+html.doux .jr-bouton.fait { background: var(--bleu); }
+
+/* tuiles de tâches et agenda : fonds pastel */
+html.doux .t-tuile { border-color: transparent; border-left-color: var(--cal-tache, #c9a45c); background: var(--p-tache); }
+html.doux .t-tuile.retard { border-left-color: var(--cal-retard, #c0504d); background: var(--p-retard); }
+html.doux .t-tuile.perso { background: var(--p-perso); }
+html.doux .t-tuile.faite { background: var(--section); }
+html.doux:not(.coins-droits) .frise-bloc { border-radius: 10px; }
+html.doux:not(.agenda-perso) .frise-bloc.f-tache { background: var(--p-tache); border-color: color-mix(in srgb, #c9a45c 38%, var(--carte)); color: var(--t-tache); }
+html.doux:not(.agenda-perso) .frise-bloc.f-rdv, html.doux:not(.agenda-perso) .ev.rdv { background: var(--p-rdv); border-color: color-mix(in srgb, #7d9c7c 38%, var(--carte)); color: var(--t-rdv); }
+html.doux:not(.agenda-perso) .frise-bloc.f-tache.retard, html.doux:not(.agenda-perso) .ev.tache.retard { background: var(--p-retard); border-color: color-mix(in srgb, #c0504d 32%, var(--carte)); color: var(--t-retard); }
+html.doux:not(.agenda-perso) .frise-bloc.perso, html.doux:not(.agenda-perso) .ev.perso { background: var(--p-perso) !important; border-color: color-mix(in srgb, #8b68c1 34%, var(--carte)) !important; color: var(--t-perso) !important; }
+html.doux:not(.coins-droits) .ev { border-radius: 8px; }
+html.doux .jour-liste-tuiles .cal-element { border-color: transparent; }
+html.doux .jour-liste-tete button { border-color: transparent; background: var(--section); border-radius: 999px; }
+html.doux .nature-tuile { border-color: transparent; }
+html.doux .m-onglet { border-color: transparent; background: var(--section); }
+html.doux .m-onglet[aria-pressed="true"] { background: var(--bleu); }
+
+/* icônes au trait (onglets du bas et menu de gauche) à la place des émojis */
+html.doux [data-vue="accueil"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z'/%3E%3C/svg%3E"); }
+html.doux [data-vue="kanban"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='4' width='5' height='16' rx='1.5'/%3E%3Crect x='10.5' y='4' width='5' height='11' rx='1.5'/%3E%3Crect x='17.5' y='4' width='3' height='7' rx='1.2'/%3E%3C/svg%3E"); }
+html.doux [data-vue="clients"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8.5' r='3.5'/%3E%3Cpath d='M2.5 20c.4-3.6 3-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16 5.200a3.5 3.5 0 0 1 0 6.600M18.5 14.900c1.7.800 2.8 2.5 3 5.1'/%3E%3C/svg%3E"); }
+html.doux [data-vue="calendrier"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3Ccircle cx='8.5' cy='14.5' r='.6' fill='black'/%3E%3Ccircle cx='12' cy='14.5' r='.6' fill='black'/%3E%3C/svg%3E"); }
+html.doux [data-vue="dutreil"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v16M7.5 20h9M5 7h14M5 7l-2.5 6a2.8 2.8 0 0 0 5 0zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0z'/%3E%3C/svg%3E"); }
+html.doux [data-vue="activite"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16.5v-4M12 16.5V6M17 16.5V9.5'/%3E%3C/svg%3E"); }
+html.doux [data-vue="simulations"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3.5' width='14' height='17' rx='3'/%3E%3Cpath d='M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01'/%3E%3C/svg%3E"); }
+html.doux .onglets-haut a .ic { font-size: 0; display: inline-block; width: 19px; height: 19px; margin-right: 10px; flex: none; background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+html.doux nav.bas a span { font-size: 0 !important; width: 56px; height: 30px; border-radius: 15px; display: grid; place-items: center; transition: background .2s; }
+html.doux nav.bas a span::before { content: ""; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+html.doux nav.bas a[aria-current="page"] span { background: var(--or-doux); color: var(--or); }
+html.doux nav.bas a { gap: 3px; padding-top: 8px; }
+@media (max-width: 900px) {
+  html.doux nav.bas { border-top: 0; box-shadow: 0 -8px 24px -14px rgba(12,45,57,.3); }
+  html.doux:not(.coins-droits) nav.bas { border-radius: 22px 22px 0 0; }
+  html.doux:not(.coins-droits) .entete { border-radius: 0 0 22px 22px; }
+  html.doux .entete-recherche input, html.doux .btn-filtres { border-radius: 999px; }
+  html.doux .entete .icone { border-radius: 999px; }
+}
+@media (min-width: 901px) {
+  html.doux:not(.barre-haut) .onglets-haut a { border-left: 0; border-radius: 12px; padding: 10px 14px; margin-bottom: 2px; }
+  html.doux:not(.barre-haut) .onglets-haut a[aria-current="page"] { background: rgba(255,255,255,.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  html.doux:not(.barre-haut) .onglets-haut a[aria-current="page"] .ic { color: var(--barre-discret); }
+  html.doux .filtres { border-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
 // =====================================================================================
@@ -2527,13 +2631,13 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
       <button type="button" class="btn-qui" id="btnQui" hidden></button>
     </div>
     <nav class="onglets-haut" aria-label="Vue">
-      <a href="#accueil" data-vue="accueil">◉ Accueil</a>
-      <a href="#kanban" data-vue="kanban">▦ Kanban</a>
-      <a href="#clients" data-vue="clients">☰ Clients<span class="nb-clients"></span></a>
-      <a href="#calendrier" data-vue="calendrier">📅 Calendrier</a>
-      <a href="#dutreil" data-vue="dutreil">⚖ Dutreil</a>
-      <a href="#activite" data-vue="activite">📊 Activité</a>
-      <a href="#simulations" data-vue="simulations">🧮 Simulations</a>
+      <a href="#accueil" data-vue="accueil"><i class="ic">◉</i> Accueil</a>
+      <a href="#kanban" data-vue="kanban"><i class="ic">▦</i> Kanban</a>
+      <a href="#clients" data-vue="clients"><i class="ic">☰</i> Clients<span class="nb-clients"></span></a>
+      <a href="#calendrier" data-vue="calendrier"><i class="ic">📅</i> Calendrier</a>
+      <a href="#dutreil" data-vue="dutreil"><i class="ic">⚖</i> Dutreil</a>
+      <a href="#activite" data-vue="activite"><i class="ic">📊</i> Activité</a>
+      <a href="#simulations" data-vue="simulations"><i class="ic">🧮</i> Simulations</a>
     </nav>
     <button class="btn-eclair" id="btnEclair" aria-label="Recherche éclair" title="Recherche éclair">🔍</button>
     <button class="icone" id="btnActualiserTel" aria-label="Actualiser" title="Actualiser">↻</button>
@@ -11373,6 +11477,7 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
         tel ? null : reglage("Menu des onglets", "menu", [["gauche", "À gauche"], ["haut", "En haut"]]),
         tel ? null : reglage("Largeur de la page", "largeur", [["pleine", "Toute la largeur"], ["centree", "Centrée"]]),
         tel ? reglage("Barre du bas", "bas", [["complet", "Icônes et noms"], ["icones", "Icônes seules"]]) : null,
+        reglage("Style", "style", [["doux", "Moderne et doux"], ["classique", "Classique"]], "Moderne et doux : cartes blanches sans trait, ombres légères, pastilles pastel, icônes au trait."),
         reglage("Coins", "coins", [["arrondis", "Arrondis"], ["ronds", "Très arrondis"], ["droits", "Droits"]]),
         reglage("Relief", "relief", [["plat", "Plat"], ["normal", "Normal"], ["ombres", "Ombres portées"]]),
         reglage("Onglet à l’ouverture", "ouverture", ONGLETS_PAGE.filter(([v]) => !a.page.masques.includes(v)).map(([v, lib]) => [v, lib])),
