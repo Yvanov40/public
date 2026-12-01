@@ -188,8 +188,8 @@ body.grille .panel .display{display:none}
   box-shadow:0 6px 22px rgb(0 0 0 / .28),inset 0 0 0 1px var(--rule);pointer-events:none}
 .pop span{min-width:38px;height:46px;display:grid;place-items:center;border-radius:9px;font-size:21px}
 .pop span.hi{background:var(--accent);color:var(--accent-ink)}
-.tiles{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(94vw,480px);bottom:calc(var(--bandeau-bas,env(safe-area-inset-bottom,0px)) + 12px);
-  max-height:min(calc(var(--panelH,45vh) + 40px), calc(100dvh - var(--bandeau-haut,env(safe-area-inset-top,0px)) - 90px));overflow-y:auto;overscroll-behavior:contain;
+.tiles{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(94vw,480px);bottom:calc(var(--bandeau-bas,env(safe-area-inset-bottom,0px)) + 86px);
+  max-height:min(calc(var(--panelH,45vh) - 40px), calc(100dvh - var(--bandeau-haut,env(safe-area-inset-top,0px)) - 90px));overflow-y:auto;overscroll-behavior:contain;
   padding:12px 12px 12px;border-radius:18px;background:var(--surface);box-shadow:0 12px 40px rgb(0 0 0 / .32),inset 0 0 0 1px var(--rule);
   animation:bulle .16s ease-out}
  /* le clavier reste derrière la bulle, flouté */
@@ -1574,7 +1574,6 @@ function holdable(b,onHold,onTap){
 }
 let tilesTheme=null, tilesDepuis=0;
 function setTiles(open){
-  if(open&&tilesOpen) open=false;   // la touche Tuiles ouvre et ferme la bulle
   if(open){ tilesTheme=null; tilesDepuis=Date.now(); }
   tilesOpen=open;
   renderPad();
@@ -1921,7 +1920,12 @@ function kbFinish(){
   K.addEventListener('contextmenu',e=>e.preventDefault());
 })();
 // La bulle des tuiles se ferme quand on touche ailleurs (une touche du clavier agit quand même)
-document.addEventListener('pointerdown',e=>{ if(tilesOpen && !e.target.closest('#tiles,[data-v="tiles"]')) setTiles(false); },true);
+document.addEventListener('pointerdown',e=>{
+  if(!tilesOpen || e.target.closest('#tiles')) return;
+  const clavier=e.target.closest('#kbd');   // (avant de fermer : fermer redessine les touches)
+  if(clavier){ e.stopPropagation(); e.preventDefault(); }   // toucher le clavier flouté ferme seulement la bulle
+  setTiles(false);
+},true);
 // Hauteur du clavier : la bulle se pose juste au-dessus
 (()=>{ const P=document.querySelector('.panel'); const maj=()=>document.documentElement.style.setProperty('--panelH',P.offsetHeight+'px');
   if(window.ResizeObserver) new ResizeObserver(maj).observe(P); maj(); })();
