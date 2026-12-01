@@ -612,6 +612,10 @@ function preprocess(s){
   s = s.replace(/(\d),(\d)/g,'$1.$2');
   s = s.replace(/(^|[-+*/^(;=<>:])(\s*),(?=\d)/g,'$1$2.');   // « ,3 » = 0,3
   for(let i=0;i<3;i++) s = s.replace(/(\d|\))\s*[xX]\s*(?=[\d(.])/g,'$1*');
+  // Calcul sans attendre la fin : argument facultatif laissé vide (« ir(90 000; » ou « f(a; ) ») et parenthèses pas encore fermées
+  s = s.replace(/;\s*(?=\))/g,'');
+  let ouv=0; for(const ch of s){ if(ch==='(') ouv++; else if(ch===')'&&ouv>0) ouv--; }
+  if(ouv>0 && !/\(\s*$/.test(s)) s = s.replace(/[;\s]+$/,'') + ')'.repeat(ouv);   // « max( » seul : on attend la suite
   return s;
 }
 function tokenize(s){
