@@ -1194,7 +1194,7 @@ function setActive(i){ if(active===i) return; active=i; titleSnap={id:cur().id,i
 sheetEl.addEventListener('focusin',e=>{ if(e.target.classList.contains('ex')) setActive(+e.target.closest('.row').dataset.i); });
 sheetEl.addEventListener('input',e=>{
   if(!e.target.classList.contains('ex')) return;
-  const i=+e.target.closest('.row').dataset.i; cur().lines[i]=e.target.value; save(); refresh();
+  const i=+e.target.closest('.row').dataset.i; grouper(e.target); cur().lines[i]=e.target.value; save(); refresh();
 });
 sheetEl.addEventListener('keydown',e=>{
   if(!e.target.classList.contains('ex')) return;
@@ -1281,11 +1281,35 @@ function ensureActive(){
   if(document.activeElement!==e) e.focus({preventScroll:true});
   return e;
 }
+// Milliers séparés pendant la saisie : 2800000 s'écrit 2 800 000 (espace fine, lue comme avant).
+// Seulement dans le calcul (après « : » ou « = » d'un libellé) ; jamais dans L12, x2, les décimales, ni une année seule (2026).
+const GS='\u202f';
+function grouperTexte(v){
+  if(/^\s*#/.test(v)) return v;
+  const m=v.match(/^[^:=]*\p{L}[^:=]*[:=]/u), debut=m?m[0].length:0;
+  const tete=v.slice(0,debut), corps=v.slice(debut);
+  return tete+corps.replace(/\d(?:[\d \u00a0\u202f]*\d)?/g,(n,k,tout)=>{
+    const av=k>0?tout[k-1]:(tete.slice(-1)||'');
+    if(/[\p{L}_,.]/u.test(av)) return n;
+    if(!/^\d{1,3}(?:[ \u00a0\u202f]\d{3})*\d*$/.test(n) && / /.test(n)) return n;   // de vraies espaces entre deux nombres : on n'y touche pas
+    const d=n.replace(/[ \u00a0\u202f]/g,'');
+    if(d.length<4||/^(19|20)\d\d$/.test(d)&&d.length===4||/^0\d/.test(d)) return d;
+    return d.replace(/\B(?=(\d{3})+$)/g,GS);
+  }).replace(/\u202f(?!\d)|(?<!\d)\u202f/g,'');
+}
+function grouper(e){
+  if(state.prefs.milliers===false||!e) return;
+  const v=e.value, g=grouperTexte(v); if(g===v) return;
+  const c=e.selectionStart??v.length, n=v.slice(0,c).replace(/[\u202f\u00a0 ]/g,'').length;
+  let k=0, pos=0; while(pos<g.length&&k<n){ if(!/[\u202f\u00a0 ]/.test(g[pos])) k++; pos++; }
+  if(k===n) while(pos<g.length&&g[pos]===GS) pos++;
+  e.value=g; try{ e.setSelectionRange(pos,pos); }catch(x){}
+}
 function insert(text){
   if(cible&&cible.remplacer){ cible.value=''; cible.remplacer=false; }
   const e=ensureActive();
   const a=e.selectionStart??e.value.length, b=e.selectionEnd??e.value.length;
-  e.setRangeText(text,a,b,'end');
+  e.setRangeText(text,a,b,'end'); grouper(e);
   if(cible){ cibleSaisie(); return; }
   cur().lines[active]=e.value; save(); refresh();
   e.scrollIntoView({block:'nearest'});
@@ -1466,8 +1490,10 @@ function backspace(rep){
   if(cible&&cible.remplacer){ cible.value=''; cible.remplacer=false; cibleSaisie(); return true; }
   const e=ensureActive(); const a=e.selectionStart, b=e.selectionEnd;
   if(a!==b) e.setRangeText('',a,b,'end');
+  else if(a>1&&e.value[a-1]===GS) e.setRangeText('',a-2,a,'end');   // effacer avant une espace fine : le chiffre d'avant
   else if(a>0) e.setRangeText('',a-1,a,'end');
   else { if(!cible && active>0 && !rep) mergeUp(); return false; }
+  grouper(e);
   if(cible){ cibleSaisie(); return true; }   // maintenu : on s'arrête au début de la ligne
   cur().lines[active]=e.value; save(); refresh(); return true;
 }
@@ -1990,6 +2016,8 @@ function renderSettings(){
     seg(KEYC,P.keyc,v=>setPref('keyc',v)),
     el('h3',{textContent:'Touche ↵'}),
     seg(ENTERS,P.enter,v=>setPref('enter',v)),
+    el('h3',{textContent:'Milliers pendant la saisie'}),
+    seg([['oui','2 800 000'],['non','2800000']],P.milliers===false?'non':'oui',v=>setPref('milliers',v==='oui')),
     el('h3',{textContent:'En faisant défiler la feuille'}),
     seg([['cache','Cacher le clavier'],['garde','Le garder']],P.cacheClavier===false?'garde':'cache',v=>setPref('cacheClavier',v==='cache')),
     el('h3',{textContent:'Taille et forme'}),
