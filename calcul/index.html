@@ -1884,7 +1884,7 @@ function kbFinish(){
     if(e.target.closest('#sugg')) return;     // suggestions de l'écriture glissée : simple bouton
     if(kb.id!==null) kbFinish();  // frappe à deux pouces : la touche précédente part tout de suite
     const k=e.target.closest('.k');
-    Object.assign(kb,{id:e.pointerId,key:k,sx:e.clientX,sy:e.clientY,x:e.clientX,done:false});
+    Object.assign(kb,{id:e.pointerId,key:k,sx:e.clientX,sy:e.clientY,x:e.clientX,done:false,swipe:false});
     try{ K.setPointerCapture(e.pointerId); }catch(_){}
     if(!k) return;
     k.classList.add('down');
@@ -1906,6 +1906,14 @@ function kbFinish(){
         trace.on=true; kb.done=true; clearTimeout(kb.timer); kb.timer=null; if(kb.key) kb.key.classList.remove('hold','down'); traceDebut();
       }
       if(trace.on){ traceDessin(); return; }
+    }
+    // glisser franchement de côté (hors écriture glissée) : chiffres ⇄ lettres
+    if(state.prefs.swipeClavier!==false && !kb.swipe){
+      const dx=e.clientX-kb.sx, dy=e.clientY-kb.sy;
+      if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy) && ((kbPage===0&&dx<0)||(kbPage===1&&dx>0))){
+        kb.swipe=true; kb.done=true; clearTimeout(kb.timer); kb.timer=null; if(kb.rep){ clearInterval(kb.rep); kb.rep=null; }
+        if(kb.key) kb.key.classList.remove('hold','down'); setPage(kbPage===0?1:0); return;
+      }
     }
     // le doigt a glissé loin de la touche : on annule (rien n'est tapé)
     if(!kb.done && Math.hypot(e.clientX-kb.sx,e.clientY-kb.sy)>28){ kb.done=true; clearTimeout(kb.timer); kb.timer=null; if(kb.key) kb.key.classList.remove('hold','down'); }
@@ -2035,6 +2043,9 @@ function renderSettings(){
     seg(KEYC,P.keyc,v=>setPref('keyc',v)),
     el('h3',{textContent:'Touche ↵'}),
     seg(ENTERS,P.enter,v=>setPref('enter',v)),
+    el('h3',{textContent:'Glisser sur le clavier'}),
+    seg([['oui','Chiffres ⇄ lettres'],['non','Non']],P.swipeClavier===false?'non':'oui',v=>setPref('swipeClavier',v==='oui')),
+    el('p',{className:'note',textContent:'Sur les chiffres, glissez vers la gauche pour les lettres. Sur les lettres, glissez vers la droite en partant d’une touche qui n’est pas une lettre (espace, ⇧, ⌫, 123…) : depuis une lettre, le geste sert à l’écriture glissée.'}),
     el('h3',{textContent:'Milliers pendant la saisie'}),
     seg([['oui','2 800 000'],['non','2800000']],P.milliers===false?'non':'oui',v=>setPref('milliers',v==='oui')),
     el('h3',{textContent:'En faisant défiler la feuille'}),
