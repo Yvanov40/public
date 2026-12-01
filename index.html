@@ -52,7 +52,15 @@
       var moi = localStorage.getItem("suivi-gp-moi") || "";
       var ag = JSON.parse(localStorage.getItem("suivi-gp-donnees-agenda") || "{}") || {};
       var eq = Array.isArray(ag.equipe) ? ag.equipe.filter(Boolean) : [];
-      if (moi && eq.length > 1 && eq.indexOf(moi) > 0) location.replace("suivi/" + location.hash);
+      if (moi && eq.length > 1 && eq.indexOf(moi) > 0) { location.replace("suivi/" + location.hash); return; }
+    } catch (e) {}
+    // Téléphone (application ou navigateur) : Suivi s'ouvre directement. La liste des applis reste accessible
+    // depuis Suivi (menu ⋯ › Toutes mes applis), qui revient ici avec « ?applis ».
+    try {
+      if (/[?&]applis\b/.test(location.search)) return;
+      var appli = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) || /;\s*wv\)/.test(navigator.userAgent);
+      var tel = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+      if (appli || tel) location.replace("suivi/" + location.hash);
     } catch (e) {}
   })();
 </script>
