@@ -188,10 +188,12 @@ body.grille .panel .display{display:none}
   box-shadow:0 6px 22px rgb(0 0 0 / .28),inset 0 0 0 1px var(--rule);pointer-events:none}
 .pop span{min-width:38px;height:46px;display:grid;place-items:center;border-radius:9px;font-size:21px}
 .pop span.hi{background:var(--accent);color:var(--accent-ink)}
-.tiles{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(94vw,480px);bottom:calc(var(--panelH,45vh) + 10px);
-  max-height:calc(100dvh - var(--panelH,45vh) - var(--bandeau-haut,env(safe-area-inset-top,0px)) - 70px);overflow-y:auto;overscroll-behavior:contain;
+.tiles{position:fixed;z-index:30;left:50%;transform:translateX(-50%);width:min(94vw,480px);bottom:calc(var(--bandeau-bas,env(safe-area-inset-bottom,0px)) + 12px);
+  max-height:min(calc(var(--panelH,45vh) + 40px), calc(100dvh - var(--bandeau-haut,env(safe-area-inset-top,0px)) - 90px));overflow-y:auto;overscroll-behavior:contain;
   padding:12px 12px 12px;border-radius:18px;background:var(--surface);box-shadow:0 12px 40px rgb(0 0 0 / .32),inset 0 0 0 1px var(--rule);
   animation:bulle .16s ease-out}
+ /* le clavier reste derrière la bulle, flouté */
+body.tuiles .panel > :not(#tiles){filter:blur(5px) saturate(.9);opacity:.55;transition:filter .16s,opacity .16s}
 @keyframes bulle{from{opacity:0;transform:translate(-50%,10px) scale(.98)}to{opacity:1;transform:translate(-50%,0)}}
 .tiles h4{margin:6px 2px 6px;font-size:12px;font-weight:600;color:var(--muted)}
 .tiles h4:first-child{margin-top:0}
@@ -1574,7 +1576,7 @@ function setTiles(open){
   renderPad();
 }
 function renderTiles(){
-  const T=$('tiles'); T.hidden=!tilesOpen; if(!tilesOpen) return;
+  const T=$('tiles'); T.hidden=!tilesOpen; document.body.classList.toggle('tuiles',tilesOpen); if(!tilesOpen) return;
   T.innerHTML='';
   const all=new Map(); TILES.forEach(([,,its])=>its.forEach(t=>all.set(t[1],t)));
   const mine=[...lastFuncs.entries()].map(([n,f])=>[n,n+'(',f.params.join(' ; ')]);
