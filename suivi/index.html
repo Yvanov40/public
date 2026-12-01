@@ -2461,6 +2461,62 @@ html.doux nav.bas a { gap: 3px; padding-top: 8px; }
   html.doux:not(.barre-haut) .onglets-haut a[aria-current="page"] .ic { color: var(--barre-discret); }
   html.doux .filtres { border-color: transparent; }
 }
+/* ---- « Moderne et doux », deuxième passe : plus de caractère ---- */
+/* le haut de l'appli : un dégradé du bleu, avec un reflet doré en bas à droite */
+html.doux .entete { background-image: radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--barre-discret) 30%, transparent) 0%, transparent 60%),
+  linear-gradient(180deg, transparent 0%, color-mix(in srgb, #ffffff 9%, transparent) 100%); }
+html.doux body { background-image: linear-gradient(180deg, color-mix(in srgb, var(--or) 9%, var(--fond)) 0, var(--fond) 460px); background-repeat: no-repeat; }
+html.doux .acc-bonjour { font: 600 22px/1.2 var(--ui); font-style: normal; letter-spacing: -.02em; color: var(--bleu); }
+html.doux .acc-carte .m-h2 { font-size: 21px; }
+html.doux:not(.coins-droits) .acc-carte { border-radius: 24px; }
+
+/* ma journée : chaque ligne est une bande de la couleur de son type */
+html.doux .jr-ligne { background: var(--p-tache); border-radius: 16px; padding: 9px 9px 9px 14px; margin-top: 8px; gap: 12px; }
+html.doux .jr-ligne.rdv { background: var(--p-rdv); }
+html.doux .jr-ligne.retard { background: var(--p-retard); }
+html.doux .jr-ligne.perso { background: var(--p-perso); }
+html.doux .jr-ligne.faite { background: var(--section); }
+html.doux .jr-ligne .jr-heure, html.doux .jr-ligne.rdv .jr-heure, html.doux .jr-ligne.retard .jr-heure, html.doux .jr-ligne.perso .jr-heure { background: none; padding: 0; min-width: 0; text-align: left; font-size: 12.5px; font-weight: 700; }
+html.doux .jr-texte b { font-size: 15px; }
+html.doux .jr-bouton { background: var(--carte); box-shadow: 0 1px 2px rgba(12,45,57,.08); }
+html.doux .jr-bouton.fait { background: var(--bleu); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--bleu) 70%, transparent); }
+
+/* honoraires : une jauge plus généreuse, le reste à encaisser en grand */
+html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 12px; border-radius: 999px; background: var(--section); }
+html.doux .m-jauge i { border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--or) 65%, #fff), var(--or)); }
+html.doux .m-releve-ligne.reste { border-top: 0; background: var(--bleu-doux); border-radius: 16px; padding: 12px 14px; align-items: center; margin-top: 4px; }
+html.doux .acc-carte .m-releve-ligne.reste b, html.doux .m-releve-ligne.reste b { font-size: 30px; }
+
+/* étapes : la couleur du statut en fond léger, plus de barre au-dessus ni de trait sur le côté */
+html.doux .k-statut:not(.ouverte) { border: 1px solid transparent !important; background: color-mix(in srgb, var(--c) 16%, var(--carte)) !important; }
+html.doux .k-statut:not(.ouverte) b { color: color-mix(in srgb, var(--c) 55%, var(--bleu)); }
+html.doux .k-statut.ouverte { border: 1px solid var(--bleu) !important; box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--bleu) 80%, transparent); }
+html.doux:not(.relief-plat) :is(.d-carte, .indic, .carte-dossier) { border-left: 0; padding-left: 16px; box-shadow: inset 4px 0 0 var(--c, var(--bleu)), var(--ombre); }
+html.doux.relief-plat :is(.d-carte, .indic, .carte-dossier) { border-left: 0; padding-left: 16px; box-shadow: inset 4px 0 0 var(--c, var(--bleu)); }
+html.doux .m-client { padding: 13px 14px; }
+
+html.doux #mOnglets .m-onglet:not([aria-pressed="true"]) { border: 1px solid transparent !important; background: color-mix(in srgb, var(--c, var(--bleu)) 16%, var(--carte)) !important; }
+html.doux #mOnglets .m-onglet[aria-pressed="true"] { border: 1px solid var(--bleu) !important; box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--bleu) 80%, transparent); }
+html.doux:not(.coins-droits) #mOnglets .m-onglet { border-radius: 16px; }
+/* menu : chaque icône dans sa pastille */
+html.doux .menu-tuile span { width: 36px; height: 36px; border-radius: 12px; background: var(--carte); display: grid; place-items: center; font-size: 17px; box-shadow: 0 1px 2px rgba(12,45,57,.07); }
+html.doux .menu-tuile { padding: 9px 12px 9px 9px; gap: 11px; }
+html.doux:not(.coins-droits) .menu-tuile { border-radius: 18px; }
+
+/* bouton + et barre du bas */
+html.doux .fab:not(.ouvert) .flottant, html.doux .flottant:not(.fab .flottant) { background-image: linear-gradient(145deg, color-mix(in srgb, var(--or) 72%, #fff) 0%, var(--or) 60%); }
+html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
+@media (max-width: 900px) {
+  html.doux nav.bas { background: color-mix(in srgb, var(--carte) 82%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+  html.doux nav.bas a[aria-current="page"] span { background: var(--bleu); color: var(--carte); box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--bleu) 70%, transparent); }
+  html.doux nav.bas a[aria-current="page"] { color: var(--bleu); }
+  html.doux .entete h1 { font-size: 25px; letter-spacing: -.01em; }
+  html.doux:not(.coins-droits) .entete { border-radius: 0 0 28px 28px; }
+  html.doux .entete-recherche input { background: rgba(255,255,255,.13); padding: 12px 18px; }
+}
+@media (min-width: 901px) {
+  html.doux:not(.barre-haut) .onglets-haut a[aria-current="page"] { background: color-mix(in srgb, var(--barre-discret) 22%, transparent); box-shadow: none; }
+}
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
