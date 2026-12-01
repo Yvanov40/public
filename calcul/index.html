@@ -374,11 +374,16 @@ body.tuiles .panel > :not(#tiles){filter:blur(5px) saturate(.9);opacity:.55;tran
 .app[data-resw="fin"] .res{font-weight:400}
 .app[data-enter="sobre"] .k.go{background:var(--key-op);color:var(--key-ink,var(--ink))}
 .app[data-sheetr="rond"] .sheet{border-radius:16px;margin:0 8px;border:1px solid var(--rule)}
-.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
-.preset{border-radius:12px;padding:10px;text-align:left;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .12);min-height:72px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
-.preset b{font-size:13px;font-weight:600}
-.preset i{display:flex;gap:4px}
-.preset i span{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .15)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.preset{border-radius:16px;padding:9px 9px 10px;text-align:left;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .3),0 2px 8px rgb(0 0 0 / .06);display:flex;flex-direction:column;gap:7px}
+.preset[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent),0 2px 8px rgb(0 0 0 / .06)}
+.preset>b{font-size:13.5px;font-weight:600;padding:0 2px}
+.preset .pv{display:flex;flex-direction:column;padding:6px 8px 7px;gap:3px;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .18);overflow:hidden}
+.preset .pvt{font-size:10.5px;font-weight:600;padding:2px 4px;border-radius:3px}
+.preset .pvl{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;padding:2px 4px}
+.preset .pvl b{font-weight:600;font-variant-numeric:tabular-nums}
+.preset .pvk{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.preset .pvk span{height:15px;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .2)}
 .row .ln{touch-action:pan-y}
 .sheet.dragsel{user-select:none;-webkit-user-select:none}
 .exopt{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
@@ -991,11 +996,17 @@ const ENTERS=[['couleur','En couleur'],['sobre','Sobre']];
 const SHEETR=[['droit','Droite'],['rond','Arrondie']];
 const PRESETS=[
   ['Classique',{ambiance:'auto',accent:'#2557E8',bgc:'',font:'plex',paper:'uni',heads:'souligne',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',rescol:'couleur',lines:'traits',kbr:'rond'}],
-  ['Or et bleu',{ambiance:'sable',accent:'#0C2D39',bgc:'',font:'serif',paper:'uni',heads:'bandeau',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'traits',kbr:'rond',headc:'#A57D2F'}],
-  ['Cahier',{ambiance:'papier',accent:'#2557E8',bgc:'',font:'nunito',paper:'ligne',heads:'couleur',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',rescol:'couleur',lines:'traits',kbr:'rond'}],
-  ['Nuit',{ambiance:'nuit',accent:'#A57D2F',bgc:'',font:'plex',paper:'uni',heads:'couleur',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'zebre',kbr:'rond'}],
+  ['Or et bleu',{ambiance:'sable',accent:'#0C2D39',bgc:'',font:'lora',paper:'uni',heads:'bandeau',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'traits',kbr:'rond',headc:'#A57D2F'}],
+  ['Nuit dorée',{ambiance:'nuit',accent:'#D2A95A',bgc:'',font:'plex',paper:'uni',heads:'bandeau',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'zebre',kbr:'rond'}],
+  ['Cahier',{ambiance:'papier',accent:'#2557E8',bgc:'',font:'nunito',paper:'ligne',heads:'couleur',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'droit',rescol:'couleur',lines:'traits',kbr:'rond',headc:'#B83A6B'}],
+  ['Bordeaux',{ambiance:'sable',accent:'#9B2C3F',bgc:'',font:'serif',paper:'uni',heads:'couleur',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'traits',kbr:'doux'}],
+  ['Lavande',{ambiance:'papier',accent:'#6A4BC4',bgc:'#E7E2F6',font:'nunito',paper:'uni',heads:'bandeau',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'zebre',kbr:'rond'}],
+  ['Menthe',{ambiance:'papier',accent:'#0F7C80',bgc:'#DDEDE8',font:'atkinson',paper:'points',heads:'couleur',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'aucune',kbr:'rond'}],
+  ['Comptable',{ambiance:'papier',accent:'#2F7D5B',bgc:'',font:'mono',paper:'quadrille',heads:'souligne',dens:'serree',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',rescol:'encre',lines:'traits',kbr:'carre'}],
   ['Minimal',{ambiance:'papier',accent:'#3A3F45',bgc:'',font:'plex',paper:'uni',heads:'discret',dens:'aeree',resw:'fin',keyc:'clair',enter:'sobre',sheetr:'droit',rescol:'encre',lines:'aucune',kbr:'doux'}],
-  ['Terminal',{ambiance:'encre',accent:'#2F7D5B',bgc:'',font:'jet',paper:'quadrille',heads:'couleur',dens:'serree',resw:'normal',keyc:'contraste',enter:'couleur',sheetr:'droit',rescol:'couleur',lines:'traits',kbr:'carre'}]
+  ['Ardoise',{ambiance:'ardoise',accent:'#5FD3C6',bgc:'',font:'atkinson',paper:'uni',heads:'couleur',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'zebre',kbr:'doux'}],
+  ['Braise',{ambiance:'encre',accent:'#F08A4B',bgc:'#1E1513',font:'plex',paper:'uni',heads:'bandeau',dens:'normale',resw:'normal',keyc:'teinte',enter:'couleur',sheetr:'rond',rescol:'couleur',lines:'traits',kbr:'rond'}],
+  ['Terminal',{ambiance:'encre',accent:'#4CC38A',bgc:'',font:'jet',paper:'quadrille',heads:'couleur',dens:'serree',resw:'normal',keyc:'contraste',enter:'couleur',sheetr:'droit',rescol:'couleur',lines:'traits',kbr:'carre'}]
 ];
 const FONTS={
   plex:{n:'Plex Sans',css:'"IBM Plex Sans"',g:'IBM+Plex+Sans:wght@400;500;600'},
@@ -2130,9 +2141,18 @@ function renderSettings(){
         el('span',{textContent:n}),el('i',null,...cs.map(c=>el('span',{style:'background:'+c})))); })),
     el('p',{className:'note',textContent:'Un design habille toute la calculette (couleurs, touches, tableaux). « Classique » rend la main aux thèmes et aux couleurs ci-dessous.'}),
     el('h3',{textContent:'Thèmes tout faits'}),
-    el('div',{className:'presets'},...PRESETS.map(([n,pr])=>{ const t=ambOf(pr);
-      return el('button',{className:'preset',type:'button',style:`background:${t.surface};color:${t.ink}`,on:{click:()=>{ Object.assign(state.prefs,pr); state.prefs.design=''; if(!('headc' in pr)) state.prefs.headc=''; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Thème « '+n+' » appliqué'); }}},
-        el('b',{textContent:n}),el('i',null,...[t.bg,pr.accent,pr.headc||t.keyop].map(c=>el('span',{style:'background:'+c})))); })),
+    el('div',{className:'presets'},...PRESETS.map(([n,pr])=>{ const t=ambOf(pr), hc=pr.headc||pr.accent, f=FONTS[pr.font]||FONTS.plex;
+      const actif=!P.design&&Object.keys(pr).every(k=>P[k]===pr[k])&&(('headc' in pr)||!P.headc);
+      const rk={rond:'6px',doux:'3px',carre:'1px'}[pr.kbr];
+      const kc=pr.keyc==='teinte'?`color-mix(in srgb, ${pr.accent} ${t.dark?16:9}%, ${t.key})`:pr.keyc==='contraste'?mixHex(t.ink,t.bg,t.dark?.86:.9):t.key;
+      const titre={bandeau:`background:color-mix(in srgb, ${hc} 16%, ${t.surface});color:color-mix(in srgb, ${hc} 75%, ${t.ink})`,couleur:`color:${hc};border-bottom:1px solid ${hc}`,discret:`color:${t.muted};font-weight:500`,souligne:`border-bottom:1px solid ${t.ink}`}[pr.heads];
+      const papier={ligne:`background-image:linear-gradient(90deg,transparent 9px,color-mix(in srgb, ${t.warn} 45%, transparent) 9px 10px,transparent 10px)`,quadrille:`background-image:linear-gradient(color-mix(in srgb, ${pr.accent} 16%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, ${pr.accent} 16%, transparent) 1px,transparent 1px);background-size:9px 9px`,points:`background-image:radial-gradient(color-mix(in srgb, ${t.ink} 25%, transparent) 1px,transparent 1.3px);background-size:9px 9px`}[pr.paper]||'';
+      return el('button',{className:'preset',type:'button','aria-pressed':String(actif),style:`background:${t.bg};color:${t.ink};font-family:${f.css?f.css+', ':''}system-ui, sans-serif`,on:{click:()=>{ Object.assign(state.prefs,pr); state.prefs.design=''; if(!('headc' in pr)) state.prefs.headc=''; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Thème « '+n+' » appliqué'); }}},
+        el('span',{className:'pv',style:`background-color:${t.surface};border-radius:${pr.sheetr==='rond'?'8px':'2px'};${papier}`},
+          el('span',{className:'pvt',style:titre,textContent:'Budget'}),
+          el('span',{className:'pvl',style:pr.lines==='zebre'?`background:color-mix(in srgb, ${t.ink} 5%, transparent)`:pr.lines==='traits'?`border-bottom:1px solid ${t.rule}`:''},el('span',{textContent:'Loyer'}),el('b',{style:`color:${pr.rescol==='encre'?t.ink:pr.accent}`,textContent:'1 200 €'}))),
+        el('span',{className:'pvk'},...[kc,kc,t.keyop,pr.enter==='sobre'?t.keyop:pr.accent].map(c=>el('span',{style:`background:${c};border-radius:${rk}`}))),
+        el('b',{textContent:n})); })),
     el('p',{className:'note',textContent:'Un thème change d’un coup les couleurs, la police, le papier, les titres et les touches. Vous pouvez ensuite tout ajuster ci-dessous.'}),
     el('h3',{textContent:'Ambiance'}),
     seg([['auto','Auto'],...Object.entries(AMB).map(([k,a])=>[k,a.n])],P.ambiance,v=>setPref('ambiance',v)),
