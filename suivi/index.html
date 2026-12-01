@@ -1171,6 +1171,28 @@ body.glisser .section.vide { display: block; }
 .frise-bloc .poignee::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 22px; height: 3px; margin-left: -11px; border-radius: 2px; background: currentColor; opacity: .35; }
 
 .frise-repos { position: absolute; left: 40px; right: 0; background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(12,45,57,.035) 6px 12px); background-color: rgba(12,45,57,.03); }
+/* téléphone : la journée en liste */
+.jour-liste { padding: 2px 2px 84px; }
+.jour-liste-tete { display: grid; grid-template-columns: 44px 44px 1fr 44px; align-items: center; gap: 4px; margin: 2px 0 10px; }
+.jour-liste-tete button { height: 44px; border: 1px solid var(--bordure); background: var(--carte); color: var(--bleu); border-radius: 12px; font-size: 22px; cursor: pointer; }
+.jour-liste-tete .jl-retour { font-size: 20px; }
+.jl-titre { text-align: center; line-height: 1.15; }
+.jl-titre span { display: block; font-size: 13px; color: var(--discret); text-transform: capitalize; }
+.jl-titre b { font-size: 19px; color: var(--bleu); }
+.jl-titre.auj b { color: var(--or); }
+.jour-liste-tuiles { display: grid; gap: 8px; }
+.jour-liste-tuiles .cal-element { border: 1px solid var(--bordure); border-top: 1px solid var(--bordure); background: var(--carte); border-radius: 14px; padding: 12px 12px 12px 0; min-height: 64px; overflow: hidden;
+  grid-template-columns: 6px minmax(0, 1fr) !important; gap: 12px; }
+.jour-liste-tuiles .cal-element > span:first-child { border-radius: 0 3px 3px 0; }
+.jour-liste-tuiles .cal-element .ouvrir { padding: 2px 0; }
+.jour-liste-tuiles .cal-element .cal-h { display: block; font-size: 13px; color: var(--discret); margin-bottom: 2px; }
+.jour-liste-tuiles .cal-element b { font-size: 16.5px; line-height: 1.25; white-space: normal; }
+.jour-liste-tuiles .cal-element span { font-size: 13.5px; margin-top: 2px; }
+.jour-liste-maintenant { display: flex; align-items: center; gap: 8px; color: #c0392b; font-size: 12px; font-weight: 600; }
+.jour-liste-maintenant::before, .jour-liste-maintenant::after { content: ""; flex: 1; height: 2px; background: #c0392b; opacity: .6; }
+.jour-liste-vide { text-align: center; color: var(--discret); padding: 30px 0; }
+.jour-liste-ajout { display: block; width: 100%; margin-top: 12px; min-height: 48px; border: 1.5px dashed var(--or); background: none; color: var(--or); border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.jour-liste .aide { text-align: center; font-size: 12px; margin: 10px 0 0; }
 .cal-panneau.glisse-g { animation: arrive-droite .2s ease-out; }
 .cal-panneau.glisse-d { animation: arrive-gauche .2s ease-out; }
 
@@ -6454,7 +6476,7 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
       const sansHeure = liste.filter((e) => !e.heure || e.type === "dutreil");
       const repos = !jourTravaille(iso);
       return el("div", { class: "semaine-col" + (iso === auj ? " aujourdhui" : "") + (repos ? " repos" : "") + (iso === jourCalendrier ? " choisi" : "") },
-        el("button", { type: "button", class: "semaine-tete", onclick: () => { jourCalendrier = iso; afficherCalendrier(); } },
+        el("button", { type: "button", class: "semaine-tete", title: tel ? "Voir la journée en liste" : null, onclick: () => { jourCalendrier = iso; if (tel) ouvrirJourListe(); else afficherCalendrier(); } },
           el("span", null, d.toLocaleDateString("fr-FR", { weekday: "short" })), el("b", null, d.getDate()),
           tel ? el("small", { class: "mois-tete" }, d.toLocaleDateString("fr-FR", { month: "short" })) : null,
           congeDu(iso) ? el("em", { class: "conge" }, congeDu(iso).libelle || "Congé") : null),
@@ -6525,6 +6547,54 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
     const b = menu.getBoundingClientRect();
     menu.style.left = Math.max(8, Math.min(x, window.innerWidth - b.width - 8)) + "px";
     menu.style.top = Math.min(y, window.innerHeight - b.height - 8) + "px";
+  }
+  // téléphone : une journée « en liste » (tout bout à bout, de grandes tuiles faciles à toucher).
+  // On y entre en touchant la date en haut d'une colonne ; le geste « retour » ou ⊞ ramène aux deux jours.
+  let jourListe = false;
+  function ouvrirJourListe() {
+    if (!jourListe) { jourListe = true; history.pushState({ ...(history.state || {}), jourListe: true }, ""); }
+    afficherCalendrier(); window.scrollTo({ top: 0 });
+  }
+  function fermerJourListe() {
+    if (!jourListe) return;
+    if (history.state && history.state.jourListe) history.back();   // popstate fait le reste
+    else { jourListe = false; afficherCalendrier(); }
+  }
+  window.addEventListener("popstate", () => {
+    if (jourListe && !(history.state && history.state.jourListe)) { jourListe = false; if (vueCourante() === "calendrier") afficherCalendrier(); }
+  });
+  function changerJourListe(sens) {
+    const x = jourSuivantUtile(jourCalendrier, evenementsCalendrier(), sens);
+    changerJourCalendrier(Math.round((versDate(x) - versDate(jourCalendrier)) / 86400000));
+  }
+  function vueJourListe(ev, ligne) {
+    const iso = jourCalendrier, auj = enIso(aujourdhui());
+    const tous = (ev[iso] || []).slice();
+    const avecH = (e) => e.heure && e.type !== "dutreil";
+    const sans = tous.filter((e) => !avecH(e)), avec = tous.filter(avecH).sort((a, b) => (enMinutes(a.heure) || 0) - (enMinutes(b.heure) || 0));
+    const liste = el("div", { class: "jour-liste-tuiles" });
+    sans.forEach((e) => liste.append(ligne(e)));
+    // aujourd'hui : un repère « maintenant » entre ce qui est passé et ce qui vient
+    const maint = iso === auj ? new Date().getHours() * 60 + new Date().getMinutes() : null;
+    let repere = maint === null;
+    avec.forEach((e) => {
+      if (!repere && (enMinutes(e.heure) || 0) + (+e.duree || 0) > maint) { repere = true; liste.append(el("div", { class: "jour-liste-maintenant" }, "maintenant")); }
+      liste.append(ligne(e));
+    });
+    if (!repere && avec.length) liste.append(el("div", { class: "jour-liste-maintenant" }, "maintenant"));
+    const d = versDate(iso);
+    return el("div", { class: "jour-liste" + (jourTravaille(iso) ? "" : " repos") },
+      el("div", { class: "jour-liste-tete" },
+        el("button", { type: "button", class: "jl-retour", "aria-label": "Revenir aux deux jours", title: "Revenir aux deux jours", onclick: fermerJourListe }, "⊞"),
+        el("button", { type: "button", class: "jl-fleche", "aria-label": "Jour précédent", onclick: () => changerJourListe(-1) }, "‹"),
+        el("div", { class: "jl-titre" + (iso === auj ? " auj" : "") },
+          el("span", null, d.toLocaleDateString("fr-FR", { weekday: "long" })),
+          el("b", null, d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))),
+        el("button", { type: "button", class: "jl-fleche", "aria-label": "Jour suivant", onclick: () => changerJourListe(1) }, "›")),
+      congeDu(iso) ? el("p", { class: "conge-jour" }, `🌴 ${congeDu(iso).libelle || "Congé"}`) : null,
+      tous.length ? liste : el("p", { class: "jour-liste-vide" }, "Rien de prévu ce jour-là."),
+      el("button", { type: "button", class: "jour-liste-ajout", onclick: (x) => { const r = x.currentTarget.getBoundingClientRect(); menuCreation(r.left + 20, r.top - 8, iso, ""); } }, "＋ Ajouter ce jour-là"),
+      el("p", { class: "aide" }, "Touchez pour ouvrir · appui long pour les actions · glissez pour changer de jour"));
   }
   // téléphone : avancer ou reculer de deux jours
   // nombre de journées côte à côte sur téléphone : 2 tenu droit, 4 tenu à l'horizontale
@@ -6722,10 +6792,10 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
     const lundi = lundiDe(jourCalendrier), dimanche = new Date(lundi); dimanche.setDate(dimanche.getDate() + 6);
     const titreSemaine = `Semaine du ${lundi.getDate()}${lundi.getMonth() !== dimanche.getMonth() ? " " + lundi.toLocaleDateString("fr-FR", { month: "long" }) : ""} au ${dimanche.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
     $("calEntete").replaceChildren(
-      el("h2", { class: semaine ? "titre-semaine" : moisCache ? "titre-deux" : null }, semaine ? titreSemaine : moisCache ? titreDeux : tel ? moisCalendrier.toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : titreMois),
-      el("button", { type: "button", "aria-label": semaine ? "Semaine précédente" : moisCache ? "Jours précédents" : "Mois précédent", onclick: () => (semaine ? changerSemaine(-1) : moisCache ? changerDeuxJours(-1) : changerMois(-1)) }, "‹"),
+      el("h2", { class: semaine ? "titre-semaine" : moisCache ? "titre-deux" : null }, semaine ? titreSemaine : tel && jourListe ? court(jourCalendrier) : moisCache ? titreDeux : tel ? moisCalendrier.toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : titreMois),
+      el("button", { type: "button", "aria-label": semaine ? "Semaine précédente" : moisCache ? "Jours précédents" : "Mois précédent", onclick: () => (semaine ? changerSemaine(-1) : tel && jourListe ? changerJourListe(-1) : moisCache ? changerDeuxJours(-1) : changerMois(-1)) }, "‹"),
       el("button", { type: "button", title: "Aujourd’hui", onclick: () => { const d = aujourdhui(); d.setDate(1); moisCalendrier = d; jourCalendrier = auj; afficherCalendrier(); } }, tel ? "Auj." : "Aujourd’hui"),
-      el("button", { type: "button", "aria-label": semaine ? "Semaine suivante" : moisCache ? "Jours suivants" : "Mois suivant", onclick: () => (semaine ? changerSemaine(1) : moisCache ? changerDeuxJours(1) : changerMois(1)) }, "›"),
+      el("button", { type: "button", "aria-label": semaine ? "Semaine suivante" : moisCache ? "Jours suivants" : "Mois suivant", onclick: () => (semaine ? changerSemaine(1) : tel && jourListe ? changerJourListe(1) : moisCache ? changerDeuxJours(1) : changerMois(1)) }, "›"),
       tel ? el("button", { type: "button", class: "btn-options-tel", "aria-label": "Affichage de l'agenda", onclick: (e) => { const r = e.currentTarget.getBoundingClientRect(); menuAgendaTel(r.left, r.bottom + 4); } }, "☰") : null,
       tel ? el("button", { type: "button", class: "btn-mois", "aria-pressed": String(moisTel), onclick: () => {
         moisTel = !moisTel; try { localStorage.setItem("suivi-gp-cal-mois-tel", moisTel ? "1" : "0"); } catch (e) {}
@@ -6810,6 +6880,10 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
     for (let k = 1; k <= 14; k++) {
       const iso = enIso(new Date(jourChoisi.getFullYear(), jourChoisi.getMonth(), jourChoisi.getDate() + k));
       if (ev[iso]) suite.push([iso, ev[iso]]);
+    }
+    if (tel && jourListe) {
+      $("calPanneau").replaceChildren(vueJourListe(ev, ligne));
+      return;
     }
     if (tel) {
       // téléphone : 2 journées côte à côte (4 à l'horizontale), à la hauteur de l'écran (mois replié) ; rien en dessous
@@ -7450,7 +7524,7 @@ html.paysage-agenda main { padding: 2px 6px calc(4px + env(safe-area-inset-botto
     if (glisse || document.querySelector(".feuille.ouverte") || document.body.classList.contains("filtres-ouverts")) return;
     if (vueCourante() === "accueil" && doigtCible && doigtCible.closest(".acc-journee")) { changerJourJournee(dx < 0 ? 1 : -1); return; }
     if (vueCourante() === "calendrier" && doigtCible) {
-      if (doigtCible.closest("#calPanneau")) { if (estTel()) changerDeuxJours(dx < 0 ? 1 : -1); else changerJourCalendrier(dx < 0 ? 1 : -1); return; }
+      if (doigtCible.closest("#calPanneau")) { if (estTel()) (jourListe ? changerJourListe : changerDeuxJours)(dx < 0 ? 1 : -1); else changerJourCalendrier(dx < 0 ? 1 : -1); return; }
       if (doigtCible.closest("#calGrille")) { changerMoisCalendrier(dx < 0 ? 1 : -1); return; }
     }
     if (vueCourante() === "outils" || vueCourante() === "simulations" || vueCourante() === "notes") return;  // ces onglets ne sont pas dans l'ordre de balayage
