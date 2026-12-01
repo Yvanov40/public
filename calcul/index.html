@@ -36,6 +36,56 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
 .main{flex:1;display:flex;flex-direction:column;min-height:0}
 .panel{display:flex;flex-direction:column}
+/* ===== Designs complets (Réglages › Apparence › Design) ===== */
+html[data-design="nuit"] body{background:radial-gradient(120% 70% at 50% 0%,#14465A 0%,#0C2D39 55%,#082029 100%) !important}
+html[data-design="nuit"] .top{background:transparent !important;padding:12px 12px 10px !important}
+html[data-design="nuit"] .tab[aria-current="true"]{background:linear-gradient(135deg,#D9B466,#A57D2F) !important;color:#0C2D39 !important;box-shadow:0 4px 14px rgb(165 125 47 / .35) !important;font-weight:600 !important}
+html[data-design="nuit"] #sheet{background:transparent !important}
+html[data-design="nuit"] .row{border-bottom:1px solid rgb(255 255 255 / .06) !important}
+html[data-design="nuit"] .res{font-weight:600 !important;letter-spacing:.01em}
+html[data-design="nuit"] .panel{background:rgb(8 32 41 / .72) !important;border-top:1px solid rgb(201 160 78 / .35);border-radius:26px 26px 0 0;box-shadow:0 -14px 40px rgb(0 0 0 / .35);padding-top:4px}
+html[data-design="nuit"] .display{min-height:70px !important}
+html[data-design="nuit"] .display .big,html[data-design="nuit"] .display b{color:#E3C27A !important}
+html[data-design="nuit"] .k{box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),0 2px 0 rgb(0 0 0 / .25) !important;background:linear-gradient(180deg,#1B4B5B,#143D4A) !important}
+html[data-design="nuit"] .k.op,html[data-design="nuit"] .k.fn{background:linear-gradient(180deg,#123A47,#0D303B) !important;color:#E3C27A !important}
+html[data-design="nuit"] .k.go{background:linear-gradient(135deg,#E0BC6E,#A57D2F) !important;color:#0C2D39 !important}
+html[data-design="nuit"] .tbl{background:rgb(255 255 255 / .04) !important;border:1px solid rgb(201 160 78 / .25) !important;border-radius:16px;margin:8px 10px;overflow:hidden}
+html[data-design="nuit"] .tbl th{border-bottom:1px solid #C9A04E !important;color:#E3C27A !important}
+html[data-design="nuit"] .tbl th:first-child,html[data-design="nuit"] .tbl td:first-child{background:#113846 !important}
+html[data-design="registre"] .top{background:#F4EFE4 !important;border-bottom:2px solid #0C2D39;padding:12px 12px 10px !important}
+html[data-design="registre"] .tab{font-family:system-ui,sans-serif}
+html[data-design="registre"] .tab[aria-current="true"]{background:#0C2D39 !important;color:#F4EFE4 !important;box-shadow:none !important}
+html[data-design="registre"] #sheet{background:#FFFDF8 !important;background-image:linear-gradient(90deg,transparent 39px,#E9B9A8 39px,#E9B9A8 40px,transparent 40px) !important}
+html[data-design="registre"] .row{border-bottom:1px solid #E4DCC9 !important}
+html[data-design="registre"] .res{font-weight:700 !important;color:#0C2D39 !important}
+html[data-design="registre"] .row.head .ex,html[data-design="registre"] .row .ex[value^="#"]{letter-spacing:.08em;text-transform:uppercase}
+html[data-design="registre"] .panel{background:#EFE8D8 !important;border-top:2px solid #0C2D39}
+html[data-design="registre"] .display .big,html[data-design="registre"] .display b{color:#A57D2F !important}
+html[data-design="registre"] .k{font-family:system-ui,sans-serif;box-shadow:0 1px 0 #CFC5AB,0 2px 0 #CFC5AB !important;border:1px solid #DDD3BB}
+html[data-design="registre"] .k.op,html[data-design="registre"] .k.fn{background:#E4DAC2 !important}
+html[data-design="registre"] .k.go{background:#0C2D39 !important;color:#E3C27A !important;border-color:#0C2D39}
+html[data-design="registre"] .tbl{background:#FFFDF8 !important;border-top:2px solid #0C2D39;border-bottom:2px solid #0C2D39 !important}
+html[data-design="registre"] .tbl th{border-bottom:1px solid #0C2D39 !important;text-transform:uppercase;letter-spacing:.06em;font-size:11px !important}
+html[data-design="registre"] .tbl tr.tot td{color:#A57D2F !important}
+html[data-design="pop"] .top{background:#101014 !important;padding:12px 12px 10px !important}
+html[data-design="pop"] .tab[aria-current="true"]{background:#FFD60A !important;color:#101014 !important;box-shadow:none !important;font-weight:700 !important}
+html[data-design="pop"] .row{border-bottom:1px solid #1E1E26 !important}
+html[data-design="pop"] .res{font-weight:700 !important}
+html[data-design="pop"] .panel{background:#17171D !important;border-radius:30px 30px 0 0;padding-top:6px}
+html[data-design="pop"] .display .big,html[data-design="pop"] .display b{color:#fff !important;font-weight:700 !important}
+html[data-design="pop"] .k{background:#24242E !important;font-weight:500}
+html[data-design="pop"] .k.op{background:#FF3D7F !important;color:#fff !important}
+html[data-design="pop"] .k.fn{background:#33333F !important;color:#FFD60A !important}
+html[data-design="pop"] .k.go{background:#2EE6C5 !important;color:#101014 !important}
+html[data-design="pop"] .tbl{background:#17171D !important;border-radius:20px;margin:8px 10px;border:0 !important;overflow:hidden}
+html[data-design="pop"] .tbl th{border-bottom:2px solid #FF3D7F !important;color:#FFD60A !important}
+html[data-design="pop"] .tbl th:first-child,html[data-design="pop"] .tbl td:first-child{background:#17171D !important}
+html[data-design="pop"] .tbl tr.tot td{color:#2EE6C5 !important;border-top:0 !important}
+html[data-design] .designs{display:grid}
+.designs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 4px}
+.designs button{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;border-radius:14px;font-size:14px;font-weight:600;text-align:left;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .35)}
+.designs button[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.designs i{display:flex;gap:5px}.designs i span{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .4)}
 /* Clavier caché en faisant défiler la feuille ; il revient en touchant une ligne ou le bouton */
 body.kbcache:not(.clavform) .panel{display:none}
 #kbRetour{position:fixed;right:14px;bottom:calc(14px + var(--bandeau-bas,env(safe-area-inset-bottom,0px)));z-index:15;display:none;align-items:center;gap:6px;padding:11px 15px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .22)}
@@ -845,6 +895,15 @@ const raw = n => String(Number(n.toPrecision(12))).replace('.',',');
 function show(r){ return r.isPct ? fmt(r.display)+' %' : fmt(r.value,!!r.cur)+(r.cur?' '+r.cur:''); }
 
 /* ===================== Réglages ===================== */
+// Designs complets : couleurs fixées ici, formes dans la feuille de style (html[data-design])
+const DESIGNS = {
+  nuit:{n:'Or & bleu nuit',accent:'#C9A04E',res:'#E3C27A',kr:'16px',kg:'8px',
+    t:{dark:true,bg:'#0C2D39',surface:'#103643',ink:'#F3EEE2',muted:'#8FA9AE',rule:'#1E4958',key:'#17414F',keyop:'#0F3542',warn:'#F08A5D'}},
+  registre:{n:'Papier registre',accent:'#A57D2F',res:'#0C2D39',kr:'14px',kg:'7px',font:'"Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "DejaVu Serif", serif',
+    t:{dark:false,bg:'#F4EFE4',surface:'#FFFDF8',ink:'#0C2D39',muted:'#8A8472',rule:'#E4DCC9',key:'#FFFDF8',keyop:'#EAE2CF',warn:'#B4532A'}},
+  pop:{n:'Pop',accent:'#2EE6C5',res:'#2EE6C5',kr:'999px',kg:'9px',
+    t:{dark:true,bg:'#101014',surface:'#17171D',ink:'#FFFFFF',muted:'#8C8C9A',rule:'#26262F',key:'#22222B',keyop:'#2B2B36',warn:'#FF3D7F'}}
+};
 const AMB = {
   brume:{n:'Brume',dark:false,bg:'#E7EAE5',surface:'#FBFCFA',ink:'#1B221E',muted:'#6F7973',rule:'#D5DBD4',key:'#FFFFFF',keyop:'#D6DED5',warn:'#B4532A'},
   papier:{n:'Papier',dark:false,bg:'#EFEFEC',surface:'#FFFFFF',ink:'#161616',muted:'#6A6A6A',rule:'#E0E0DC',key:'#FFFFFF',keyop:'#E3E3DF',warn:'#B4532A'},
@@ -892,7 +951,7 @@ const LINES=[['traits','Traits'],['zebre','Une sur deux'],['aucune','Aucun']];
 const RESCOL=[['couleur','En couleur'],['encre','Comme le texte']];
 const SEPS=[['espace','1 234'],['point','1.234'],['aucun','1234']];
 const RAC_DEF=['<','>',':','#','€'];
-const DEF_PREFS={ambiance:'auto',accent:'#2557E8',font:'plex',zoom:1,keys:'normal',kbh:90,kbf:100,kbg:'normal',kbr:'rond',kbl:'azerty',layout:'calc',decimals:'auto',vibrate:false,tva:20,pad:true,glisse:true,big:'l',lines:'traits',rescol:'couleur',neg:false,sep:'espace',parts:1,rac:true,racKeys:['<','>',':','#','€'],bgc:'',paper:'uni',heads:'souligne',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',headc:'',tableau:true,favs:['ir(','tmi(','succ(','ifi(','mensualite(','ttc(','evol(','somme(']};
+const DEF_PREFS={ambiance:'auto',accent:'#2557E8',font:'plex',zoom:1,keys:'normal',kbh:90,kbf:100,kbg:'normal',kbr:'rond',kbl:'azerty',layout:'calc',decimals:'auto',vibrate:false,tva:20,pad:true,glisse:true,big:'l',lines:'traits',rescol:'couleur',neg:false,sep:'espace',parts:1,rac:true,racKeys:['<','>',':','#','€'],bgc:'',paper:'uni',heads:'souligne',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',headc:'',design:'',tableau:true,favs:['ir(','tmi(','succ(','ifi(','mensualite(','ttc(','evol(','somme(']};
 
 function mixHex(a,b,w){ // w = part de a
   const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)), pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
@@ -920,8 +979,10 @@ function applyPrefs(){
   if(a==='auto'){ const vt=root.getAttribute('data-theme'); a=(vt==='dark'||(!vt&&mql&&mql.matches))?'encre':'brume'; }
   let t=AMB[a]||AMB.brume; const s=root.style;
   if(hexOk(P.bgc)) t=fondPerso(P.bgc);
+  const D=DESIGNS[P.design]||null; if(D) t=D.t;
+  if(D) root.dataset.design=P.design; else delete root.dataset.design;
   for(const [k,v] of Object.entries({bg:t.bg,surface:t.surface,ink:t.ink,muted:t.muted,rule:t.rule,key:t.key,'key-op':t.keyop,warn:t.warn})) s.setProperty('--'+k,v);
-  let acc=hexOk(P.accent)?P.accent:'#2557E8';
+  let acc=D?D.accent:hexOk(P.accent)?P.accent:'#2557E8';
   // un accent trop proche du fond reste lisible
   const la=lum(acc), lb=lum(t.surface);
   if((Math.max(la,lb)+.05)/(Math.min(la,lb)+.05)<1.9) acc=t.dark?'#8EADFF':'#2557E8';
@@ -949,7 +1010,9 @@ function applyPrefs(){
   if(P.keyc==='teinte'){ s.setProperty('--key',`color-mix(in srgb, ${acc} ${t.dark?16:9}%, ${t.key})`); s.setProperty('--key-op',`color-mix(in srgb, ${acc} ${t.dark?28:20}%, ${t.key})`); s.removeProperty('--key-ink'); }
   else if(P.keyc==='contraste'){ s.setProperty('--key',t.dark?mixHex(t.ink,t.bg,.86):mixHex(t.ink,t.bg,.9)); s.setProperty('--key-op',t.dark?mixHex(t.ink,t.bg,.66):mixHex(t.ink,t.bg,.72)); s.setProperty('--key-ink',t.dark?t.bg:'#FFFFFF'); }
   else s.removeProperty('--key-ink');
-  if(hexOk(P.headc)) s.setProperty('--headc',P.headc); else s.removeProperty('--headc');
+  if(hexOk(P.headc)&&!D) s.setProperty('--headc',P.headc); else s.removeProperty('--headc');
+  if(D){ s.setProperty('--res',D.res); s.setProperty('--kr',D.kr); s.setProperty('--kg',D.kg); s.setProperty('--key',t.key); s.setProperty('--key-op',t.keyop); s.removeProperty('--key-ink');
+    if(D.font) s.setProperty('--font',D.font); }
   SEP={espace:'\u202f',point:'.',aucun:''}[P.sep]; PREF_PARTS=P.parts;
   setDecimals(P.decimals); PREF_TVA=+P.tva||20;
   if(typeof renderRac==='function') renderRac();
@@ -1993,9 +2056,15 @@ function renderSettings(){
   const hexIn=(cur,lab,fn,vide)=>el('input',{className:'hex',value:cur||'',placeholder:vide?'aucune':'',maxLength:7,'aria-label':lab,on:{change:e=>{ let v=e.target.value.trim(); if(!v&&vide){ fn(''); return; } if(!v.startsWith('#')) v='#'+v; if(hexOk(v)) fn(v.toUpperCase()); else { e.target.value=cur||''; toast('Format attendu : #A57D2F'); } }}});
   const ambOf=pr=>{ const a=pr.ambiance==='auto'?'brume':pr.ambiance; return hexOk(pr.bgc||'')?fondPerso(pr.bgc):(AMB[a]||AMB.brume); };
   body.append(grp('Apparence',
+    el('h3',{textContent:'Design'}),
+    el('div',{className:'designs'},...[['','Classique',null],...Object.entries(DESIGNS).map(([k,d])=>[k,d.n,d])].map(([k,n,d])=>{
+      const t=d?d.t:ambOf(P), cs=d?[t.bg,d.accent,k==='pop'?'#FF3D7F':t.keyop]:[t.bg,hexOk(P.accent)?P.accent:'#2557E8',t.keyop];
+      return el('button',{type:'button','aria-pressed':String((P.design||'')===k),style:`background:${t.surface};color:${t.ink}`,on:{click:()=>setPref('design',k)}},
+        el('span',{textContent:n}),el('i',null,...cs.map(c=>el('span',{style:'background:'+c})))); })),
+    el('p',{className:'note',textContent:'Un design habille toute la calculette (couleurs, touches, tableaux). « Classique » rend la main aux thèmes et aux couleurs ci-dessous.'}),
     el('h3',{textContent:'Thèmes tout faits'}),
     el('div',{className:'presets'},...PRESETS.map(([n,pr])=>{ const t=ambOf(pr);
-      return el('button',{className:'preset',type:'button',style:`background:${t.surface};color:${t.ink}`,on:{click:()=>{ Object.assign(state.prefs,pr); if(!('headc' in pr)) state.prefs.headc=''; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Thème « '+n+' » appliqué'); }}},
+      return el('button',{className:'preset',type:'button',style:`background:${t.surface};color:${t.ink}`,on:{click:()=>{ Object.assign(state.prefs,pr); state.prefs.design=''; if(!('headc' in pr)) state.prefs.headc=''; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Thème « '+n+' » appliqué'); }}},
         el('b',{textContent:n}),el('i',null,...[t.bg,pr.accent,pr.headc||t.keyop].map(c=>el('span',{style:'background:'+c})))); })),
     el('p',{className:'note',textContent:'Un thème change d’un coup les couleurs, la police, le papier, les titres et les touches. Vous pouvez ensuite tout ajuster ci-dessous.'}),
     el('h3',{textContent:'Ambiance'}),
