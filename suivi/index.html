@@ -5978,6 +5978,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       d.rdv = ""; d.rdv_heure = ""; d.rdv_duree = "";
       noterHistorique(d, avant);
       sauver();
+      tacheAvantRdv(d, avant.rdv);
       annuler = () => { Object.assign(donnees.dossiers[i], { rdv: avant.rdv, rdv_heure: avant.rdv_heure, rdv_duree: avant.rdv_duree }); sauver(); };
     } else return;
     const resume = apresAgenda([e.date]);  // le créneau libéré profite aux tâches suivantes
@@ -6038,6 +6039,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       noterHistorique(d, avant);
       sauver();
       apresAgenda([ancienne, iso]);
+      tacheAvantRdv(d, ancienne);
     } else if (e.type === "tache") {
       majTaches(r.client, (l) => l.map((t) => (t.id === r.tache ? { ...t, pour: iso } : t)));
       apresAgenda([ancienne, iso], r.tache);
@@ -6574,7 +6576,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       d.rdv = iso; d.rdv_heure = heure;
       noterHistorique(d, avant);
       sauver();
-      resume = apresAgenda([avant.rdv, iso]);
+      resume = apresAgenda([avant.rdv, iso]) + tacheAvantRdv(d, avant.rdv);
     } else if (e.type === "tache") {
       majTaches(r.client, (l) => l.map((t) => (t.id === r.tache ? { ...t, pour: iso, heure } : t)));
       resume = apresAgenda([e.date, iso], r.tache);
@@ -6840,7 +6842,9 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
               choix("marge", "Marge entre deux éléments", [0, 5, 10, 15, 30], "min"),
               choix("pas", "Arrondi des heures", [5, 10, 15, 30], "min"),
               choix("dureeTache", "Durée d’une tâche", [15, 30, 45, 60, 90], "min"),
-              choix("dureeRdv", "Durée d’un rendez-vous", [30, 45, 60, 90, 120], "min")),
+              choix("dureeRdv", "Durée d’un rendez-vous", [30, 45, 60, 90, 120], "min"),
+              el("label", { class: "auto-choix", title: "Quand un dossier reçoit un rendez-vous, sa tâche se place ce nombre de jours travaillés avant, épinglée 📌 : elle ne bouge plus avec le tri automatique." }, el("span", null, "Tâche du dossier avant son rendez-vous"),
+                el("select", { onchange: (e) => poser("avantRdv", Number(e.target.value)) }, [0, 1, 2, 3, 4, 5, 7, 10].map((v) => el("option", { value: v, selected: Number(A.avantRdv) === v }, v ? `${v} jour${v > 1 ? "s" : ""} avant, épinglée 📌` : "Ne pas la déplacer"))))),
             interrupteur("dossiers", "Mettre dans l’agenda les dossiers « À faire » qui me sont attribués", "Selon les règles ci-dessous, nature par nature. Les rendez-vous et les tâches 📌 ne bougent jamais."),
             interrupteur("effacerSortie", "Effacer la tâche quand le dossier quitte « À faire »", "Passé en attente, terminé, sans suite ou archivé : sa tâche automatique (si elle n’est pas faite) disparaît, et l’agenda se resserre. Les tâches créées à la main sont gardées."),
             el("label", { class: "auto-choix" }, el("span", null, "Mon nom dans les collaborateurs"),
@@ -10019,6 +10023,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       { nature: "Acte", texte: "tache", libelle: "", duree: 120, prio: false }
     ],
     autres: "tache",      // les autres natures : "tache" (tâche du dossier, durée d'une tâche) ou "non" (pas dans l'agenda)
+    avantRdv: 3,          // un dossier reçoit un rendez-vous : sa tâche se place ce nombre de jours travaillés avant, épinglée 📌 (0 : non)
     effacerSortie: true   // un dossier qui quitte « À faire » : sa tâche automatique (non faite) est effacée de l'agenda
   };
   const auto = () => {
@@ -10098,6 +10103,50 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       if (c < p1) libres.push([c, p1]);
     }
     return libres;
+  }
+  // ---- la tâche d'un dossier se prépare avant son rendez-vous : quelques jours travaillés avant, épinglée 📌 (elle ne bouge plus avec le tri)
+  // où la mettre : [jour, heure], ou null si le réglage est coupé ou le rendez-vous passé
+  function creneauAvantRdv(d, duree, sauf) {
+    const n = Number(auto().avantRdv) || 0, auj = enIso(aujourdhui());
+    if (!n || !d || !estIso(d.rdv) || d.rdv <= auj || d.archives) return null;
+    const mini = premierJourTravaille();
+    let jour = d.rdv;
+    for (let k = 0; k < n && jour > mini; k++) jour = jourOuvrePrecedent(jour);
+    if (jour < mini) jour = mini;
+    if (jour > d.rdv) jour = d.rdv;
+    // d'abord un vrai trou dans la journée ; sinon la première place entre les rendez-vous et les tâches 📌 (les autres tâches se décaleront)
+    let heure = prochainCreneau(jour, duree, sauf);
+    if (!heure) {
+      const fixes = [];
+      for (const x of donnees.dossiers) { const m = enMinutes(x.rdv_heure); if (x.rdv === jour && !x.archives && m !== null && aLaPersonne(responsableDe(x))) fixes.push([m, m + (Number(x.rdv_duree) || DUREE_RDV)]); }
+      for (const r of rdvsClientsDuJour(jour)) { const m = enMinutes(r.heure); if (m !== null) fixes.push([m, m + (Number(r.duree) || DUREE_RDV)]); }
+      for (const x of tachesDuJour(jour)) { const m = enMinutes(x.heure); if (x.fixe && x.id !== sauf && m !== null) fixes.push([m, m + dureeTache(x)]); }
+      fixes.sort((a, b) => a[0] - b[0]);
+      const maintenant = jour === auj ? Math.ceil((new Date().getHours() * 60 + new Date().getMinutes()) / 15) * 15 : -1;
+      const besoin = Number(duree) || DUREE_TACHE;
+      const trou = creneauxLibres(jour, fixes, maintenant).find(([a, b]) => b - a >= besoin);
+      heure = trou ? enHeure(trou[0]) : "";
+    }
+    return [jour, heure];
+  }
+  // à appeler quand le rendez-vous d'un dossier vient d'être posé, déplacé ou retiré (ancien : la date d'avant)
+  function tacheAvantRdv(d, ancien) {
+    if (!d || !d.client || !d.id || (d.rdv || "") === (ancien || "")) return "";
+    const t = tachesDe(d.client).find((x) => !x.fait && x.dossier === d.id && (!x.fixe || x.avant_rdv)) ;
+    if (!t) return "";
+    return pourPersonne(qui(t), () => {
+      const c = creneauAvantRdv(d, t.duree || DUREE_TACHE, t.id);
+      if (!c) {
+        // plus de rendez-vous : la tâche qu'on avait épinglée pour lui redevient libre
+        if (!t.avant_rdv) return "";
+        majTaches(d.client, (l) => l.map((x) => { if (x.id !== t.id) return x; const { avant_rdv, ...r } = x; return { ...r, fixe: false }; }));
+        return apresAgenda([t.pour]);
+      }
+      const [jour, heure] = c, avant = t.pour;
+      majTaches(d.client, (l) => l.map((x) => (x.id !== t.id ? x : { ...x, pour: jour, heure, fixe: true, prio: false, avant_rdv: d.rdv })));
+      apresAgenda([avant, jour], t.id);
+      return ` · « ${t.texte} » placée le ${fmtDate(jour)}${heure ? " à " + heure : ""} 📌, avant le rendez-vous`;
+    }) || "";
   }
   // tâche datée sans heure : on lui trouve sa place
   function placerTache(t) {
@@ -10241,9 +10290,11 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
         let jour, heure;
         if (prio) { jour = jourTravaille(enIso(aujourdhui())) ? enIso(aujourdhui()) : jourOuvreSuivant(enIso(aujourdhui())); heure = ""; }
         else [jour, heure] = premierCreneau(duree);
+        const avRdv = creneauAvantRdv(d, duree);      // le dossier a déjà son rendez-vous : la tâche se pose avant lui, épinglée
+        if (avRdv) [jour, heure] = avRdv;
         const id = nouvelId();
         d.tache_agenda = id;
-        majTaches(d.client, (l) => [...l, { id, texte, pour: jour, heure, duree, fait: null, cree: new Date().toISOString(), ...(prio ? { prio: true } : {}),
+        majTaches(d.client, (l) => [...l, { id, texte, pour: jour, heure, duree, fait: null, cree: new Date().toISOString(), ...(avRdv ? { fixe: true, avant_rdv: d.rdv } : prio ? { prio: true } : {}),
           dossier: d.id, dossier_libelle: [d.tache, nature].filter(Boolean).join(" – "), auto: true }]);
         if (jour) jours.push(jour);
         ids.push(id);
@@ -10902,7 +10953,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     if ("coordonnees_client" in v && champPartageModifie("corpsDossier", "coordonnees_client")) f.coordonnees = v.coordonnees_client;
     donnees.clients[cle] = f;
     sauver();
-    const resumeAgenda = rdvChange && d.rdv_heure ? apresAgenda([avant && avant.rdv, d.rdv]) : "";
+    const resumeAgenda = (rdvChange && d.rdv_heure ? apresAgenda([avant && avant.rdv, d.rdv]) : "") + tacheAvantRdv(d, avant ? avant.rdv : "");
     terminerFeuille();
     afficherTout();
     informer((enCours >= 0 ? "Dossier enregistré." : "Dossier ajouté.") + resumeAgenda);
