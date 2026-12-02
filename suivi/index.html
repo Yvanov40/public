@@ -8925,8 +8925,8 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     const majEtat = () => {
       const v = entree.value.trim();
       const existant = v && nomsClients().find((n) => cleClient(n) === cleClient(v));
-      etat.className = "etat-client" + (existant ? " existe" : v ? " nouveau" : "");
-      etat.textContent = !v ? "" : existant ? `✓ Client existant · ${nbDossiers(existant)} dossier${nbDossiers(existant) > 1 ? "s" : ""}` : "＋ Nouveau client";
+      etat.className = "etat-client" + (existant ? " existe" : v && !estPerso(v) ? " nouveau" : "");
+      etat.textContent = !v || estPerso(v) ? "" : existant ? `✓ Client existant · ${nbDossiers(existant)} dossier${nbDossiers(existant) > 1 ? "s" : ""}` : "＋ Nouveau client";
     };
     const choisir = (n) => {
       entree.value = n;
@@ -10417,9 +10417,11 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     const iDossier = t.dossier ? donnees.dossiers.findIndex((d) => d.id === t.dossier) : -1;
     $("corpsTache").replaceChildren(
       champ("Tâche", el("input", { name: "texte", type: "text", value: t.texte || "", autocapitalize: "sentences" })),
+      // le client (ou Perso) se change ici : la tâche part chez le client choisi
+      champ("Client", [aideClient(el("input", { name: "client", type: "text", autocomplete: "off", placeholder: "Nom du client", value: estPerso(nom) ? NOM_PERSO : nom })), casePerso("corpsTache")]),
       choixQui(qui(t)),
-      el("div", { class: "tache-liens" },
-        el("button", { type: "button", onclick: () => ouvrirClient(nom) }, "👤 ", nom),
+      estPerso(nom) && iDossier < 0 ? "" : el("div", { class: "tache-liens" },
+        !estPerso(nom) ? el("button", { type: "button", onclick: () => ouvrirClient(nom) }, "👤 Ouvrir la fiche ", nom) : null,
         iDossier >= 0 ? el("button", { type: "button", onclick: () => ouvrirDossier(iDossier) }, "📄 ", t.dossier_libelle || "Dossier") : null),
       // numéros et e-mails trouvés dans la fiche du client (et le dossier rattaché) : un toucher pour appeler ou écrire
       (() => {
@@ -10821,25 +10823,46 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       return;
     }
     const { nom, id } = tacheEnCours;
+    // changement de client : on vérifie le nom avant de toucher à quoi que ce soit
+    const saisiClient = (v.client || "").replace(/\s+/g, " ").trim();
+    if ("client" in v && !saisiClient) { informer("Indiquez le client, ou touchez « Perso »."); return; }
+    const nomCible = !("client" in v) ? nom : estPerso(saisiClient) ? NOM_PERSO : (nomsClients().find((n) => cleClient(n) === cleClient(saisiClient)) || saisiClient);
+    const changeClient = cleClient(nomCible) !== cleClient(nom);
+    const clientNeuf = changeClient && !estPerso(nomCible) && !nomsClients().some((n) => cleClient(n) === cleClient(nomCible));
     const avant = { ...(trouverTache(id) || {}) };
     majTaches(nom, (l) => l.map((t) => t.id !== id ? t : {
       ...t, texte: v.texte, pour: v.pour || "", heure: v.pour ? (v.heure || "") : "", duree: v.duree || "", note: v.note || "",
       fait: v.fait ? (t.fait || new Date().toISOString()) : null, fixe: !!v.fixe, repete: v.repete || "", prio: !!v.prio,
       ...(enEquipe() && equipe().includes(v.qui) ? { qui: v.qui } : {})
     }));
+    let phraseClient = "";
+    if (changeClient) {
+      // la tâche quitte l'ancien client et arrive chez le nouveau, avec sa note ; le lien au dossier tombe s'il n'est pas à ce client
+      const t = tachesDe(nom).find((x) => x.id === id);
+      if (t) {
+        const dos = t.dossier && donnees.dossiers.find((d) => d.id === t.dossier);
+        const garde = { ...t, ...(enEquipe() ? { qui: qui(t) } : {}) };
+        if (!dos || cleClient(dos.client) !== cleClient(nomCible)) { delete garde.dossier; delete garde.dossier_libelle; }
+        majTaches(nom, (l) => l.filter((x) => x.id !== id));
+        majTaches(nomCible, (l) => [...l.filter((x) => x.id !== id), garde]);
+        tacheEnCours = { nom: nomCible, id };
+        phraseClient = estPerso(nomCible) ? " Elle passe en Perso." : clientNeuf ? ` Elle passe chez le nouveau client « ${nomCible} ».` : ` Elle passe chez ${nomCible}.`;
+      }
+    }
+    const nomApres = changeClient ? nomCible : nom;
     const changeDeQui = enEquipe() && equipe().includes(v.qui) && v.qui !== qui(avant);
-    const suite = v.fait && !avant.fait ? prochaineOccurrence(nom, trouverTache(id)) : "";
+    const suite = v.fait && !avant.fait ? prochaineOccurrence(nomApres, trouverTache(id)) : "";
     let resume = "";
     // vient d'être passée prioritaire : elle part au premier créneau libre (sauf si on vient de lui donner une heure à la main)
     if (v.prio && !avant.prio && !v.fait && !v.fixe && (avant.heure || "") === (v.heure || "") && (avant.pour || "") === (v.pour || "")) {
-      const r = rendrePrioritaire(nom, id, true);
-      terminerFeuille(); afficherTout(); informer("Tâche prioritaire : placée au premier créneau libre." + r);
+      const r = rendrePrioritaire(nomApres, id, true);
+      terminerFeuille(); afficherTout(); informer("Tâche prioritaire : placée au premier créneau libre." + phraseClient + r);
       return;
     }
     if (changeDeQui || avant.pour !== (v.pour || "") || (avant.heure || "") !== (v.heure || "") || String(avant.duree || "") !== String(v.duree || "") || !!avant.fait !== !!v.fait) {
       resume = apresAgenda([avant.pour, v.pour], v.heure ? id : null, v.pour && !v.heure ? [id] : []);
     }
-    terminerFeuille(); afficherTout(); informer("Tâche enregistrée." + resume + suite);
+    terminerFeuille(); afficherTout(); informer("Tâche enregistrée." + phraseClient + resume + suite);
   }
 
   // ---- fiche client imprimable (ou enregistrable en PDF) ----
