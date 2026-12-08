@@ -2902,7 +2902,7 @@ if(AUTONOME){
 }
 
 /* ===================== Export : PDF, mail ===================== */
-const exportOpts={formules:true,numeros:false,selection:false,mise:'tableau',totalAn:true};
+const exportOpts={formules:true,numeros:false,selection:false,mise:'feuille',totalAn:false,couleurs:'orbleu'};
 function openExport(){
   const s=cur(), n=sel.size;
   if(!n) exportOpts.selection=false;
@@ -2910,34 +2910,34 @@ function openExport(){
   const B=$('formBody'); B.innerHTML='';
   const tg=(k,lab)=>el('button',{className:'toggle',type:'button','aria-pressed':String(exportOpts[k]),on:{click:e=>{ exportOpts[k]=!exportOpts[k]; e.currentTarget.setAttribute('aria-pressed',String(exportOpts[k])); }}},el('span',{textContent:lab}),el('i'));
   const app=!!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share);
-  const ser=seriesDe(s,computeSheet(s.lines));
-  const optsFeuille=el('div',{className:'exopt'}), optsTableau=el('div',{className:'exopt'});
-  const majMise=()=>{ const t=!!ser && exportOpts.mise==='tableau'; optsFeuille.hidden=t; optsTableau.hidden=!t; };
-  if(ser && ser.cols.filter(c=>!c.pct).length>=2){
-    const noms=ser.cols.filter(c=>!c.pct).map(c=>c.nom);
-    if(!exportOpts.inclus || !noms.some(n=>n in exportOpts.inclus)){ exportOpts.inclus={}; }
+  const rr=computeSheet(s.lines), tbs=tableauxExport(s,rr);
+  const optsTableau=el('div',{className:'exopt'});
+  const noms=[...new Set(tbs.flatMap(t=>t.cols.filter(c=>!c.pct).map(c=>c.nom)))];
+  if(noms.length>=2){
+    if(!exportOpts.inclus) exportOpts.inclus={};
     noms.forEach(n=>{ if(!(n in exportOpts.inclus)) exportOpts.inclus[n]=!/^(total|diff[ée]rence|produit|rapport)\b/i.test(n); });
     const choix=el('div',{className:'seg',style:'margin:2px 0 8px'},...noms.map(n=>el('button',{type:'button',textContent:n,'aria-pressed':String(!!exportOpts.inclus[n]),
       on:{click:e=>{ exportOpts.inclus[n]=!exportOpts.inclus[n]; e.currentTarget.setAttribute('aria-pressed',String(exportOpts.inclus[n])); }}})));
-    const lab=el('p',{className:'note',textContent:'Séries additionnées dans « Total de l’année » :'});
+    const lab=el('p',{className:'note',textContent:'Colonnes additionnées dans « Total de l’année » :'});
     const maj=()=>{ choix.hidden=lab.hidden=!exportOpts.totalAn; };
-    const t=tg('totalAn','Colonne « Total de l’année »'); t.addEventListener('click',()=>setTimeout(maj));
+    const t=tg('totalAn','Colonne « Total de l’année » dans les tableaux'); t.addEventListener('click',()=>setTimeout(maj));
     optsTableau.append(t,lab,choix); maj();
   }
+  const segB=(opts,cle)=>{ const box=el('div',{className:'seg',style:'margin:0 0 8px'});
+    opts.forEach(([v,t])=>box.append(el('button',{type:'button',textContent:t,'aria-pressed':String(exportOpts[cle]===v),on:{click:()=>{ exportOpts[cle]=v; [...box.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(opts[k][0]===v))); }}})));
+    return box; };
   B.append(
-    ser?el('div',{style:'margin-bottom:10px'},
-      el('h3',{textContent:'Mise en page du PDF',style:'margin:0 0 8px'}),
-      seg([['tableau','Tableau par année'],['feuille','Feuille ligne par ligne']],exportOpts.mise,v=>{ exportOpts.mise=v; B.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===(v==='tableau'?'Tableau par année':'Feuille ligne par ligne')))); majMise(); }),
-      el('p',{className:'note',textContent:'Tableau par année : '+ser.cols.map(c=>c.nom).join(', ')+' de '+ser.annees[0]+' à '+ser.annees[ser.annees.length-1]+', avec les hypothèses en tête et les totaux, comme un prévisionnel.'})):null,
-    optsTableau, optsFeuille);
-  optsFeuille.append(
-      tg('formules','Montrer les formules (sinon, seulement les libellés)'),
-      tg('numeros','Numéros de lignes'),
-      ...(n?[tg('selection','Seulement les '+n+' ligne'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':''))]:[]));
-  majMise();
-  B.append(
+    el('h3',{textContent:'Contenu',style:'margin:0 0 8px'}),
+    tbs.length?segB([['feuille','Toute la feuille'],['tableau','Hypothèses et tableaux']],'mise'):el('span'),
+    el('h3',{textContent:'Couleurs',style:'margin:6px 0 8px'}),
+    segB([['orbleu','Or et bleu'],['appli','Celles de l’appli']],'couleurs'),
+    tg('formules','PDF : montrer les calculs sous les libellés'),
+    tg('numeros','PDF : numéros de lignes'),
+    ...(n?[tg('selection','PDF : seulement les '+n+' ligne'+(n>1?'s':'')+' sélectionnée'+(n>1?'s':''))]:[]),
+    optsTableau,
     el('div',{className:'expbtns'},
-      el('button',{className:'btn primary',type:'button',on:{click:()=>exportPDF()}},el('span',{textContent:'PDF'}),el('small',{textContent:app||navigator.canShare?'à enregistrer, ou à envoyer par mail, WhatsApp…':'téléchargé sur cet appareil'})),
+      el('button',{className:'btn primary',type:'button',on:{click:()=>exportPDF()}},el('span',{textContent:'PDF'}),el('small',{textContent:'rapport mis en page, '+(app||navigator.canShare?'à enregistrer ou envoyer':'téléchargé sur cet appareil')})),
+      el('button',{className:'btn primary',type:'button',on:{click:()=>exportExcel()}},el('span',{textContent:'Excel'}),el('small',{textContent:'formules vivantes : changez une hypothèse, tout se recalcule'})),
       el('button',{className:'btn',type:'button',on:{click:()=>mailTexte()}},el('span',{textContent:'Mail avec le texte'}),el('small',{textContent:'la feuille et ses résultats dans le corps du mail'})),
       el('button',{className:'btn',type:'button',on:{click:()=>{ copy(exportTexte(),'Feuille copiée'); closeOver(); }}},el('span',{textContent:'Copier le texte'}),el('small',{textContent:'à coller dans un mail, un message, une note'})))
   );
@@ -3016,130 +3016,372 @@ function pdfTxt(t){
     .replace(/[^\x00-\xff]/g,c=>WINANSI.includes(c)?c:'?');
 }
 const rgb=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
-function pdfBandeau(doc,W,acc,titre,sous){
-  const fonce=lum(acc)<.45, txt=fonce?[255,255,255]:[27,34,30];
-  doc.setFillColor(...rgb(acc)); doc.rect(0,0,W,36,'F');
-  doc.setFillColor(...rgb(mixHex(acc,'#ffffff',.82))); doc.rect(0,36,W,1.4,'F');
-  doc.setTextColor(...txt); doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
-  doc.text('Calcul en lignes',W-16,11,{align:'right'});
-  doc.setFont('helvetica','bold'); doc.setFontSize(20);
-  const t=doc.splitTextToSize(pdfTxt(titre),W-32-40); doc.text(t[0],16,21);
-  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text(pdfTxt(sous),16,29);
-  return 48;
+/* ===================== PDF « rapport » ===================== */
+const pdfShow=x=>x.isPct?fmt(Math.round(x.display*100)/100)+' %':show(x);
+// Couleurs du PDF : or et bleu (par défaut) ou celles de l'appli (design ou thème)
+function pdfCouleurs(){
+  const P=state.prefs, D=DESIGNS[P.design];
+  if(exportOpts.couleurs!=='appli') return {F:'#0C2D39',A:'#A57D2F'};
+  const A=D?D.accent:hexOk(P.accent)?P.accent:'#2557E8';
+  let F=D?(D.t.dark?D.t.bg:D.t.ink):mixHex(A,'#0B1215',.32);
+  if(lum(F)>.08) F=mixHex(F,'#0B1215',.45);
+  return {F,A};
 }
-function pdfPied(doc,W,H,M,nom){
-  const n=doc.getNumberOfPages();
-  for(let k=1;k<=n;k++){ doc.setPage(k); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(111,121,115);
-    doc.setDrawColor(213,219,212); doc.setLineWidth(.2); doc.line(M,H-13,W-M,H-13);
-    doc.text(pdfTxt(nom),M,H-8.5); doc.text(k+' / '+n,W-M,H-8.5,{align:'right'}); }
+// Lignes de la feuille qu'une ligne utilise (L12, variables)
+function exprDe(line,garder){
+  let t=line.trim().split('//')[0].trim();
+  const m=t.match(/^((?:[^:()=<>]|\([^()]*\))+?)\s*:\s*(.+)$/);
+  if(m && /\p{L}/u.test(m[1]) && !/^\s*l\d+\s*$/i.test(m[1])) t=m[2];
+  t=t.replace(/^=\s*/,'');
+  const n=t.match(/^([\p{L}_][\p{L}\d_]*)\s*=(?!=)\s*(.+)$/u); if(n) t=n[2];
+  return garder?t:t.replace(/[€$£]/g,'');
 }
-function nomPDF(s,suffixe){ const d=new Date(); return s.name.replace(/[\\/:*?"<>|]+/g,'-').trim()+(suffixe?' - '+suffixe:'')+' - '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.pdf'; }
-async function buildTableauPDF(){
-  const jsPDF=await getJsPDF();
-  const s=cur(), r=computeSheet(s.lines), S=seriesDe(s,r);
-  const doc=new jsPDF({unit:'mm',format:'a4'}), W=210, H=297, M=16;
-  const P=state.prefs, acc=hexOk(P.accent)?P.accent:'#2557E8';
-  const INK=[27,34,30], MUT=[111,121,115], ERR=[180,83,42], TEINTE=rgb(mixHex(acc,'#ffffff',.07)), CARTE=rgb(mixHex(acc,'#ffffff',.1));
-  const date=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
-  doc.setProperties({title:s.name+' - prévisionnel',creator:'Calcul en lignes'});
-  let y=pdfBandeau(doc,W,acc,s.name,'Prévisionnel '+S.annees[0]+' – '+S.annees[S.annees.length-1]+'  ·  '+date);
-  // hypothèses en cartes
-  if(S.hypo.length){
-    doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...rgb(acc)); doc.text('Hypothèses',M,y); y+=4;
-    const par=3, g=4, cw=(W-2*M-g*(par-1))/par, ch=17;
-    S.hypo.forEach((h,k)=>{ const cx=M+(k%par)*(cw+g), cy=y+Math.floor(k/par)*(ch+g);
-      doc.setFillColor(...CARTE); doc.roundedRect(cx,cy,cw,ch,2.5,2.5,'F');
-      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUT); doc.text(doc.splitTextToSize(pdfTxt(h.label),cw-8)[0],cx+4,cy+6.2);
-      doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(pdfTxt(h.valeur),cx+4,cy+13.2); });
-    y+=Math.ceil(S.hypo.length/par)*(ch+g)+6;
-  }
-  // tableau : une ligne par année, une colonne par série (+ « Total de l'année » si demandé)
-  const somCols=S.cols.filter(c=>!c.pct && (!exportOpts.inclus || exportOpts.inclus[c.nom]!==false));
-  if(exportOpts.totalAn && somCols.length>=1 && S.cols.filter(c=>!c.pct).length>=2){
-    const vals={}; S.annees.forEach(yr=>{ const it=somCols.filter(c=>c.vals[yr]); if(it.length) vals[yr]={x:{value:it.reduce((a,c)=>a+c.vals[yr].x.value,0),isPct:false,cur:'€'}}; });
-    S.cols=[...S.cols,{nom:'Total de l’année',vals,argent:somCols.some(c=>c.argent),pct:false,total:true}];
-  }
-  const n=S.cols.length, yw=30, cwid=(W-2*M-yw)/n, fs=n>6?7.5:n>4?8.5:9.5;
-  const colTot=S.cols.findIndex(c=>c.total);
-  const cell=(c,yr)=>{ const it=c.vals[yr]; if(!it) return {t:'–',v:null}; const x=it.x;
-    return {t:x.isPct?fmt(x.display)+' %':fmt(x.value,!!x.cur), v:x.isPct?null:x.value}; };
-  const entete=()=>{
-    doc.setFont('helvetica','bold'); doc.setFontSize(fs);
-    const lignes=S.cols.map(c=>doc.splitTextToSize(pdfTxt(c.nom+(c.argent?' (€)':'')),cwid-4));
-    const hh=Math.max(...lignes.map(l=>l.length))*3.8+5;
-    doc.setFillColor(...rgb(acc)); doc.roundedRect(M,y,W-2*M,hh,2,2,'F');
-    const blanc=lum(acc)<.45?[255,255,255]:INK; doc.setTextColor(...blanc);
-    doc.text('Année',M+3,y+5.4);
-    lignes.forEach((l,k)=>doc.text(l,M+yw+(k+1)*cwid-3,y+5.4,{align:'right'}));
-    y+=hh+1.5;
-  };
-  doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(...rgb(acc)); doc.text('Par année',M,y); y+=4;
-  entete();
-  // lignes resserrées si besoin pour que le tableau et son total tiennent sur la page
-  const rh=Math.max(5.4,Math.min(fs>9?7.4:6.6,(H-24-y-16)/S.annees.length));
-  S.annees.forEach((yr,k)=>{
-    if(y+rh>H-22){ doc.addPage(); y=18; entete(); }
-    if(k%2===0){ doc.setFillColor(...TEINTE); doc.rect(M,y-1,W-2*M,rh,'F'); }
-    if(colTot>=0){ doc.setFillColor(...rgb(mixHex(acc,'#ffffff',k%2===0?.17:.11))); doc.rect(M+yw+colTot*cwid+1,y-1,cwid-1,rh,'F'); }
-    doc.setFont('helvetica','bold'); doc.setFontSize(fs); doc.setTextColor(...INK); doc.text(String(yr),M+3,y+rh/2+1.3);
-    if(S.notes[yr]){ doc.setFont('helvetica','normal'); doc.setFontSize(fs-1.5); doc.setTextColor(...MUT); doc.text(pdfTxt(S.notes[yr]),M+3+doc.getTextWidth(String(yr))+8.5,y+rh/2+1.3); doc.setFontSize(fs); }
-    S.cols.forEach((c,j)=>{ const v=cell(c,yr); doc.setFont('helvetica',c.total?'bold':'normal'); doc.setTextColor(...(v.v!==null&&v.v<0?ERR:INK)); doc.text(pdfTxt(v.t),M+yw+(j+1)*cwid-3,y+rh/2+1.3,{align:'right'}); });
-    y+=rh;
-  });
-  // totaux
-  if(y+12>H-22){ doc.addPage(); y=18; }
-  y+=1.5; doc.setDrawColor(...rgb(acc)); doc.setLineWidth(.6); doc.line(M,y,W-M,y); y+=1.2;
-  doc.setFont('helvetica','bold'); doc.setFontSize(fs+.5); doc.setTextColor(...INK); doc.text('Total',M+3,y+5);
-  S.cols.forEach((c,j)=>{ if(c.pct) return; const t=S.annees.reduce((a,yr)=>a+(c.vals[yr]&&!c.vals[yr].x.isPct?c.vals[yr].x.value:0),0);
-    doc.setTextColor(...(t<0?ERR:INK)); doc.text(pdfTxt(fmt(t,c.argent)),M+yw+(j+1)*cwid-3,y+5,{align:'right'}); });
-  y+=10;
-  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUT);
-  doc.text(pdfTxt('Montants en euros. Calculs de la feuille « '+s.name+' », Calcul en lignes.'),M,Math.min(y+2,H-18));
-  pdfPied(doc,W,H,M,s.name+' - prévisionnel');
-  return {blob:doc.output('blob'),nom:nomPDF(s,'previsionnel')};
+function lignesUtilisees(s,r,i){
+  const varIdx={}; r.forEach((x,k)=>{ if(x&&x.kind==='value'&&x.name) varIdx[x.name]=k; });
+  const f=exprDe(s.lines[i]), out=new Set();
+  (f.match(/\b[lL](\d+)\b/g)||[]).forEach(m=>out.add(+m.slice(1)-1));
+  (f.match(/[\p{L}_][\p{L}\d_]*/gu)||[]).forEach(w=>{ const j=varIdx[w.toLowerCase()]; if(j!==undefined) out.add(j); });
+  out.delete(i); return [...out].filter(j=>r[j]&&r[j].kind==='value');
+}
+// Hypothèse = variable nommée dont la valeur est saisie (prix = 280 000 €, taux = 3,4 %)
+function estSaisie(line){ return /^\s*-?(?:\d+\.?\d*|\.\d+)\s*%?\s*$/.test(preprocess(exprDe(line))); }
+function hypotheses(s,r,idx){ return idx.filter(i=>r[i]&&r[i].kind==='value'&&r[i].name&&estSaisie(s.lines[i])); }
+// Tableaux de la feuille : ceux créés (## Nom) et les séries « X 2026 » écrites en lignes
+function tableauxExport(s,r){
+  const tbs=tablesDe(s,r), dans=new Set(tbs.flatMap(t=>[...t.cache]));
+  const auto=(()=>{ const sv=results; results=r; try{ return tableauAuto(dans); } finally { results=sv; } })();
+  return (auto?[...tbs,auto]:tbs).filter(t=>t.cols.length&&t.annees.length);
+}
+// Colonne « Total de l'année » : séries choisies dans la fenêtre d'export
+function colsAvecTotal(tb,r){
+  const cols=tb.cols.map(c=>({...c,total:false}));
+  const somme=cols.filter(c=>!c.pct && (exportOpts.inclus&&c.nom in exportOpts.inclus ? exportOpts.inclus[c.nom] : !/^(total|diff[ée]rence|produit|rapport)\b/i.test(c.nom)));
+  if(exportOpts.totalAn && somme.length>=2) cols.push({nom:'Total de l’année',total:true,argent:somme.some(c=>c.argent),pct:false,somme});
+  return cols;
+}
+function valeurCase(c,k,r){
+  if(c.total){ let v=0, ok=false; c.somme.forEach(x=>{ const it=x.vals[k], y=it&&r[it.i]; if(y&&y.kind==='value'&&!y.isPct){ v+=y.value; ok=true; } }); return ok?{v,t:fmt(v,c.argent)}:null; }
+  const it=c.vals[k], x=it&&r[it.i]; if(!x||x.kind!=='value') return null;
+  return x.isPct?{v:null,t:pdfShow(x)}:{v:x.value,t:fmt(x.value,c.argent)};
 }
 async function buildPDF(){
-  if(exportOpts.mise==='tableau'){ const s=cur(); if(seriesDe(s,computeSheet(s.lines))) return buildTableauPDF(); }
   const jsPDF=await getJsPDF();
   const {s,r,idx}=exportLignes();
   const doc=new jsPDF({unit:'mm',format:'a4'}), W=210, H=297, M=16;
-  const P=state.prefs, acc=hexOk(P.accent)?P.accent:'#2557E8', hc=hexOk(P.headc)?P.headc:acc;
-  const INK=[27,34,30], MUT=[111,121,115], RULE=[213,219,212], ERR=[180,83,42];
-  const numW=exportOpts.numeros?9:0, resW=48, textX=M+numW, textW=W-2*M-numW-resW-4, resX=W-M;
+  const C=pdfCouleurs(), F=rgb(C.F), A=rgb(C.A), INK=[30,34,38], MUT=[118,122,126], RULE=[226,224,218], WARN=[180,70,40];
+  const teinte=w=>rgb(mixHex(C.A,'#ffffff',w)), A2=lum(C.A)<.3?rgb(mixHex(C.A,'#ffffff',.5)):A;
+  const P=state.prefs, tableau=exportOpts.mise==='tableau';
   const date=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  const tbs=exportOpts.selection&&sel.size?[]:tableauxExport(s,r);
   doc.setProperties({title:s.name,creator:'Calcul en lignes'});
-  let y=pdfBandeau(doc,W,acc,s.name,date+(exportOpts.selection&&sel.size?'  ·  lignes sélectionnées':''));
-  let zebre=0;
-  const page=()=>{ doc.addPage(); y=18; doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUT); doc.text(pdfTxt(s.name),M,12); y=20; };
-  let prevEmpty=false;
-  for(const i of idx){
-    const line=s.lines[i], x=r[i], t=line.trim();
-    if(!t){ if(!prevEmpty) y+=3; prevEmpty=true; continue; } prevEmpty=false;
-    if(x.kind==='head'){
-      if(y>H-34) page();
-      y+=4; const h=doc.splitTextToSize(pdfTxt(t.replace(/^#+\s*/,'')),W-2*M-numW-10), hh=h.length*5.2+3.4;
-      doc.setFillColor(...rgb(mixHex(hc,'#ffffff',.12))); doc.roundedRect(M,y-5.6,W-2*M,hh,2,2,'F');
-      doc.setFillColor(...rgb(hc)); doc.rect(M,y-5.6,1.4,hh,'F');
-      doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...rgb(mixHex(hc,'#1B221E',.8))); doc.text(h,textX+4,y);
-      y+=hh-1; zebre=0; continue;
+  // en-tête de la 1re page
+  doc.setFillColor(...F); doc.rect(0,0,W,44,'F'); doc.setFillColor(...A); doc.rect(0,44,W,1.4,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...A2); doc.setCharSpace(1); doc.text('CALCUL EN LIGNES',M,13); doc.setCharSpace(0);
+  doc.setFontSize(22); doc.setTextColor(255,255,255); doc.text(doc.splitTextToSize(pdfTxt(s.name),W-2*M)[0],M,27);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...rgb(mixHex(C.F,'#ffffff',.3)));
+  const per=tbs.find(t=>t.annuel); 
+  doc.text(pdfTxt((tableau&&per?'Prévisionnel '+per.annees[0]+' – '+per.annees[per.annees.length-1]+'  ·  ':'')+date+(exportOpts.selection&&sel.size?'  ·  lignes sélectionnées':'')),M,35.5);
+  let y=56;
+  const nouvellePage=()=>{ doc.addPage(); doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...F); doc.text(pdfTxt(s.name),M,12);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...MUT); doc.text(pdfTxt(date),W-M,12,{align:'right'});
+    doc.setFillColor(...A); doc.rect(M,14.5,W-2*M,.5,'F'); y=24; };
+  const place=h=>{ if(y+h>H-20) nouvellePage(); };
+  const etiquette=t=>{ place(14); doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...F); doc.setCharSpace(.8); doc.text(pdfTxt(t.toUpperCase()),M,y); doc.setCharSpace(0);
+    doc.setFillColor(...A); doc.rect(M,y+1.8,10,.8,'F'); y+=7; };
+  // cartes : les hypothèses
+  const cartes=(titre,lignes)=>{
+    if(!lignes.length) return; etiquette(titre);
+    const par=3, g=4, cw=(W-2*M-g*(par-1))/par, ch=17;
+    lignes.forEach((i,k)=>{
+      if(k%par===0){ if(k) y+=ch+g; place(ch+2); }
+      const cx=M+(k%par)*(cw+g), x=r[i], lab=libelle(s.lines[i],x);
+      doc.setFillColor(...teinte(.07)); doc.setDrawColor(...RULE); doc.setLineWidth(.25); doc.roundedRect(cx,y,cw,ch,2,2,'FD');
+      doc.setFillColor(...A); doc.rect(cx,y+3,1.2,ch-6,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(...MUT); doc.text(doc.splitTextToSize(pdfTxt(lab.charAt(0).toUpperCase()+lab.slice(1)),cw-9)[0],cx+5,y+6.3);
+      doc.setFont('helvetica','bold'); doc.setFontSize(12.5); doc.setTextColor(...F); doc.text(pdfTxt(pdfShow(x)),cx+5,y+13.2);
+    });
+    y+=ch+10;
+  };
+  // un tableau (années ou libellés en lignes, une colonne par série)
+  const dessinerTableau=tb=>{
+    const cols=colsAvecTotal(tb,r), n=cols.length, kw=tb.annuel?26:44, cw=(W-2*M-kw)/n, fs=n>6?7.2:n>4?8.2:9.2, rh=fs>9?6.8:6.2;
+    const haut=16+10+tb.annees.length*rh+14;   // tout le tableau sur une page s'il y tient
+    if(y+haut>H-20 && haut<H-44) nouvellePage(); else place(30);
+    if(y>30) y+=4;
+    doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...F); doc.text(pdfTxt(tb.nom||'Par année'),M,y); y+=4;
+    const entete=()=>{ doc.setFont('helvetica','bold'); doc.setFontSize(fs);
+      const ls=cols.map(c=>doc.splitTextToSize(pdfTxt(c.nom+(c.argent?' (€)':'')),cw-4)), hh=Math.max(...ls.map(l=>l.length))*3.6+5.4;
+      doc.setFillColor(...F); doc.roundedRect(M,y,W-2*M,hh,1.6,1.6,'F'); doc.setTextColor(255,255,255);
+      if(tb.annuel) doc.text('Année',M+3,y+5.3);
+      ls.forEach((l,j)=>{ if(cols[j].total) doc.setTextColor(...A2); doc.text(l,M+kw+(j+1)*cw-3,y+5.3,{align:'right'}); doc.setTextColor(255,255,255); });
+      y+=hh+1; };
+    entete();
+    tb.annees.forEach((k,ri)=>{
+      if(y+rh>H-22){ nouvellePage(); entete(); }
+      if(ri%2===0){ doc.setFillColor(...teinte(.07)); doc.rect(M,y,W-2*M,rh,'F'); }
+      cols.forEach((c,j)=>{ if(c.total){ doc.setFillColor(...teinte(ri%2===0?.2:.13)); doc.rect(M+kw+j*cw+1,y,cw-1,rh,'F'); } });
+      const by=y+rh/2+1.3;
+      doc.setFont('helvetica','bold'); doc.setFontSize(fs); doc.setTextColor(...INK);
+      const kt=pdfTxt(String(k)); doc.text(doc.splitTextToSize(kt,kw-5)[0],M+3,by);
+      if(tb.notes&&tb.notes[k]){ const wk=doc.getTextWidth(kt); doc.setFont('helvetica','normal'); doc.setFontSize(fs-1.6); doc.setTextColor(...MUT); doc.text(pdfTxt(tb.notes[k]),M+3+wk+1.6,by); doc.setFontSize(fs); }
+      cols.forEach((c,j)=>{ const v=valeurCase(c,k,r); doc.setFont('helvetica',c.total?'bold':'normal'); doc.setTextColor(...(v&&v.v!==null&&v.v<0&&P.neg!==false?WARN:INK)); doc.text(pdfTxt(v?v.t:'–'),M+kw+(j+1)*cw-3,by,{align:'right'}); });
+      y+=rh;
+    });
+    if(y+9>H-20) nouvellePage();
+    doc.setFillColor(...A); doc.rect(M,y+.6,W-2*M,.7,'F'); y+=1.6;
+    doc.setFont('helvetica','bold'); doc.setFontSize(fs+.4); doc.setTextColor(...F); doc.text('Total',M+3,y+5);
+    cols.forEach((c,j)=>{ if(c.pct) return; let t=0; tb.annees.forEach(k=>{ const v=valeurCase(c,k,r); if(v&&v.v!==null) t+=v.v; });
+      doc.setTextColor(...(t<0&&P.neg!==false?WARN:F)); doc.text(pdfTxt(fmt(t,c.argent)),M+kw+(j+1)*cw-3,y+5,{align:'right'}); });
+    y+=13;
+  };
+  const hyp=hypotheses(s,r,idx), hypSet=new Set(hyp);
+  if(tableau && tbs.length){
+    // prévisionnel : les hypothèses utilisées par les tableaux, puis les tableaux
+    const dans=new Set(tbs.flatMap(t=>t.cols.flatMap(c=>Object.values(c.vals).map(it=>it.i))));
+    const util=new Set(); const voir=i=>lignesUtilisees(s,r,i).forEach(j=>{ if(!dans.has(j)&&!util.has(j)){ util.add(j); } });
+    dans.forEach(voir);
+    cartes('Hypothèses',[...new Set([...hyp,...util])].filter(i=>r[i]&&r[i].kind==='value').sort((a,b)=>a-b));
+    tbs.forEach(dessinerTableau);
+  } else {
+    cartes('Hypothèses',hyp);
+    // la feuille, ligne par ligne ; les tableaux à leur place
+    const premiere=new Map(), cachees=new Set();
+    tbs.forEach(tb=>{ const ls=[...tb.cache]; premiere.set(tb.auto?Math.min(...ls):tb.h,tb); ls.forEach(i=>cachees.add(i)); });
+    const numW=exportOpts.numeros?8:0, resW=44, textX=M+numW+2, textW=W-2*M-numW-resW-8;
+    let vide=false;
+    for(const i of idx){
+      if(premiere.has(i)){ y+=2; dessinerTableau(premiere.get(i)); continue; }
+      if(cachees.has(i)||hypSet.has(i)) continue;
+      const line=s.lines[i], x=r[i], t=line.trim();
+      if(!t){ if(!vide) y+=2.5; vide=true; continue; } vide=false;
+      if(x.kind==='head'){
+        place(22); if(y>30) y+=3;
+        const h=doc.splitTextToSize(pdfTxt(t.replace(/^#+\s*/,'')),W-2*M);
+        doc.setFont('helvetica','bold'); doc.setFontSize(t.startsWith('##')?14:12.5); doc.setTextColor(...F); doc.text(h,M,y+4);
+        y+=h.length*5.6; doc.setFillColor(...A); doc.rect(M,y,14,.9,'F'); y+=5; continue;
+      }
+      const lab=libelle(line,x), aLab=lab!==t, form=exportOpts.formules&&aLab&&!estSaisie(line)?exprDe(line,true).trim().replace(/\s+/g,' '):'';
+      doc.setFont('helvetica',x.isTotal?'bold':'normal'); doc.setFontSize(10);
+      const L1=doc.splitTextToSize(pdfTxt(aLab?lab.charAt(0).toUpperCase()+lab.slice(1):t),textW);
+      doc.setFontSize(7.8); const L2=form?doc.splitTextToSize(pdfTxt(form),textW):[];
+      const h=L1.length*4.3+(L2.length?L2.length*3.3+.4:0)+3.6;
+      place(h);
+      if(x.isTotal){ doc.setFillColor(...teinte(.12)); doc.rect(M,y,W-2*M,h,'F'); doc.setFillColor(...A); doc.rect(M,y,W-2*M,.6,'F'); }
+      const by=y+4.2;
+      if(exportOpts.numeros){ doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...MUT); doc.text(String(i+1),M+numW,by,{align:'right'}); }
+      doc.setFont('helvetica',x.isTotal?'bold':(x.kind==='text'?'italic':'normal')); doc.setFontSize(10); doc.setTextColor(...(x.kind==='text'||x.kind==='fn'?MUT:INK)); doc.text(L1,textX,by);
+      if(L2.length){ doc.setFont('helvetica','normal'); doc.setFontSize(7.8); doc.setTextColor(...MUT); doc.text(L2,textX,by+L1.length*4.3-.9); }
+      let res='', col=F;
+      if(x.kind==='value'){ res=pdfShow(x); if(P.neg!==false&&x.value<0) col=WARN; }
+      else if(x.kind==='error'){ res='?'; col=WARN; }
+      if(res){ doc.setFont('helvetica','bold'); doc.setFontSize(x.isTotal?11:10.5); doc.setTextColor(...col); doc.text(pdfTxt(res),W-M-2,by,{align:'right'}); }
+      if(!x.isTotal){ doc.setDrawColor(...RULE); doc.setLineWidth(.2); doc.line(M,y+h,W-M,y+h); }
+      y+=h;
     }
-    const gauche=exportOpts.formules?t:libelle(line,x);
-    doc.setFont('helvetica',x.isTotal?'bold':'normal'); doc.setFontSize(10);
-    const L=doc.splitTextToSize(pdfTxt(gauche),textW), h=Math.max(1,L.length)*4.5+2.6;
-    if(y+h>H-18) page();
-    if(zebre++%2===1){ doc.setFillColor(...rgb(mixHex(acc,'#ffffff',.045))); doc.rect(M,y-4.2,W-2*M,h-.4,'F'); }
-    if(exportOpts.numeros){ doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUT); doc.text(String(i+1),M+numW-3,y,{align:'right'}); }
-    doc.setFont('helvetica',x.isTotal?'bold':'normal'); doc.setFontSize(10); doc.setTextColor(...INK); doc.text(L,textX,y);
-    let res='', col=INK;
-    if(x.kind==='value'){ res=show(x); if(P.neg&&x.value<0) col=ERR; }
-    else if(x.kind==='error'){ res='?'; col=ERR; }
-    if(res){ doc.setFont('helvetica',x.isTotal||P.resw==='gras'?'bold':'normal'); doc.setTextColor(...col); doc.text(pdfTxt(res),resX,y,{align:'right'}); }
-    if(x.isTotal){ doc.setDrawColor(...INK); doc.setLineWidth(.3); doc.line(resX-resW,y-4.4,resX,y-4.4); }
-    y+=h;
   }
-  pdfPied(doc,W,H,M,s.name);
-  return {blob:doc.output('blob'),nom:nomPDF(s,'')};
+  // pied de page
+  const n=doc.getNumberOfPages();
+  for(let k=1;k<=n;k++){ doc.setPage(k); doc.setDrawColor(...RULE); doc.setLineWidth(.25); doc.line(M,H-13,W-M,H-13);
+    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...MUT); doc.text(pdfTxt(s.name+'  ·  Calcul en lignes'),M,H-8.5);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...F); doc.text(k+' / '+n,W-M,H-8.5,{align:'right'}); }
+  return {blob:doc.output('blob'),nom:nomPDF(s,tableau&&tbs.length?'previsionnel':'')};
 }
+function nomPDF(s,suffixe,ext){ const d=new Date(); return s.name.replace(/[\\/:*?"<>|#&']+/g,'-').trim()+(suffixe?' - '+suffixe:'')+' - '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+(ext||'.pdf'); }
+
+/* ===================== Excel en formules vivantes ===================== */
+// Chaque ligne de la feuille devient une rangée ; ses calculs deviennent des formules Excel
+// (=C7*12/C5, =SUM(…), =-PMT(…)). Ce qui n'a pas d'équivalent (barèmes fiscaux…) est écrit en valeur.
+async function getExcelJS(){
+  for(const src of ['vendor/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js']){
+    if(window.ExcelJS) break; try{ await loadScript(src); }catch(e){}
+  }
+  if(!window.ExcelJS) throw new Error('le module Excel n’a pas pu se charger (connexion ?)');
+  return window.ExcelJS;
+}
+function xlTraduire(src,E){
+  const tk=tokenize(preprocess(src)); let p=0;
+  const isOp=v=>tk[p]&&tk[p].t==='op'&&tk[p].v===v, isId=v=>tk[p]&&tk[p].t==='id'&&tk[p].v===v, peek=()=>tk[p];
+  const non=m=>{ throw new Error(m||'non traduit'); };
+  const V=(f,pct)=>({f,p:!!pct});
+  const N=v=>v.arr?(v.arr.length?'SUM('+v.arr.join(',')+')':'0'):'('+v.f+')';
+  const T=v=>v.p?'('+v.f+')':'('+N(v)+'/100)';
+  const NOJUX=['de','of','du','des','mod','et','ou'];
+  function logic(){ let l=cmp(); while(isId('et')||isId('ou')){ const op=tk[p++].v==='et'?'AND':'OR', r=cmp(); l=V(`IF(${op}(${N(l)}<>0,${N(r)}<>0),1,0)`); } return l; }
+  function cmp(){ let l=add(); while(tk[p]&&tk[p].t==='op'&&CMP.has(tk[p].v)){ const op=tk[p++].v, r=add(); l=V(`IF(${N(l)}${({'==':'=','!=':'<>'})[op]||op}${N(r)},1,0)`); } return l; }
+  function add(){ let l=mul(); while(isOp('+')||isOp('-')){ const op=tk[p++].v, r=mul();
+      if(r.p&&l.p) l=V(`(${l.f})${op}(${r.f})`,true); else if(r.p) l=V(`${N(l)}*(1${op}(${r.f}))`); else l=V(N(l)+op+N(r)); } return l; }
+  function mul(){ let l=unary(); for(;;){
+      if(isOp('*')){ p++; l=V(N(l)+'*'+N(unary())); }
+      else if(isOp('/')){ p++; l=V(N(l)+'/'+N(unary())); }
+      else if(isId('mod')){ p++; const b=unary(); l=V(`MOD(${N(l)},${N(b)})`); }
+      else if(isOp('(')||(peek()&&peek().t==='id'&&!NOJUX.includes(peek().v))||(peek()&&peek().t==='range')){ l=V(N(l)+'*'+N(unary())); }
+      else break; } return l; }
+  function unary(){ if(isOp('-')){ p++; const v=unary(); return V('-'+(v.p?'('+v.f+')':N(v)),v.p); } if(isOp('+')){ p++; return unary(); } return pow(); }
+  function pow(){ const b=post(); if(isOp('^')){ p++; return V(N(b)+'^'+N(unary())); } return b; }
+  function post(){ let v=prim(); for(;;){
+      if(isOp('!')){ p++; v=V(`FACT(${N(v)})`); }
+      else if(isOp('%')){ p++; v=V(N(v)+'/100',true); if(peek()&&peek().t==='id'&&['de','of','du','des'].includes(peek().v)){ p++; v=V(`(${v.f})*${N(pow())}`); } }
+      else break; } return v; }
+  function fonction(nom,a,raw){
+    const L=a.map(N), lst=()=>a.map(v=>v.arr?v.arr.join(','):N(v)).filter(Boolean).join(','), tv=()=>a[1]?T(a[1]):'('+PREF_TVA/100+')';
+    const d=()=>a[1]?L[1]:'0', br=v=>v?(v.p?'('+v.f+')':N(v)):'0';
+    const taux=()=>`${T(a[1])}/12`, nb=()=>`${L[2]}*12`;
+    switch(nom){
+      case 'sum': return V(`SUM(${lst()})`); case 'avg': return V(`AVERAGE(${lst()})`);
+      case 'min': return V(`MIN(${lst()})`); case 'max': return V(`MAX(${lst()})`); case 'count': return V(`COUNT(${lst()})`);
+      case 'round': return V(`ROUND(${L[0]},${d()})`);
+      case 'floor': return V(`INT(${L[0]}*10^${d()})/10^${d()}`); case 'ceil': return V(`-INT(-${L[0]}*10^${d()})/10^${d()}`);
+      case 'sqrt': return V(`SQRT(${L[0]})`); case 'abs': return V(`ABS(${L[0]})`); case 'ln': return V(`LN(${L[0]})`);
+      case 'log': return V(`LOG10(${L[0]})`); case 'exp': return V(`EXP(${L[0]})`);
+      case 'sin': case 'cos': case 'tan': return V(`${nom.toUpperCase()}(RADIANS(${L[0]}))`);
+      case 'pow': return V(`POWER(${L[0]},${L[1]})`);
+      case 'ttc': return V(`${L[0]}*(1+${tv()})`); case 'ht': return V(`${L[0]}/(1+${tv()})`); case 'tva': return V(`${L[0]}*${tv()}`);
+      case 'evol': return V(`(${L[1]}-${L[0]})/${L[0]}`,true);
+      case 'if': return V(`IF(${L[0]}<>0,${br(a[1])},${br(a[2])})`,a[1]&&a[1].p);
+      case 'pmt': return V(`-PMT(${taux()},${nb()},${L[0]})`);
+      case 'cost': return V(`-PMT(${taux()},${nb()},${L[0]})*${nb()}-${L[0]}`);
+      case 'cap': return V(`PV(${taux()},${nb()},-${L[0]})`);
+      case 'fv': return V(`${L[0]}*(1+${T(a[1])})^${L[2]}`); case 'pv': return V(`${L[0]}/(1+${T(a[1])})^${L[2]}`);
+      default: non(raw);
+    }
+  }
+  function prim(){
+    const t=tk[p]; if(!t) non();
+    if(t.t==='num'){ p++; return V(String(t.v)); }
+    if(t.t==='range'){ p++; const a=Math.min(t.a,t.b), b=Math.max(t.a,t.b), arr=[];
+      for(let n=a;n<=b;n++){ const x=E.r[n-1]; if(n-1!==E.i&&x&&x.kind==='value'&&!x.isPct&&E.cell[n-1]) arr.push(E.cell[n-1]); } return {arr}; }
+    if(isOp('(')){ p++; const v=logic(); if(!isOp(')')) non(); p++; return v.arr?v:V('('+v.f+')',v.p); }
+    if(t.t==='id'){ p++;
+      if(isOp('(')){ p++; const a=[]; if(!isOp(')')){ do{ a.push(logic()); } while((isOp(';')||isOp(','))&&++p); } if(!isOp(')')) non(); p++;
+        if(E.funcs.has(t.v)) non(t.raw); return fonction(ALIAS[t.v],a,t.raw); }
+      let m;
+      if((m=t.v.match(/^l(\d+)$/))){ const j=+m[1]-1, x=E.r[j]; if(!x||x.kind!=='value'||!E.cell[j]) non(); return V(E.cell[j],x.isPct); }
+      if(E.vars.has(t.v)){ const o=E.vars.get(t.v); return V(o.cell,o.pct); }
+      if(t.v==='pi') return V('PI()'); if(t.v==='e') return V('EXP(1)');
+      if(t.v==='ans'){ if(!E.ans) non(); return V(E.ans.cell,E.ans.pct); }
+      if(t.v==='total') return V(E.block.length?'SUM('+E.block.join(',')+')':'0');
+      non(t.raw);
+    }
+    non();
+  }
+  const v=logic(); if(p<tk.length) non();
+  return v.arr?{f:N(v),p:false}:v;
+}
+async function buildExcel(){
+  const ExcelJS=await getExcelJS();
+  const s=cur(), Ls=s.lines, r=computeSheet(Ls);
+  const wb=new ExcelJS.Workbook(); wb.creator='Calcul en lignes'; wb.created=new Date();
+  const C=pdfCouleurs(), argb=h=>'FF'+h.slice(1).toUpperCase();
+  const BLEU=argb(C.F), OR=argb(C.A), JAUNE='FFFDF3D6', SAISIE='FF1F4E9A', GRIS='FF7C7466', TEINTE=argb(mixHex(C.A,'#ffffff',.08)), RULE='FFE4DCC9', ROUGE='FFB4462A';
+  const police=o=>Object.assign({name:'Grandview',size:8,color:{argb:'FF1E2226'}},o||{});
+  const plein=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+  const dateTxt=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+  const pris=new Set(), nomOnglet=n=>{ let b=String(n||'Feuille').replace(/[\\\/?*\[\]:]/g,' ').replace(/^'+|'+$/g,'').trim().slice(0,28)||'Feuille', k=b, i=2; while(pris.has(k.toLowerCase())) k=b.slice(0,26)+' '+(i++); pris.add(k.toLowerCase()); return k; };
+  const ref=n=>"'"+n.replace(/'/g,"''")+"'";
+  const format=x=>{ if(x.isPct){ const d=Math.abs(x.display%1)>1e-9; return d?'0.0# %':'0 %'; }
+    const b=Math.abs(x.value%1)>1e-9?'#,##0.00':'#,##0'; return x.cur==='€'?`${b} "€";[Red]-${b} "€"`:`${b};[Red]-${b}`; };
+  const val=x=>x.isPct?x.display/100:x.value;
+  // ---- onglet principal
+  const nom1=nomOnglet(s.name), ws=wb.addWorksheet(nom1,{views:[{showGridLines:false,state:'frozen',ySplit:4}],properties:{defaultRowHeight:13}});
+  ws.columns=[{width:5},{width:42},{width:17},{width:52}];
+  ws.getCell('A1').value=s.name; ws.getCell('A1').font=police({bold:true,size:12,color:{argb:BLEU}});
+  ws.getCell('A2').value='Calcul en lignes · '+dateTxt+' · formules vivantes : changez une case jaune, tout se recalcule'; ws.getCell('A2').font=police({color:{argb:GRIS}});
+  ['L','Libellé','Résultat','Calcul dans l’appli'].forEach((t,k)=>{ const c=ws.getCell(4,k+1); c.value=t; c.font=police({bold:true,color:{argb:'FFFFFFFF'}}); c.fill=plein(BLEU); c.alignment={horizontal:k===2?'right':'left',vertical:'middle'}; });
+  ws.getRow(4).height=16;
+  const idxTous=Ls.map((_,i)=>i); while(idxTous.length&&!Ls[idxTous[idxTous.length-1]].trim()) idxTous.pop();
+  const hyp=hypotheses(s,r,idxTous), hypSet=new Set(hyp), rang={}, cell={};
+  let row=5;
+  const bande=(t,fond,txt)=>{ for(let k=1;k<=4;k++){ const c=ws.getCell(row,k); c.fill=plein(fond); } const c=ws.getCell(row,2); c.value=t; c.font=police({bold:true,color:{argb:txt}}); ws.getRow(row).height=15; row++; };
+  if(hyp.length){ bande('Hypothèses — cases jaunes, à modifier',TEINTE,BLEU); hyp.forEach(i=>{ rang[i]=row++; }); row++; }
+  idxTous.forEach(i=>{ if(!hypSet.has(i)) rang[i]=row++; });
+  idxTous.forEach(i=>{ if(r[i]&&r[i].kind==='value') cell[i]='C'+rang[i]; });
+  const funcs=new Set(Ls.map(l=>(l.trim().match(/^([\p{L}_][\p{L}\d_]*)\s*\(([^)]*)\)\s*=(?!=)/u)||[])[1]).filter(Boolean).map(x=>x.toLowerCase()));
+  const E={r,cell,vars:new Map(),funcs,block:[],ans:null,i:0};
+  r.forEach((x,i)=>{ if(x.kind==='value'&&x.name&&cell[i]) E.vars.set(x.name,{cell:cell[i],pct:x.isPct}); });
+  let figees=0;
+  idxTous.forEach(i=>{
+    const line=Ls[i], t=line.trim(), x=r[i], R=rang[i], cA=ws.getCell(R,1), cB=ws.getCell(R,2), cC=ws.getCell(R,3), cD=ws.getCell(R,4);
+    cA.value=i+1; cA.font=police({color:{argb:GRIS},size:7}); cA.alignment={horizontal:'right'};
+    if(!t||x.kind==='head'){ E.block=[];
+      if(x.kind==='head'){ cA.value=null; const deux=t.startsWith('##');
+        for(let k=1;k<=4;k++) ws.getCell(R,k).fill=plein(deux?BLEU:TEINTE);
+        cB.value=t.replace(/^#+\s*/,''); cB.font=police({bold:true,color:{argb:deux?'FFFFFFFF':BLEU}});
+        for(let k=1;k<=4;k++) ws.getCell(R,k).border={bottom:{style:'thin',color:{argb:OR}}}; }
+      else cA.value=null;
+      return; }
+    const lab=libelle(line,x), aLab=lab!==t;
+    cB.value=aLab?lab.charAt(0).toUpperCase()+lab.slice(1):t; cB.font=police(); cB.alignment={wrapText:true,vertical:'top'};
+    if(aLab){ cD.value=t; cD.font=police({color:{argb:GRIS}}); cD.alignment={wrapText:true,vertical:'top'}; }
+    if(x.kind==='value'){
+      E.i=i; let f=null, pourquoi='';
+      if(!estSaisie(line)){ try{ f=xlTraduire(exprDe(line),E).f; }catch(e){ pourquoi=e.message; } }
+      cC.value=f?{formula:f,result:val(x)}:val(x); cC.numFmt=format(x); cC.alignment={horizontal:'right',vertical:'top'};
+      if(hypSet.has(i)||estSaisie(line)){ cC.fill=plein(JAUNE); cC.font=police({color:{argb:SAISIE},bold:true}); }
+      else if(!f){ figees++; cC.font=police({italic:true,color:{argb:GRIS}}); cC.note='Valeur calculée par l’appli'+(pourquoi&&pourquoi!=='non traduit'?' : « '+pourquoi+' » n’a pas d’équivalent dans Excel':'')+'.'; }
+      else cC.font=police({bold:!!x.isTotal});
+      if(x.isTotal){ [2,3].forEach(k=>{ const c=ws.getCell(R,k); c.border={top:{style:'thin',color:{argb:BLEU}}}; c.font=police({bold:true}); }); }
+      if(x.name) E.vars.set(x.name,{cell:cell[i],pct:x.isPct}); E.ans={cell:cell[i],pct:x.isPct};
+      if(x.isTotal) E.block=[]; else if(!x.isPct) E.block.push(cell[i]);
+    } else if(x.kind==='error'){ cC.value='?'; cC.font=police({color:{argb:ROUGE},bold:true}); cC.alignment={horizontal:'right'}; if(x.msg) cC.note=x.msg; }
+    else cB.font=police({italic:true,color:{argb:GRIS}});
+  });
+  row=Math.max(...Object.values(rang),5)+2;
+  ws.getCell(row,2).value='Cases jaunes : hypothèses à modifier.'+(figees?' En italique gris : valeurs calculées par l’appli (barèmes, fonctions sans équivalent dans Excel), elles ne se recalculent pas.':'');
+  ws.getCell(row,2).font=police({italic:true,color:{argb:GRIS}});
+  // ---- un onglet par tableau, relié à l'onglet principal
+  tableauxExport(s,r).forEach(tb=>{
+    const nom=nomOnglet(tb.nom||'Par année'), w=wb.addWorksheet(nom,{views:[{showGridLines:false}],properties:{defaultRowHeight:13}});
+    const cols=colsAvecTotal(tb,r), n=cols.length;
+    w.columns=[{width:tb.annuel?16:28},...cols.map(()=>({width:15}))];
+    w.getCell('A1').value=tb.nom||'Par année'; w.getCell('A1').font=police({bold:true,size:12,color:{argb:BLEU}});
+    w.getCell('A2').value='Relié à l’onglet « '+nom1+' » : changez les hypothèses là-bas, ce tableau suit.'; w.getCell('A2').font=police({color:{argb:GRIS}});
+    let y=4;
+    const dans=new Set(tb.cols.flatMap(c=>Object.values(c.vals).map(it=>it.i))), util=new Set();
+    dans.forEach(i=>lignesUtilisees(s,r,i).forEach(j=>{ if(!dans.has(j)&&cell[j]) util.add(j); }));
+    if(util.size){
+      for(let k=1;k<=Math.max(2,n+1);k++) w.getCell(y,k).fill=plein(TEINTE);
+      w.getCell(y,1).value='Hypothèses'; w.getCell(y,1).font=police({bold:true,color:{argb:BLEU}}); y++;
+      [...util].sort((a,b)=>a-b).forEach(j=>{ const l=libelle(Ls[j],r[j]); w.getCell(y,1).value=l.charAt(0).toUpperCase()+l.slice(1); w.getCell(y,1).font=police();
+        const c=w.getCell(y,2); c.value={formula:ref(nom1)+'!'+cell[j],result:val(r[j])}; c.numFmt=format(r[j]); c.font=police({color:{argb:SAISIE}}); y++; });
+      y++;
+    }
+    const tete=y;
+    [tb.annuel?'Année':'',...cols.map(c=>c.nom)].forEach((t,k)=>{ const c=w.getCell(y,k+1); c.value=t; c.fill=plein(BLEU); c.font=police({bold:true,color:{argb:k&&cols[k-1].total?OR:'FFFFFFFF'}}); c.alignment={horizontal:k?'right':'left',vertical:'middle',wrapText:true}; });
+    w.getRow(y).height=18; y++;
+    w.views=[{showGridLines:false,state:'frozen',ySplit:tete}];
+    const d0=y;
+    tb.annees.forEach((k,ri)=>{
+      const a=w.getCell(y,1); a.value=tb.annuel?(tb.notes&&tb.notes[k]?k+' ('+tb.notes[k]+')':k):k; a.font=police({bold:true}); a.alignment={horizontal:'left'};
+      cols.forEach((c,j)=>{ const z=w.getCell(y,j+2);
+        if(c.total){ const ks=c.somme.map(x=>cols.indexOf(cols.find(cc=>cc.nom===x.nom))).filter(q=>q>=0).map(q=>w.getCell(y,q+2).address);
+          const v=valeurCase(c,k,r); z.value={formula:'SUM('+ks.join(',')+')',result:v?v.v:0}; z.font=police({bold:true}); z.fill=plein(argb(mixHex(C.A,'#ffffff',.16)));
+          z.numFmt=c.argent?'#,##0.00 "€";[Red]-#,##0.00 "€"':'#,##0.00'; }
+        else { const it=c.vals[k], x=it&&r[it.i]; if(x&&x.kind==='value'&&cell[it.i]){ z.value={formula:ref(nom1)+'!'+cell[it.i],result:val(x)}; z.numFmt=format(x); } z.font=police(); }
+        if(ri%2===0&&!c.total) z.fill=plein(TEINTE); });
+      if(ri%2===0) a.fill=plein(TEINTE);
+      y++;
+    });
+    const t=w.getCell(y,1); t.value='Total'; t.font=police({bold:true,color:{argb:BLEU}});
+    cols.forEach((c,j)=>{ const z=w.getCell(y,j+2); z.border={top:{style:'medium',color:{argb:OR}}}; if(c.pct) return;
+      const col=w.getColumn(j+2).letter; let tot=0; tb.annees.forEach(k=>{ const v=valeurCase(c,k,r); if(v&&v.v!==null) tot+=v.v; });
+      z.value={formula:`SUM(${col}${d0}:${col}${y-1})`,result:tot}; z.font=police({bold:true,color:{argb:BLEU}});
+      z.numFmt=c.argent?'#,##0.00 "€";[Red]-#,##0.00 "€"':'#,##0.00'; });
+    t.border={top:{style:'medium',color:{argb:OR}}};
+  });
+  const buf=await wb.xlsx.writeBuffer();
+  return {blob:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nom:nomPDF(s,'',' .xlsx'.trim())};
+}
+async function exportExcel(){
+  if(exporting) return; exporting=true;
+  toast('Création du fichier Excel…');
+  try{
+    const {blob,nom}=await buildExcel(); closeOver();
+    const how=await deliver(blob,nom);
+    if(how==='telecharge') toast('Excel enregistré : '+nom);
+  }catch(e){ toast('Excel impossible : '+(e&&e.message||e)); }
+  exporting=false;
+}
+
 function blob64(b){ return new Promise((ok,ko)=>{ const f=new FileReader(); f.onload=()=>ok(String(f.result).split(',')[1]||''); f.onerror=ko; f.readAsDataURL(b); }); }
 async function deliver(blob,nom){
   const C=window.Capacitor, Pl=C&&C.Plugins;
@@ -3148,7 +3390,7 @@ async function deliver(blob,nom){
     try{ await Pl.Share.share({title:nom,files:[f.uri],dialogTitle:'Enregistrer ou envoyer « '+nom+' »'}); }catch(e){ if(!/cancel/i.test(String(e&&e.message))) throw e; }
     return 'partage';
   }
-  const file=new File([blob],nom,{type:'application/pdf'});
+  const file=new File([blob],nom,{type:blob.type||'application/pdf'});
   if(!window.calculBureau && navigator.canShare && navigator.canShare({files:[file]})){   // navigateur du téléphone (sur ordinateur : « Enregistrer sous »)
     try{ await navigator.share({files:[file],title:nom}); }catch(e){ if(e&&e.name!=='AbortError') throw e; }
     return 'partage';
@@ -3174,7 +3416,7 @@ async function exportPDF(){
 }
 $('expBtn').addEventListener('click',openExport);
 
-window.__calc={computeSheet,impotIR,ifiCalc,show,buildPDF,exportOpts,seriesDe,devinerMots,loadDico,centresTouches};
+window.__calc={buildExcel,computeSheet,impotIR,ifiCalc,show,buildPDF,exportOpts,seriesDe,devinerMots,loadDico,centresTouches};
 window.addEventListener('resize',fitBig);
 // Sur le site (et dans l'appli Android qui l'ouvre) : copie hors ligne et mises à jour automatiques
 if('serviceWorker' in navigator && /\.github\.io$/.test(location.hostname)){
