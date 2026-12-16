@@ -9096,10 +9096,14 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     const sortie = el("div", { class: "calc-fiche-sortie" });
     const reporter = (valeur) => {
       const champ = $("corpsDossier").querySelector("[name=honos_regl]");
-      champ.value = valeur.toFixed(2);
+      // on ajoute au montant déjà saisi : plusieurs actes se cumulent dans « Prévu réglementés »
+      const deja = Number(String(champ.value || "").replace(",", ".")) || 0;
+      const total = Math.round((deja + valeur) * 100) / 100;
+      champ.value = total.toFixed(2);
       champ.dispatchEvent(new Event("input", { bubbles: true }));
       champ.classList.add("vient-de-changer"); setTimeout(() => champ.classList.remove("vient-de-changer"), 900);
-      informer(`${fmtEuros(valeur)} reporté dans « Prévu réglementés » (pensez à enregistrer).`);
+      informer(deja ? `${fmtEuros(valeur)} ajouté : « Prévu réglementés » passe de ${fmtEuros(deja)} à ${fmtEuros(total)} (pensez à enregistrer).`
+        : `${fmtEuros(valeur)} ajouté dans « Prévu réglementés » (pensez à enregistrer).`);
     };
     const calculer = () => {
       const b = BAREMES_EMOL[choix.value];
@@ -9112,8 +9116,8 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
         el("div", { class: "calc-fiche-chiffres" }, el("b", null, fmtEuros(r.ht) + " HT"),
           el("span", null, `${fmtEuros(r.ttc)} TTC${r.forfait ? " · forfait" : ""}${r.parts.length > 1 ? " · 2 donateurs" : ""}${r.remise ? ` · remise ${fmtEuros(r.remise)}` : ""}`)),
         el("div", { class: "calc-fiche-boutons" },
-          el("button", { type: "button", onclick: () => reporter(r.ht) }, "Reporter le HT"),
-          el("button", { type: "button", onclick: () => reporter(r.ttc) }, "Reporter le TTC"),
+          el("button", { type: "button", onclick: () => reporter(r.ht), title: "Ajoute ce montant à « Prévu réglementés »" }, "＋ Ajouter le HT"),
+          el("button", { type: "button", onclick: () => reporter(r.ttc), title: "Ajoute ce montant à « Prévu réglementés »" }, "＋ Ajouter le TTC"),
           el("button", { type: "button", class: "lien", onclick: () => ouvrirEmoluments(choix.value, saisie.montants()) }, "Détail…")));
     };
     const saisie = champsMontants(calculer);
