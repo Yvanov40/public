@@ -107,7 +107,7 @@
     window.CAL_DEFAUT = CAL_DEFAUT;
     // mise en page : taille, tuiles par ligne, cases de l'accueil, menu, onglets… (d'origine tant qu'on n'y touche pas)
     const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine",
-      ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: [] };
+      ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: ["etapes"] };
     const CARTES_ACCUEIL = ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"];  // dans l'ordre de la page
     window.PAGE_DEFAUT = PAGE_DEFAUT;
     window.APPARENCE_DEFAUT = DEFAUT;
@@ -115,6 +115,12 @@
     window.lireApparence = () => {
       let a = {};
       try { a = JSON.parse(localStorage.getItem("suivi-gp-apparence")) || {}; } catch (e) {}
+      if (!a.allege) {
+        a.page = { ...(a.page || {}) };
+        a.page.cartesMasquees = [...new Set([...(a.page.cartesMasquees || []), "etapes"])];
+        a.allege = 1;
+        try { localStorage.setItem("suivi-gp-apparence", JSON.stringify(a)); } catch (e) {}
+      }
       return { ...DEFAUT, ...a, cal: { ...CAL_DEFAUT, ...(a.cal || {}) }, page: { ...PAGE_DEFAUT, ...(a.page || {}) } };
     };
     window.appliquerApparence = () => {
@@ -2517,6 +2523,70 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
 @media (min-width: 901px) {
   html.doux:not(.barre-haut) .onglets-haut a[aria-current="page"] { background: color-mix(in srgb, var(--barre-discret) 22%, transparent); box-shadow: none; }
 }
+
+/* ================= Allègement : moins de doublons, moins de poids visuel ================= */
+/* pages secondaires (Dutreil, Activité, Simulations) : à part, plus discrètes, dans la colonne de gauche */
+@media (min-width: 901px) {
+  .onglets-haut a.nav-second { font-size: 13px !important; padding-top: 7px !important; padding-bottom: 7px !important; opacity: .75; }
+  .onglets-haut a.nav-second:hover, .onglets-haut a.nav-second[aria-current="page"] { opacity: 1; }
+  html:not(.barre-haut) .onglets-haut a[data-vue="dutreil"] { margin-top: 16px; }
+  .menu-pages { display: none !important; }
+  /* accueil et agenda : la barre de filtres ne se montre que quand un filtre est en cours */
+  body.vue-accueil:not(.filtres-actifs) .filtres, body.vue-calendrier:not(.filtres-actifs) .filtres { display: none !important; }
+  body.vue-accueil #vue-accueil { margin-top: 6px; }
+}
+/* téléphone : 4 onglets + « Plus » (Dutreil, Activité, outils et réglages) ; le ⋯ du haut fait doublon */
+.nav-plus { cursor: pointer; }
+@media (max-width: 900px) {
+  nav.bas a[data-vue="dutreil"], nav.bas a[data-vue="activite"] { display: none !important; }
+  nav.bas { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .entete-int > #btnMenu { display: none !important; }
+  #btnActualiserTel { margin-left: auto; }
+}
+html.doux .nav-plus { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6.5' height='6.5' rx='2'/%3E%3Crect x='13.5' y='4' width='6.5' height='6.5' rx='2'/%3E%3Crect x='4' y='13.5' width='6.5' height='6.5' rx='2'/%3E%3Ccircle cx='16.75' cy='16.75' r='3.25'/%3E%3C/svg%3E"); }
+/* menu : les outils rares sont repliés */
+.menu-replie { margin-top: 12px; }
+.menu-replie > summary { cursor: pointer; color: var(--discret); font-size: 13.5px; padding: 6px 2px; list-style: none; }
+.menu-replie > summary::-webkit-details-marker { display: none; }
+.menu-replie > summary::before { content: "▸  "; }
+.menu-replie[open] > summary::before { content: "▾  "; }
+.menu-replie > .menu-grille { margin-top: 6px; }
+/* phrases d'aide permanentes : retirées (les gestes restent les mêmes) */
+#vue-kanban > .outils > .aide, #vue-calendrier > .outils, #vue-activite > .outils { display: none !important; }
+/* accueil : une case vide ne prend plus de place */
+.acc-carte:has(> #mDorment > .m-vide:only-child), .acc-carte:has(> #mDutreil > .m-vide:only-child), .acc-carte:has(> #mRdv > .m-vide:only-child) { display: none !important; }
+
+/* plus léger : moins d'aplats de couleur, titres plus petits, boutons plus fins */
+html.doux body { background-image: none; }
+html.doux .acc-bonjour { font-size: 18px; font-weight: 600; }
+html.doux .acc-carte .m-h2 { font-size: 16.5px; font-weight: 650; letter-spacing: -.01em; }
+html.doux .jr-ligne, html.doux .jr-ligne.rdv, html.doux .jr-ligne.retard, html.doux .jr-ligne.perso { background: transparent; border-radius: 12px; padding: 7px 6px 7px 14px; margin-top: 2px;
+  box-shadow: inset 3px 0 0 var(--cal-tache, #c9a45c); transition: background .15s; }
+html.doux .jr-ligne.rdv { box-shadow: inset 3px 0 0 var(--cal-rdv, #7d9c7c); }
+html.doux .jr-ligne.retard { box-shadow: inset 3px 0 0 var(--cal-retard, #c0504d); }
+html.doux .jr-ligne.perso { box-shadow: inset 3px 0 0 var(--cal-perso, #8b68c1); }
+html.doux .jr-ligne.faite { background: transparent; box-shadow: inset 3px 0 0 var(--bordure); }
+html.doux .jr-ligne:hover { background: var(--section); }
+html.doux:not(.coins-droits) .jr-ligne { border-radius: 0 12px 12px 0; }
+html.doux .menu-tuile { padding: 7px 10px 7px 7px; gap: 10px; font-size: 14px; line-height: 1.25; }
+html.doux .menu-tuile span { width: 30px; height: 30px; font-size: 15px; border-radius: 10px; flex: none; }
+html.doux:not(.coins-droits) .menu-tuile { border-radius: 14px; }
+html.doux .jr-texte b { font-size: 14.5px; font-weight: 600; }
+html.doux .jr-bouton { width: 34px; height: 34px; background: transparent; box-shadow: none; border: 1px solid var(--bordure); }
+html.doux .jr-bouton.fait { background: transparent; color: var(--bleu); border-color: color-mix(in srgb, var(--bleu) 45%, transparent); box-shadow: none; }
+html.doux .jr-bouton.fait:hover { background: var(--bleu); color: var(--carte); }
+html.doux .t-tuile, html.doux .t-tuile.retard, html.doux .t-tuile.perso { background: var(--carte); border-color: var(--bordure); border-left-width: 3px; }
+html.doux .acc-carte .m-releve-ligne.reste b, html.doux .m-releve-ligne.reste b { font-size: 22px; }
+html.doux .m-releve-ligne.reste { padding: 9px 12px; border-radius: 12px; }
+html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
+.m-client.a-faire, html.doux .m-client.a-faire { background: var(--carte) !important; border-color: var(--bordure) !important; border-left: 3px solid var(--or) !important; }
+:root[data-theme="dark"] .m-client.a-faire { background: var(--carte) !important; }
+@media (max-width: 900px) {
+  html.doux .entete h1 { font-size: 21px; }
+  html.doux:not(.coins-droits) .entete { border-radius: 0 0 22px 22px; }
+  html.doux .entete-recherche input { padding: 10px 16px; }
+  html.doux .flottant { width: 52px; height: 52px; border-radius: 18px; }
+}
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -2688,12 +2758,12 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     </div>
     <nav class="onglets-haut" aria-label="Vue">
       <a href="#accueil" data-vue="accueil"><i class="ic">◉</i> Accueil</a>
-      <a href="#kanban" data-vue="kanban"><i class="ic">▦</i> Kanban</a>
+      <a href="#kanban" data-vue="kanban"><i class="ic">▦</i> Dossiers</a>
       <a href="#clients" data-vue="clients"><i class="ic">☰</i> Clients<span class="nb-clients"></span></a>
-      <a href="#calendrier" data-vue="calendrier"><i class="ic">📅</i> Calendrier</a>
-      <a href="#dutreil" data-vue="dutreil"><i class="ic">⚖</i> Dutreil</a>
-      <a href="#activite" data-vue="activite"><i class="ic">📊</i> Activité</a>
-      <a href="#simulations" data-vue="simulations"><i class="ic">🧮</i> Simulations</a>
+      <a href="#calendrier" data-vue="calendrier"><i class="ic">📅</i> Agenda</a>
+      <a href="#dutreil" data-vue="dutreil" class="nav-second"><i class="ic">⚖</i> Dutreil</a>
+      <a href="#activite" data-vue="activite" class="nav-second"><i class="ic">📊</i> Activité</a>
+      <a href="#simulations" data-vue="simulations" class="nav-second"><i class="ic">🧮</i> Simulations</a>
     </nav>
     <button class="btn-eclair" id="btnEclair" aria-label="Recherche éclair" title="Recherche éclair">🔍</button>
     <button class="icone" id="btnActualiserTel" aria-label="Actualiser" title="Actualiser">↻</button>
@@ -2771,7 +2841,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       <div class="acc-grille">
         <div class="acc-carte acc-journee"><h2 class="m-h2">Ma journée</h2><div class="m-bloc" id="mJournee"></div></div>
         <div class="acc-carte"><h2 class="m-h2">Honoraires</h2><div class="m-bloc m-releve" id="mReleve"></div></div>
-        <div class="acc-carte"><h2 class="m-h2">Tâches</h2><div class="m-bloc" id="mTaches"></div></div>
+        <div class="acc-carte"><h2 class="m-h2">Prochaines tâches</h2><div class="m-bloc" id="mTaches"></div></div>
         <div class="acc-carte"><h2 class="m-h2">Prochains rendez-vous</h2><div class="m-bloc" id="mRdv"></div></div>
         <div class="acc-carte"><h2 class="m-h2">Étapes</h2><div class="m-etapes" id="mEtapes"></div></div>
         <div class="acc-carte"><h2 class="m-h2">À relancer</h2><div class="m-bloc" id="mDorment"></div></div>
@@ -2855,7 +2925,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
 <div class="fab-voile" id="fabVoile" hidden></div>
 <div class="fab" id="fab">
   <div class="fab-options" id="fabOptions" role="menu" aria-label="Créer ou chercher">
-    <button type="button" role="menuitem" data-action="eclair" aria-label="Recherche éclair"><span>Recherche</span><i>🔍</i></button>
+    <button type="button" role="menuitem" data-action="eclair" aria-label="Recherche éclair" hidden><span>Recherche</span><i>🔍</i></button>
     <button type="button" role="menuitem" data-action="pacte" aria-label="Nouveau pacte Dutreil"><span>Pacte</span><i>⚖</i></button>
     <button type="button" role="menuitem" data-action="client" aria-label="Nouveau client"><span>Client</span><i>👤</i></button>
     <button type="button" role="menuitem" data-action="dossier" aria-label="Nouveau dossier"><span>Dossier</span><i>📄</i></button>
@@ -2866,11 +2936,12 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
 </div>
 <nav class="bas">
   <a href="#accueil" data-vue="accueil"><span>◉</span>Accueil</a>
-  <a href="#kanban" data-vue="kanban"><span>▦</span>Étapes</a>
+  <a href="#kanban" data-vue="kanban"><span>▦</span>Dossiers</a>
   <a href="#clients" data-vue="clients"><span>☰</span>Clients</a>
   <a href="#calendrier" data-vue="calendrier"><span>📅</span>Agenda</a>
   <a href="#dutreil" data-vue="dutreil"><span>⚖</span>Dutreil</a>
   <a href="#activite" data-vue="activite"><span>📊</span>Activité</a>
+  <a href="#plus" class="nav-plus" id="navPlus"><span>⋯</span>Plus</a>
 </nav>
 
 <div class="barre-selection" id="barreSelection" hidden><span id="barreSelectionTexte"></span>
@@ -3064,11 +3135,16 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
   <div class="menu-panneau">
     <div class="menu-tete"><h3>Menu</h3><button class="menu-fermer" id="btnFermerMenu" aria-label="Fermer">✕</button></div>
     <div class="menu-taille"><span>Taille de l’affichage</span><div id="menuTaille"></div></div>
+    <h4 class="menu-pages">Pages</h4>
+    <div class="menu-grille menu-pages">
+      <button class="menu-tuile" data-aller="dutreil"><span>⚖</span>Dutreil</button>
+      <button class="menu-tuile" data-aller="activite"><span>📊</span>Activité</button>
+    </div>
     <h4>Outils</h4>
     <div class="menu-grille">
-      <button class="menu-tuile" id="btnEmoluments"><span>🧮</span>Tarifs</button>
-      <button class="menu-tuile" id="btnPersoEmol"><span>✎</span>Personnaliser les prestations</button>
-      <button class="menu-tuile" id="btnAudit"><span>🧮</span>Simulations : Audit, Succession, Plus-value, Investissement</button>
+      <button class="menu-tuile" id="btnEmoluments"><span>🧮</span>Tarifs et prestations</button>
+      <button class="menu-tuile" id="btnPersoEmol" hidden><span>✎</span>Personnaliser les prestations</button>
+      <button class="menu-tuile" id="btnAudit"><span>🧾</span>Simulations</button>
       <button class="menu-tuile" id="btnRevision"><span>📚</span>Révision de la base</button>
       <button class="menu-tuile" id="btnApplis"><span>▦</span>Toutes mes applis</button>
     </div>
@@ -3078,8 +3154,8 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       <button class="menu-tuile" id="btnEquipe"><span>👥</span>Équipe : collaborateurs</button>
       <button class="menu-tuile" id="btnDemandeurs"><span>🏛</span>Demandeurs et sociétés</button>
       <button class="menu-tuile" id="btnModeles"><span>☑</span>Modèles de tâches</button>
-      <button class="menu-tuile" id="btnTheme"><span>🌓</span>Thème : automatique</button>
-      <button class="menu-tuile" id="btnApparence"><span>🎨</span>Apparence : couleurs, polices, mise en page</button>
+      <button class="menu-tuile" id="btnTheme" hidden><span>🌓</span>Thème : automatique</button>
+      <button class="menu-tuile" id="btnApparence"><span>🎨</span>Apparence et thème</button>
     </div>
     <h4>Votre fichier</h4>
     <p id="infoFichier"></p>
@@ -3088,14 +3164,19 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       <button class="menu-tuile" id="btnAnnulerTout"><span>↶</span>Annuler la dernière modification</button>
       <button class="menu-tuile" id="btnGithub"><span>☁</span>Réglages GitHub</button>
       <button class="menu-tuile" id="btnExporter"><span>⤓</span>Exporter une copie</button>
-      <button class="menu-tuile" id="btnPrenoms"><span>✂</span>Retirer les prénoms des clients</button>
-      <button class="menu-tuile" id="btnDoublons"><span>⇄</span>Fusionner les clients en double</button>
-      <button class="menu-tuile" id="btnNotesPerdues"><span>🗒</span>Retrouver des notes disparues</button>
       <button class="menu-tuile" id="btnNotesARanger" hidden><span>↪</span>Notes sans client à rattacher</button>
-      <button class="menu-tuile" id="btnImporter"><span>📂</span>Ouvrir un autre fichier</button>
-      <button class="menu-tuile" id="btnNouveauFichier"><span>＋</span>Créer un nouveau fichier</button>
-      <button class="menu-tuile" id="btnFichierLie" hidden><span>💾</span>Ouvrir et enregistrer dans un fichier</button>
     </div>
+    <details class="menu-replie">
+      <summary>Rangement et autres fichiers</summary>
+      <div class="menu-grille">
+        <button class="menu-tuile" id="btnDoublons"><span>⇄</span>Fusionner les clients en double</button>
+        <button class="menu-tuile" id="btnPrenoms"><span>✂</span>Retirer les prénoms des clients</button>
+        <button class="menu-tuile" id="btnNotesPerdues"><span>🗒</span>Retrouver des notes disparues</button>
+        <button class="menu-tuile" id="btnImporter"><span>📂</span>Ouvrir un autre fichier</button>
+        <button class="menu-tuile" id="btnNouveauFichier"><span>＋</span>Créer un nouveau fichier</button>
+        <button class="menu-tuile" id="btnFichierLie" hidden><span>💾</span>Ouvrir et enregistrer dans un fichier</button>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -7164,6 +7245,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     $("fermerFiltres").textContent = `Voir ${liste.length === donnees.dossiers.length ? "les" : "ces"} ${liste.length} dossier${liste.length > 1 ? "s" : ""}`;
     $("nbAffiches").textContent = liste.length === donnees.dossiers.length ? `${liste.length} dossiers` : `${liste.length} / ${donnees.dossiers.length} dossiers`;
     $("btnFiltres").classList.toggle("actif", nbFiltres > 0);
+    document.body.classList.toggle("filtres-actifs", nbFiltres > 0 || !!texteRecherche());
     $("nbFiltres").textContent = nbFiltres ? ` · ${nbFiltres}` : "";
     if (estTel()) {
       afficherAccueilTel(liste);
@@ -7182,7 +7264,9 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     if (vueCourante() === "activite") afficherActivite(liste);
     if (vueCourante() === "calendrier") afficherCalendrier();
     if ($("mTaches")) {
-      const taches = tachesAVenir(7, true);
+      // « Ma journée » montre déjà les tâches du jour affiché : la case ne garde que les autres
+      const jourAffiche = jourJournee || enIso(aujourdhui());
+      const taches = tachesAVenir(7, true).filter(([t]) => t.pour !== jourAffiche);
       const toutes = Object.values(donnees.clients).reduce((n, f) => n + (f.taches || []).filter((t) => !t.fait && voit(qui(t))).length, 0);
       afficherMaJournee();
       afficherAvantRdv();
@@ -7203,7 +7287,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
                   onclick: () => { cocherTache(nom, t.id, true); informer(`« ${t.texte} » est fait.`); afficherTout(); } }, "✓"));
         }),
         taches.length > 9 ? el("button", { type: "button", class: "bouton-discret tuile-suite", onclick: () => { location.hash = "#calendrier"; } }, `Voir les ${taches.length} tâches de la semaine dans l’agenda`) : null]
-        : [el("p", { class: "m-vide" }, toutes ? `Aucune tâche datée cette semaine (${toutes} tâche(s) sans date dans les fiches clients).` : "Aucune tâche. Ajoutez-en depuis la fiche d’un client.")]));
+        : [el("p", { class: "m-vide" }, toutes ? `Rien d’autre de prévu cette semaine (${toutes} tâche(s) sans date dans les fiches clients).` : "Aucune tâche. Ajoutez-en depuis la fiche d’un client.")]));
     }
     if ($("mDorment")) {
       const dort = dorment(liste);
@@ -9308,6 +9392,7 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     document.querySelectorAll(".vue").forEach((s) => { s.hidden = s.id !== "vue-" + v; });
     if (estTel()) window.scrollTo(0, 0);
     document.querySelectorAll("[data-vue]").forEach((a) => a.dataset.vue === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    if (["dutreil", "activite", "simulations", "outils", "notes"].includes(v)) $("navPlus").setAttribute("aria-current", "page"); else $("navPlus").removeAttribute("aria-current");
     ["accueil", "kanban", "clients", "calendrier", "dutreil", "activite", "outils", "simulations", "notes"].forEach((n) => document.body.classList.toggle("vue-" + n, n === v));
     if (v === "notes") afficherNotes();
     if (v === "outils") afficherOutils();
@@ -11377,6 +11462,8 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
   }
   function fermerMenu() { $("menu").classList.remove("ouvert"); }
   $("btnMenu").addEventListener("click", ouvrirMenu);
+  $("navPlus").addEventListener("click", (e) => { e.preventDefault(); ouvrirMenu(); });
+  document.querySelectorAll("#menu [data-aller]").forEach((b) => b.addEventListener("click", () => { fermerMenu(); location.hash = "#" + b.dataset.aller; }));
   $("btnFermerMenu").addEventListener("click", fermerMenu);
   $("menu").addEventListener("click", (e) => { if (e.target === $("menu")) fermerMenu(); });
   $("btnExporter").addEventListener("click", () => { fermerMenu(); exporter(); });
@@ -11536,8 +11623,8 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
     ["Noir et orange", "#1b1b1f", "#e07b1a"], ["Canard et sable", "#0f4c5c", "#c49a52"]
   ];
   const NOMS_POLICES = { plex: "IBM Plex Sans", inter: "Inter", nunito: "Nunito", systeme: "Celle de l’appareil", lora: "Lora", garamond: "EB Garamond", playfair: "Playfair Display", georgia: "Georgia" };
-  const NOMS_CARTES = { journee: "Ma journée", honoraires: "Honoraires", taches: "Tâches", rdv: "Prochains rendez-vous", etapes: "Étapes", relancer: "À relancer", dutreil: "Échéances Dutreil" };
-  const ONGLETS_PAGE = [["accueil", "Accueil"], ["kanban", "Kanban"], ["clients", "Clients"], ["calendrier", "Agenda"], ["dutreil", "Dutreil"], ["activite", "Activité"], ["simulations", "Simulations"], ["notes", "Notes"]];
+  const NOMS_CARTES = { journee: "Ma journée", honoraires: "Honoraires", taches: "Prochaines tâches", rdv: "Prochains rendez-vous", etapes: "Étapes", relancer: "À relancer", dutreil: "Échéances Dutreil" };
+  const ONGLETS_PAGE = [["accueil", "Accueil"], ["kanban", "Dossiers"], ["clients", "Clients"], ["calendrier", "Agenda"], ["dutreil", "Dutreil"], ["activite", "Activité"], ["simulations", "Simulations"], ["notes", "Notes"]];
   // styles prêts : quelques réglages de mise en page d'un coup (les couleurs ne changent pas)
   const STYLES_PAGE = [
     ["Classique", "Réglages d’origine", { taille: 100, tuiles: 3, accCols: 3, coins: "arrondis", relief: "normal", largeur: "pleine", bas: "complet" }],
@@ -11578,6 +11665,12 @@ html.doux .flottant { width: 58px; height: 58px; border-radius: 22px; }
       const casesPolice = (cle, liste) => el("div", { class: "collabs" }, liste.map((k) => el("button", { type: "button", class: "collab" + (a[cle] === k ? " choisi" : ""),
         style: `font-family:${window.POLICES_APPARENCE[k][0]}`, onclick: () => garder({ [cle]: k }) }, NOMS_POLICES[k])));
       $("corpsApparence").replaceChildren(
+        el("h4", { class: "rubrique" }, "Thème"),
+        el("div", { class: "collabs" }, [["auto", "Automatique"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([k, lib]) =>
+          el("button", { type: "button", class: "collab" + (themeChoisi() === k ? " choisi" : ""), onclick: () => {
+            try { localStorage.setItem("suivi-gp-theme", k); } catch (e) {}
+            window.appliquerTheme(); majBoutonTheme(); const c = $("corpsApparence"), h = c.scrollTop; dessiner(); c.scrollTop = h;
+          } }, lib))),
         el("h4", { class: "rubrique" }, "Styles prêts"),
         el("div", { class: "app-styles" }, STYLES_PAGE.map(([nom, desc, reglages]) => el("button", { type: "button", class: "app-style",
           onclick: () => { garderPage(reglages); informer("Style « " + nom + " » appliqué."); } }, el("b", null, nom), el("small", null, desc)))),
