@@ -162,6 +162,9 @@
       r.classList.toggle("agenda-perso", calPerso);
       for (const k of Object.keys(CAL_DEFAUT)) { if (calPerso) st.setProperty("--cal-" + k, a.cal[k]); else st.removeProperty("--cal-" + k); }
       if (window.majCouleursAgenda) window.majCouleursAgenda(a.cal);
+      // dossier / client : deux couleurs toujours distinctes (or et bleu par défaut)
+      if (a.coulDossier) st.setProperty("--c-dossier", a.coulDossier); else st.removeProperty("--c-dossier");
+      if (a.coulClient) st.setProperty("--c-client", a.coulClient); else st.removeProperty("--c-client");
       // ---- mise en page
       const pg = a.page;
       pg.masques = (pg.masques || []).map((v) => v === "audit" ? "simulations" : v);
@@ -2630,6 +2633,29 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
   .bloc-tuiles .tuile:not(.vide) { flex-basis: 100%; grid-template-columns: 118px minmax(0, 1fr); padding-right: 4px !important; }
   .bloc-tuiles .tuile.texte { grid-template-columns: 1fr; padding-right: 14px !important; }
 }
+
+/* ---- dossier / client : deux couleurs toujours distinctes ---- */
+:root { --c-dossier: #a77d2f; --c-client: #2f6f86; }
+:root[data-theme="dark"] { --c-dossier: #d1a85a; --c-client: #6fb3cc; }
+.bloc-tuiles .tuile.texte { --ct: var(--c-dossier); }
+.encart-client, #corpsClient { --ct: var(--c-client); }
+.encart-client .bloc-tuiles .tuile.texte, #corpsClient .bloc-tuiles .tuile.texte { --ct: var(--c-client); }
+.bloc-tuiles .tuile.texte { border-color: color-mix(in srgb, var(--ct) 28%, var(--bordure)) !important; border-left: 4px solid var(--ct) !important; background: color-mix(in srgb, var(--ct) 8%, var(--carte)) !important; }
+.bloc-tuiles .tuile.texte small { color: color-mix(in srgb, var(--ct) 75%, var(--texte)) !important; }
+.bloc-tuiles .tuile.texte.vide { background: transparent !important; border-left-color: color-mix(in srgb, var(--ct) 45%, var(--bordure)) !important; }
+/* la partie « dossier » de la fiche : un cadre de sa couleur ; l'encadré client : le sien */
+.place-dossier { border-left: 4px solid var(--c-dossier); background: color-mix(in srgb, var(--c-dossier) 5%, var(--carte)); border-radius: 12px; padding: 8px 12px 10px; margin: 8px 0 14px; }
+.encart-client { border-left: 4px solid var(--c-client) !important; background: color-mix(in srgb, var(--c-client) 7%, var(--carte)) !important; }
+.encart-client > p { color: color-mix(in srgb, var(--c-client) 80%, var(--texte)) !important; }
+.encart-client .bloc-tuiles .tuile:not(.texte):not(.vide) { border-bottom-color: color-mix(in srgb, var(--c-client) 16%, transparent) !important; }
+#corpsDossier h4.rubrique:first-child { color: color-mix(in srgb, var(--c-dossier) 80%, var(--texte)); }
+#corpsDossier .place-dossier ~ h4.rubrique { color: color-mix(in srgb, var(--c-client) 85%, var(--texte)); }
+/* fiche client : ses dossiers gardent la couleur « dossier » */
+#corpsClient .liste-dossiers .carte-dossier { box-shadow: inset 4px 0 0 var(--c-dossier), var(--ombre, none) !important; }
+/* « Aucune tâche planifiée » dans À faire */
+.k-nature.sans-tache, .nature-tuile.sans-tache { border: 1px dashed color-mix(in srgb, var(--rouge, #c0504d) 55%, transparent) !important; background: color-mix(in srgb, var(--rouge, #c0504d) 6%, var(--carte)) !important; }
+.k-nature.sans-tache b, .nature-tuile.sans-tache b, .k-nature.sans-tache i, .nature-tuile.sans-tache i { color: color-mix(in srgb, var(--rouge, #c0504d) 80%, var(--texte)) !important; }
+.k-nature.sans-tache.ouverte, .nature-tuile.sans-tache.ouverte { border-style: solid !important; }
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -4801,9 +4827,11 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     const ca = dans.reduce((t, i) => t + (Number(donnees.dossiers[i].ca) || 0), 0);
     $("mResume").replaceChildren(`${dans.length} dossier(s) · prévu `, el("b", null, euros(p)), " · encaissé ", el("b", { class: "or" }, euros(ca)), " · reste ", el("b", null, euros(p - ca)));
     // les natures de ce statut, en tuiles : une seule ouverte à la fois, ses dossiers s'affichent dessous
-    if (natureOuverteTel && !types.includes(natureOuverteTel)) natureOuverteTel = null;
+    if (natureOuverteTel && natureOuverteTel !== SANS_TACHE && !types.includes(natureOuverteTel)) natureOuverteTel = null;
     if (!natureOuverteTel && (recherche || types.length === 1) && types.length) natureOuverteTel = types[0];  // une recherche (ou une seule nature) : on l'ouvre d'office
-    const ids = natureOuverteTel ? parType[natureOuverteTel] || [] : [];
+    const sansT = etapeActive === "2" ? sansTachePlanifiee(dans) : [];
+    if (natureOuverteTel === SANS_TACHE && !sansT.length) natureOuverteTel = null;
+    const ids = natureOuverteTel === SANS_TACHE ? sansT : natureOuverteTel ? parType[natureOuverteTel] || [] : [];
     $("mSections").replaceChildren(
       types.length ? el("div", { class: "natures-tuiles" }, types.map((t) => {
         const l = parType[t] || [];
@@ -4812,8 +4840,10 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           onclick: () => { natureOuverteTel = t === natureOuverteTel ? null : t; afficherKanbanTel(visibles()); } },
           el("b", null, sansNumero(t) || "Sans type"), el("i", null, l.length),
           el("small", null, pt ? `${euros(pt)}${ct ? " · " : ""}` : "", ct ? el("em", null, euros(ct)) : null));
-      })) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
-      natureOuverteTel ? el("div", { class: "section ouverte trouvee", "data-type": natureOuverteTel }, el("div", { class: "cartes" }, ids.map((x) => carteDossier(x)))) : null);
+      }), sansT.length ? el("button", { type: "button", class: "nature-tuile sans-tache" + (natureOuverteTel === SANS_TACHE ? " ouverte" : ""), "aria-expanded": String(natureOuverteTel === SANS_TACHE),
+          onclick: () => { natureOuverteTel = natureOuverteTel === SANS_TACHE ? null : SANS_TACHE; afficherKanbanTel(visibles()); } },
+          el("b", null, "Aucune tâche planifiée"), el("i", null, sansT.length), el("small", null, "à mettre dans l’agenda")) : null) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
+      natureOuverteTel ? el("div", { class: "section ouverte trouvee", ...(natureOuverteTel !== SANS_TACHE ? { "data-type": natureOuverteTel } : {}) }, el("div", { class: "cartes" }, ids.map((x) => carteDossier(x)))) : null);
   }
   let natureOuverteTel = null;
 
@@ -5218,6 +5248,11 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     if (e && (e.ctrlKey || e.metaKey || e.shiftKey)) { l.has(v) ? l.delete(v) : l.add(v); return l; }
     return l.has(v) && l.size === 1 ? new Set() : new Set([v]);
   }
+  // dossiers « À faire » sans tâche à venir dans l'agenda (ni tâche du dossier, ni tâche du client sans dossier)
+  const SANS_TACHE = "__sans_tache";
+  function sansTachePlanifiee(ids) {
+    return ids.filter((i) => { const d = donnees.dossiers[i]; return !tachesDe(d.client).some((t) => !t.fait && t.pour && (t.dossier === d.id || !t.dossier)); });
+  }
   function afficherKanbanOrdi(liste) {
     const recherche = texteRecherche();
     if (recherche !== derniereRecherche) { derniereRecherche = recherche; bascules = new Set(); }
@@ -5243,6 +5278,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const ids = types.flatMap((t) => parType[t] || []);
       const [pe, ca] = somme(ids);
       const natOuverte = (t) => recherche || naturesOuvertesOrdi.has(t) || types.length === 1;
+      const sansT = n === "2" ? sansTachePlanifiee(ids) : [];
       return el("div", { class: "k-bloc", style: `--c:${COULEURS[n]}` },
         el("div", { class: "k-bloc-tete" }, el("h2", null, nom),
           el("p", null, `${ids.length} dossier(s) · prévu `, el("b", null, euros(pe)), " · encaissé ", el("b", { class: "or" }, euros(ca)), " · reste ", el("b", null, euros(pe - ca)))),
@@ -5253,7 +5289,13 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
             title: "Clic : ouvrir cette nature seule · Ctrl+clic : l’ajouter aux natures ouvertes · déposer une carte ici pour lui donner cette nature",
             onclick: (e) => { naturesOuvertesOrdi = choisirTuile(naturesOuvertesOrdi, t, e); garderKanbanOrdi(); afficherKanbanOrdi(visibles()); } },
             el("b", null, sansNumero(t) || "Sans type"), el("i", null, l.length), el("small", null, pt ? euros(pt) : "", ct ? el("em", null, " · " + euros(ct)) : null));
-        })) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
+        }), sansT.length ? el("button", { type: "button", class: "k-nature sans-tache" + (naturesOuvertesOrdi.has(SANS_TACHE) ? " ouverte" : ""), "aria-expanded": String(naturesOuvertesOrdi.has(SANS_TACHE)),
+            title: "Dossiers à faire qui n’ont aucune tâche à venir dans l’agenda",
+            onclick: (e) => { naturesOuvertesOrdi = choisirTuile(naturesOuvertesOrdi, SANS_TACHE, e); garderKanbanOrdi(); afficherKanbanOrdi(visibles()); } },
+            el("b", null, "Aucune tâche planifiée"), el("i", null, sansT.length), el("small", null, "à mettre dans l’agenda")) : null) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
+        sansT.length && naturesOuvertesOrdi.has(SANS_TACHE) ? el("div", { class: "k-groupe section ouverte sans-tache" },
+          el("h3", null, "Aucune tâche planifiée", el("small", null, ` · ${sansT.length}`)),
+          el("div", { class: "cartes" }, sansT.map((x) => carteDossier(x)))) : null,
         ...types.filter(natOuverte).map((t) => el("div", { class: "k-groupe section ouverte", "data-type": t },
           el("h3", null, sansNumero(t) || "Sans type", el("small", null, ` · ${(parType[t] || []).length}`)),
           el("div", { class: "cartes" }, (parType[t] || []).map((x) => carteDossier(x))))));
@@ -10158,7 +10200,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     marge: 0,             // minutes laissées libres entre deux éléments
     pas: 15,              // arrondi des heures proposées (minutes)
     dureeTache: 30, dureeRdv: 60,
-    dossiers: true,       // un dossier « À faire » qui m'est attribué devient une tâche dans l'agenda
+    dossiers: false,      // un dossier « À faire » qui m'est attribué devient une tâche dans l'agenda (coupé par défaut depuis décembre 2026)
     moi: "",              // mon nom dans les collaborateurs (vide : mon nom dans l'équipe, Yvan pour le titulaire)
     dureeDossier: 120,    // (ancien réglage, repris dans les règles)
     // règles par nature : quelle tâche, quelle durée, prioritaire ou non
@@ -10403,7 +10445,18 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     for (const p of equipe()) n += pourPersonne(p, () => planifierDossiersPour(silencieux || p !== moi())) || 0;
     return n;
   }
+  // une fois (et de nouveau si un vieil appareil remet l'ancien réglage) : la création automatique est coupée pour toute l'équipe ;
+  // elle reste réactivable dans Horaires et congés (la marque « autoDossiersCoupe » garde la trace qu'on l'a coupée)
+  function couperTachesAutoDossiers() {
+    if (reglagesAgenda.autoDossiersCoupe) return;
+    reglagesAgenda.auto = { ...(reglagesAgenda.auto || {}), dossiers: false };
+    const pers = { ...(reglagesAgenda.personnes || {}) };
+    for (const [n, h] of Object.entries(pers)) pers[n] = { ...h, auto: { ...((h && h.auto) || {}), dossiers: false } };
+    reglagesAgenda = { ...reglagesAgenda, personnes: pers, autoDossiersCoupe: 1 };
+    enregistrerReglagesAgenda();
+  }
   function planifierDossiersPour(silencieux) {
+    couperTachesAutoDossiers();
     const A = auto();
     if (!planifEnCours && donnees) {
       planifEnCours = true;
@@ -11736,6 +11789,14 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           onclick: () => garder({ principale: p1, accent: p2 }) }, el("i", { style: `background:linear-gradient(135deg, ${p1} 0 62%, ${p2} 62%)` }), nom))),
         el("h4", { class: "rubrique" }, "Vos couleurs"),
         el("div", { class: "deux" }, couleur("principale", "Couleur principale"), couleur("accent", "Couleur d’accent")),
+        el("h4", { class: "rubrique" }, "Dossier et client"),
+        el("p", { class: "aide" }, "Dans les fiches, ce qui appartient au dossier et ce qui appartient au client ont chacun leur couleur."),
+        el("div", { class: "deux" }, ...[["coulDossier", "Dossier", "#a77d2f"], ["coulClient", "Client", "#2f6f86"]].map(([k, lib, def]) => {
+          const c = el("input", { type: "color", value: a[k] || def, "aria-label": lib });
+          c.addEventListener("input", () => garder({ [k]: c.value }));
+          return el("label", { class: "app-couleur" }, c, el("span", null, lib, el("small", null, a[k] || "d’origine")));
+        })),
+        el("button", { type: "button", class: "lien-sous-champ", onclick: () => garder({ coulDossier: "", coulClient: "" }) }, "↺ Couleurs d’origine dossier et client"),
         el("h4", { class: "rubrique" }, "Couleurs de l’agenda"),
         el("div", { class: "app-agenda" },
           [["rdv", "Rendez-vous"], ["tache", "Tâches"], ["perso", "Perso"], ["retard", "Retards"], ["dutreil", "Échéances Dutreil"]].map(([k, lib]) => {
