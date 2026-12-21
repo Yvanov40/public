@@ -2600,6 +2600,36 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
 .tuile.vide:not(.texte):not(.ouverte) { background: transparent; border-style: dashed; box-shadow: none; }
 .tuile.vide:not(.texte) b { font-size: 13px; }
 .place-dossier .bloc-tuiles { margin-top: 2px; }
+
+/* ---- fiches en liste : une ligne « libellé  valeur » par information remplie ; les vides en pastilles « ＋ » à la fin ---- */
+.bloc-tuiles .tuiles { display: flex !important; flex-wrap: wrap; gap: 0; align-items: stretch; }
+.bloc-tuiles .tuile { flex: 0 0 50%; box-sizing: border-box; min-width: 0; display: grid !important; grid-template-columns: 140px minmax(0, 1fr); align-items: baseline; gap: 10px;
+  padding: 9px 14px 9px 4px !important; background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--bordure) !important; border-radius: 0 !important; box-shadow: none !important; }
+.bloc-tuiles .tuile small { font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--discret); }
+.bloc-tuiles .tuile b { font-size: 14px; }
+.bloc-tuiles .tuile:hover { background: color-mix(in srgb, var(--bleu) 5%, transparent) !important; }
+.bloc-tuiles .tuile.ouverte { background: var(--bleu-doux) !important; }
+.bloc-tuiles .tuiles::after { content: ""; flex: 0 0 100%; height: 0; order: 999; }   /* les pastilles « ＋ » repartent à la ligne */
+.bloc-tuiles .tuile-panneau { flex: 0 0 100%; box-sizing: border-box; margin: 6px 0 12px; background: var(--carte); }
+/* vides : des pastilles « ＋ Précision », toutes ensemble en bas */
+.bloc-tuiles .tuile.vide:not(.texte) { flex: 0 0 auto; display: inline-flex !important; align-items: center; padding: 4px 12px !important; margin: 10px 6px 0 0;
+  border: 1px dashed color-mix(in srgb, var(--discret) 45%, transparent) !important; border-radius: 999px !important; }
+.bloc-tuiles .tuile.vide:not(.texte) b { display: none; }
+.bloc-tuiles .tuile.vide:not(.texte) small { font-size: 12.5px; }
+.bloc-tuiles .tuile.vide:not(.texte) small::before { content: "＋\00a0"; }
+.bloc-tuiles .tuile.vide:not(.texte):hover { border-color: var(--or) !important; color: var(--bleu); }
+.bloc-tuiles .tuile.vide.ouverte { border-style: solid !important; border-color: var(--bleu) !important; }
+/* commentaires : un bloc de texte entier */
+.bloc-tuiles .tuile.texte { flex: 0 0 100%; grid-template-columns: 1fr; gap: 4px; padding: 10px 14px 11px !important; margin: 4px 0 10px; border-radius: 12px !important;
+  border: 1px solid color-mix(in srgb, var(--or) 25%, var(--bordure)) !important; border-left: 4px solid var(--or) !important; background: color-mix(in srgb, var(--or) 8%, var(--carte)) !important; }
+.bloc-tuiles .tuile.texte small { color: color-mix(in srgb, var(--or) 70%, var(--texte)); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.bloc-tuiles .tuile.texte.vide { background: transparent !important; border-style: dashed !important; border-left: 4px solid color-mix(in srgb, var(--or) 40%, var(--bordure)) !important; }
+.bloc-tuiles .tuile.texte.ouverte { background: var(--bleu-doux) !important; border-left-color: var(--bleu) !important; }
+.encart-client .bloc-tuiles .tuile:not(.texte):not(.vide) { border-bottom-color: color-mix(in srgb, var(--bleu) 14%, transparent) !important; }
+@media (max-width: 900px) {
+  .bloc-tuiles .tuile:not(.vide) { flex-basis: 100%; grid-template-columns: 118px minmax(0, 1fr); padding-right: 4px !important; }
+  .bloc-tuiles .tuile.texte { grid-template-columns: 1fr; padding-right: 14px !important; }
+}
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -9125,8 +9155,10 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     const panneau = el("div", { class: "tuile-panneau", hidden: true });
     let ouverte = null;
     const rangee = el("div", { class: "tuiles" });
+    let rang = 0;
     for (const c of champs) {
       if (!c) continue;
+      const monRang = rang++;
       const zone = c.contenu || c.choix[0];
       const cache = c.choix ? c.choix[1] : null;
       const page = el("div", { class: "tuile-page", hidden: true },
@@ -9137,6 +9169,9 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         const v = String(c.resume ? c.resume() : (cache.value || "")).trim();
         valeur.textContent = v || (c.texte ? (c.vide || "Rien d’écrit : touchez pour ajouter") : "—");
         tuile.classList.toggle("vide", !v);
+        // liste : les lignes remplies dans l'ordre, les vides regroupées à la fin en « ＋ … »
+        tuile.style.order = !v && !c.texte ? 1000 + monRang : monRang;
+        if (ouverte === tuile) panneau.style.order = tuile.style.order;
       };
       const tuile = el("button", { type: "button", class: "tuile" + (c.large || c.texte ? " large" : "") + (c.texte ? " texte" : ""), "aria-expanded": "false",
         onclick: () => {
@@ -9146,6 +9181,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           if (meme) { ouverte = null; panneau.hidden = true; return; }
           ouverte = tuile;
           tuile.classList.add("ouverte"); tuile.setAttribute("aria-expanded", "true");
+          tuile.after(panneau); panneau.style.order = tuile.style.order;   // le contenu s'ouvre juste sous sa ligne
           page.hidden = false; panneau.hidden = false;
           const champ = page.querySelector("textarea, input:not([type=hidden])");
           if (champ && c.contenu && champ.tagName === "TEXTAREA") champ.focus();
@@ -9157,7 +9193,8 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       majValeur();
       rangee.insertBefore(tuile, cache && cache.parentNode === rangee ? cache : null);
     }
-    return el("div", { class: "bloc-tuiles" }, rangee, panneau);
+    rangee.append(panneau);
+    return el("div", { class: "bloc-tuiles" }, rangee);
   }
   // résumés des tuiles
   const debutTexte = (t) => { const x = String(t || "").replace(/\n{3,}/g, "\n\n").trim(); return x.length > 400 ? x.slice(0, 398) + "…" : x; };
@@ -9500,7 +9537,8 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       if (soc && dem && dem.value && !soc.value && etudeDe(dem.value) !== AUTRES_ETUDES) { soc.value = etudeDe(dem.value); soc.dispatchEvent(new Event("maj")); }
     });
     const historique = (d.historique || []).slice().reverse();
-    const placeDossier = el("div", { class: "place-dossier" });   // commentaire, rendez-vous et coordonnées du dossier (remplis plus bas)
+    const placeDossier = el("div", { class: "place-dossier" });   // la liste du dossier : remplie plus bas, une fois le commentaire et le rendez-vous prêts
+    let lotCaract = [];
     $("corpsDossier").replaceChildren(
       el("h4", { class: "rubrique" }, "Le dossier"),
       el("div", { class: "deux" },
@@ -9527,7 +9565,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           champ("Début", saisie("debut", d.debut, "date")),
           champ("Fin", saisie("fin", d.fin, "date")));
         const lire = (n) => dates.querySelector(`[name=${n}]`).value;
-        return tuiles([
+        lotCaract = ([
           { libelle: "Nature", choix: choixNature(sansNumero(d.type) === "Sans type" ? "" : sansNumero(d.type)) },
           { libelle: "Précision", choix: choixPrecision(d.precision) },
           { libelle: "Collaborateurs", choix: choixCollaborateur(d.collaborateur) },
@@ -9540,8 +9578,8 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
             return pr || enc ? `${euros(pr)} · encaissé ${euros(enc)}` : "";
           } },
           { libelle: "Exercice", contenu: dates, resume: () => [lire("exercice"), lire("debut") ? "début " + fmtDate(lire("debut")) : "", lire("fin") ? "fin " + fmtDate(lire("fin")) : ""].filter(Boolean).join(" · ") }]);
+        return placeDossier;
       })(),
-      placeDossier,
       el("h4", { class: "rubrique" }, "Client"),
       el("div", { class: "encart-client" }, titreEncart,
         (() => {
@@ -9574,7 +9612,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
             { libelle: "Coordonnées du dossier", ic: "📇", contenu: vueCoordonnees(el("textarea", { name: "coordonnees", class: "zone-coordonnees", placeholder: "Interlocuteurs du dossier : notaire, banque, expert-comptable…" }, d.coordonnees || "")),
               resume: () => premiereLigne(($("corpsDossier").querySelector("[name=coordonnees]") || {}).value) },
             ...(!d.client && i >= 0 ? [{ libelle: "Notes", ic: "🗒", contenu: blocNotesClient("", i), resume: () => resumeJournal(notesLibres.filter((n) => n.dossier && n.dossier === d.id)) }] : [])];
-          placeDossier.append(tuiles(lotDossier));
+          placeDossier.append(tuiles([lotDossier[0], ...lotCaract.filter(Boolean), ...lotDossier.slice(1)]));
           lot.unshift({ libelle: "◆ Commentaire client", ic: "💬", texte: true, vide: "Aucun commentaire sur ce client", contenu: el("div", null, ...avecLiens(zoneComm)), resume: () => debutTexte(zoneComm.value) });
           lot.push(...(d.client && i >= 0 ? [{ libelle: "Notes", ic: "🗒", contenu: blocNotesClient(d.client, i), resume: () => resumeNotesClient(d.client) }] : []),
             { libelle: "◆ Coordonnées client", ic: "📇", contenu: vueCoordonnees(el("textarea", { name: "coordonnees_client", "data-depart": f.coordonnees || "", class: "zone-coordonnees", placeholder: "Téléphones, e-mails, adresse, interlocuteurs…" }, f.coordonnees || "")),
