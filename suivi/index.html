@@ -2587,6 +2587,19 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
   html.doux .entete-recherche input { padding: 10px 16px; }
   html.doux .flottant { width: 52px; height: 52px; border-radius: 18px; }
 }
+
+/* ---- fiches : des tuiles qu'on distingue (icône, commentaires lisibles, cases vides en retrait) ---- */
+.tuile small[data-ic]::before { content: attr(data-ic) "\00a0\00a0"; text-transform: none; letter-spacing: 0; }
+.tuile.texte { background: color-mix(in srgb, var(--or) 8%, var(--carte)); border: 1px solid color-mix(in srgb, var(--or) 25%, var(--bordure)); border-left: 4px solid var(--or); padding: 10px 14px 11px; gap: 4px; }
+.tuile.texte small { color: color-mix(in srgb, var(--or) 70%, var(--texte)); font-weight: 600; }
+.tuile-texte { white-space: pre-line; font-size: 14px; line-height: 1.45; color: var(--texte); font-weight: 400; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.tuile.texte.vide { background: transparent; border: 1px dashed var(--bordure); border-left: 4px solid color-mix(in srgb, var(--or) 40%, var(--bordure)); }
+.tuile.texte.vide .tuile-texte { color: var(--discret); font-style: italic; font-size: 13px; }
+.tuile.texte.ouverte { background: var(--bleu-doux); border-left-color: var(--bleu); }
+.tuile.vide:not(.texte):not(.ouverte) { background: transparent; border-style: dashed; box-shadow: none; }
+.tuile.vide:not(.texte) b { font-size: 13px; }
+.place-dossier .bloc-tuiles { margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -4681,20 +4694,21 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       }) : (taches.length ? [] : [el("em", null, "Aucun rendez-vous prévu dans les 30 prochains jours.")])));
   }
 
-  function carteDossier(i) {
+  function carteDossier(i, dansClient) {   // dansClient : dans la fiche du client, le nom du client ne se répète pas
     const d = donnees.dossiers[i];
     const p = prevu(d);
     const anc = anciennete(d);
     const actif = "12".includes(etapeDe(d)) && !d.archives;
     const marqueAnc = anc && actif && (anc === "+90j" || anc === "+60j") ? el("span", { class: "anc " + (anc === "+90j" ? "a90" : "a60") }, anc) : anc;
     const bas = [fmtDate(d.debut), d.exercice].filter(Boolean).join("   ");
-    const comm = commentaire(d);
+    const comm = dansClient ? (d.commentaire || "").trim() : commentaire(d);
+    const etape = (ETAPES.find(([n]) => n === etapeDe(d)) || [])[1] || "";
     const carte = el("button", {
       class: "carte-dossier" + (d.archives ? " archive" : "") + (choisi === i ? " choisie" : "") + (selectionMulti.has(i) ? " multi" : ""),
       style: `--c:${COULEURS[etapeDe(d)]}`, "data-i": i, type: "button"
     },
-      el("div", { class: "haut" }, el("b", null, d.client || "Sans nom"), p ? el("span", { class: "prevu" }, euros(p)) : null),
-      el("div", { class: "ligne" }, [d.precision ? (etapeDe(d) === "1" ? "⏳ " : "") + d.precision : "", d.tache, d.notaire].filter(Boolean).join(" · ") || sansNumero(d.type),
+      el("div", { class: "haut" }, el("b", null, dansClient ? (d.tache || sansNumero(d.type) || "Dossier") : (d.client || "Sans nom")), p ? el("span", { class: "prevu" }, euros(p)) : null),
+      dansClient ? el("div", { class: "ligne" }, [etape, d.precision, sansNumero(d.type) !== d.tache ? sansNumero(d.type) : "", d.notaire].filter(Boolean).join(" · ")) : el("div", { class: "ligne" }, [d.precision ? (etapeDe(d) === "1" ? "⏳ " : "") + d.precision : "", d.tache, d.notaire].filter(Boolean).join(" · ") || sansNumero(d.type),
         ...collabsDe(d).map((c) => el("span", { class: "collab-carte", title: "Collaborateur : " + c }, c))),
       comm ? el("div", { class: "ligne comm" }, comm) : null,
       (bas || anc || d.ca) ? el("div", { class: "bas" }, el("span", null, bas, bas && anc ? "   " : "", marqueAnc || ""), d.ca ? el("span", { class: "or" }, euros(d.ca)) : null) : null);
@@ -4723,7 +4737,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       } },
         el("span", { class: "fl" }, "▶"), el("b", null, t ? sansNumero(t) : "Sans type"), el("span", { class: "nb" }, ids.length),
         (pt || ct) ? el("span", { class: "montants" }, "prévu ", el("b", null, euros(pt)), "  encaissé ", el("b", { class: "or" }, euros(ct)), "  reste ", el("b", null, euros(pt - ct))) : null),
-      el("div", { class: "cartes" }, ids.length ? ids.map(carteDossier) : el("div", { class: "vide-section" }, "Déposer ici")));
+      el("div", { class: "cartes" }, ids.length ? ids.map((x) => carteDossier(x)) : el("div", { class: "vide-section" }, "Déposer ici")));
     return section;
   }
 
@@ -4769,7 +4783,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           el("b", null, sansNumero(t) || "Sans type"), el("i", null, l.length),
           el("small", null, pt ? `${euros(pt)}${ct ? " · " : ""}` : "", ct ? el("em", null, euros(ct)) : null));
       })) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
-      natureOuverteTel ? el("div", { class: "section ouverte trouvee", "data-type": natureOuverteTel }, el("div", { class: "cartes" }, ids.map(carteDossier))) : null);
+      natureOuverteTel ? el("div", { class: "section ouverte trouvee", "data-type": natureOuverteTel }, el("div", { class: "cartes" }, ids.map((x) => carteDossier(x)))) : null);
   }
   let natureOuverteTel = null;
 
@@ -5212,7 +5226,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         })) : el("p", { class: "m-vide" }, "Aucun dossier dans ce statut."),
         ...types.filter(natOuverte).map((t) => el("div", { class: "k-groupe section ouverte", "data-type": t },
           el("h3", null, sansNumero(t) || "Sans type", el("small", null, ` · ${(parType[t] || []).length}`)),
-          el("div", { class: "cartes" }, (parType[t] || []).map(carteDossier)))));
+          el("div", { class: "cartes" }, (parType[t] || []).map((x) => carteDossier(x))))));
     });
     $("kanban").replaceChildren(tuilesStatut, ...(blocs.length ? blocs : [el("p", { class: "m-vide k-aide" }, "Cliquez sur un statut pour voir ses dossiers. Vous pouvez en ouvrir plusieurs.")]));
   }
@@ -9118,13 +9132,13 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const page = el("div", { class: "tuile-page", hidden: true },
         el("div", { class: "tuile-panneau-titre" }, c.libelle + (c.commun ? " · commun à tous les dossiers du client" : "")), zone);
       panneau.append(page);
-      const valeur = el("b");
+      const valeur = el(c.texte ? "span" : "b", c.texte ? { class: "tuile-texte" } : null);
       const majValeur = () => {
         const v = String(c.resume ? c.resume() : (cache.value || "")).trim();
-        valeur.textContent = v || "—";
+        valeur.textContent = v || (c.texte ? (c.vide || "Rien d’écrit : touchez pour ajouter") : "—");
         tuile.classList.toggle("vide", !v);
       };
-      const tuile = el("button", { type: "button", class: "tuile" + (c.large ? " large" : ""), "aria-expanded": "false",
+      const tuile = el("button", { type: "button", class: "tuile" + (c.large || c.texte ? " large" : "") + (c.texte ? " texte" : ""), "aria-expanded": "false",
         onclick: () => {
           const meme = ouverte === tuile;
           rangee.querySelectorAll(".tuile").forEach((t) => { t.classList.remove("ouverte"); t.setAttribute("aria-expanded", "false"); });
@@ -9136,7 +9150,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           const champ = page.querySelector("textarea, input:not([type=hidden])");
           if (champ && c.contenu && champ.tagName === "TEXTAREA") champ.focus();
         } },
-        el("small", null, (c.commun ? "◆ " : "") + c.libelle), valeur);
+        el("small", c.ic ? { "data-ic": c.ic } : null, (c.commun ? "◆ " : "") + c.libelle), valeur);
       // la valeur suit les choix, la saisie, et les remplissages automatiques
       if (cache) { cache.addEventListener("change", majValeur); cache.addEventListener("maj", majValeur); rangee.append(cache); }
       if (c.contenu) for (const ev of ["input", "change", "click"]) zone.addEventListener(ev, () => setTimeout(majValeur, 0));
@@ -9146,6 +9160,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     return el("div", { class: "bloc-tuiles" }, rangee, panneau);
   }
   // résumés des tuiles
+  const debutTexte = (t) => { const x = String(t || "").replace(/\n{3,}/g, "\n\n").trim(); return x.length > 400 ? x.slice(0, 398) + "…" : x; };
   const premiereLigne = (t) => { const l = String(t || "").split("\n").map((x) => x.trim()).find(Boolean) || ""; return l.length > 60 ? l.slice(0, 58) + "…" : l; };
   function resumeTaches(nom) {
     const l = tachesOuvertes(nom).slice().sort(triTaches);
@@ -9485,6 +9500,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       if (soc && dem && dem.value && !soc.value && etudeDe(dem.value) !== AUTRES_ETUDES) { soc.value = etudeDe(dem.value); soc.dispatchEvent(new Event("maj")); }
     });
     const historique = (d.historique || []).slice().reverse();
+    const placeDossier = el("div", { class: "place-dossier" });   // commentaire, rendez-vous et coordonnées du dossier (remplis plus bas)
     $("corpsDossier").replaceChildren(
       el("h4", { class: "rubrique" }, "Le dossier"),
       el("div", { class: "deux" },
@@ -9525,6 +9541,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           } },
           { libelle: "Exercice", contenu: dates, resume: () => [lire("exercice"), lire("debut") ? "début " + fmtDate(lire("debut")) : "", lire("fin") ? "fin " + fmtDate(lire("fin")) : ""].filter(Boolean).join(" · ") }]);
       })(),
+      placeDossier,
       el("h4", { class: "rubrique" }, "Client"),
       el("div", { class: "encart-client" }, titreEncart,
         (() => {
@@ -9544,22 +9561,24 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
               d.client ? el("button", { type: "button", onclick: () => ouvrirClient(d.client, "Rendez-vous") }, "Tous les rendez-vous du client ›") : null));
           const lireRdv = (n) => rdv.querySelector(`[name=${n}]`).value;
           const lot = [];
-          if (i >= 0 && d.client) lot.push({ libelle: "Tâches du client", contenu: el("div", null,
+          if (i >= 0 && d.client) lot.push({ libelle: "Tâches du client", ic: "☑", contenu: el("div", null,
             blocTaches(d.client, { id: d.id, libelle: [d.tache, sansNumero(d.type)].filter(Boolean).join(" – ") }),
             el("button", { type: "button", class: "bouton-discret", style: "margin-top:8px", onclick: () => {
               if (!(modelesTaches[sansNumero(d.type)] || []).length) { ouvrirModeles(sansNumero(d.type)); return; }
               const nb = appliquerModele(d); terminerFeuille(); afficherTout(); informer(`${nb} tâches du modèle « ${sansNumero(d.type)} » ajoutées.`);
             } }, (modelesTaches[sansNumero(d.type)] || []).length ? `☑ Ajouter les tâches du modèle « ${sansNumero(d.type)} »` : `☑ Créer un modèle de tâches pour « ${sansNumero(d.type)} »`)),
             resume: () => resumeTaches(d.client) });
-          lot.push({ libelle: "◆ Commentaire client", contenu: el("div", null, ...avecLiens(zoneComm)), resume: () => premiereLigne(zoneComm.value) },
-            ...(d.client && i >= 0 ? [{ libelle: "Notes", contenu: blocNotesClient(d.client, i), resume: () => resumeNotesClient(d.client) }] : []),
-            { libelle: "◆ Coordonnées client", contenu: vueCoordonnees(el("textarea", { name: "coordonnees_client", "data-depart": f.coordonnees || "", class: "zone-coordonnees", placeholder: "Téléphones, e-mails, adresse, interlocuteurs…" }, f.coordonnees || "")),
-              resume: () => premiereLigne(($("corpsDossier").querySelector("[name=coordonnees_client]") || {}).value) },
-            { libelle: "Commentaire du dossier", contenu: el("div", null, ...avecLiens(zoneDossier)), resume: () => premiereLigne(zoneDossier.value) },
-            ...(!d.client && i >= 0 ? [{ libelle: "Notes", contenu: blocNotesClient("", i), resume: () => resumeJournal(notesLibres.filter((n) => n.dossier && n.dossier === d.id)) }] : []),
-            { libelle: "Coordonnées du dossier", contenu: vueCoordonnees(el("textarea", { name: "coordonnees", class: "zone-coordonnees", placeholder: "Interlocuteurs du dossier : notaire, banque, expert-comptable…" }, d.coordonnees || "")),
+          const lotDossier = [
+            { libelle: "Commentaire du dossier", ic: "💬", texte: true, vide: "Aucun commentaire sur ce dossier : où on en est, ce qu’on attend…", contenu: el("div", null, ...avecLiens(zoneDossier)), resume: () => debutTexte(zoneDossier.value) },
+            { libelle: "Rendez-vous", ic: "📅", contenu: rdv, resume: () => lireRdv("rdv") ? versDate(lireRdv("rdv")).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + (lireRdv("rdv_heure") ? " " + lireRdv("rdv_heure") : "") + (lireRdv("rdv_objet") ? " · " + lireRdv("rdv_objet") : "") : "" },
+            { libelle: "Coordonnées du dossier", ic: "📇", contenu: vueCoordonnees(el("textarea", { name: "coordonnees", class: "zone-coordonnees", placeholder: "Interlocuteurs du dossier : notaire, banque, expert-comptable…" }, d.coordonnees || "")),
               resume: () => premiereLigne(($("corpsDossier").querySelector("[name=coordonnees]") || {}).value) },
-            { libelle: "Rendez-vous", contenu: rdv, resume: () => lireRdv("rdv") ? versDate(lireRdv("rdv")).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + (lireRdv("rdv_heure") ? " " + lireRdv("rdv_heure") : "") + (lireRdv("rdv_objet") ? " · " + lireRdv("rdv_objet") : "") : "" });
+            ...(!d.client && i >= 0 ? [{ libelle: "Notes", ic: "🗒", contenu: blocNotesClient("", i), resume: () => resumeJournal(notesLibres.filter((n) => n.dossier && n.dossier === d.id)) }] : [])];
+          placeDossier.append(tuiles(lotDossier));
+          lot.unshift({ libelle: "◆ Commentaire client", ic: "💬", texte: true, vide: "Aucun commentaire sur ce client", contenu: el("div", null, ...avecLiens(zoneComm)), resume: () => debutTexte(zoneComm.value) });
+          lot.push(...(d.client && i >= 0 ? [{ libelle: "Notes", ic: "🗒", contenu: blocNotesClient(d.client, i), resume: () => resumeNotesClient(d.client) }] : []),
+            { libelle: "◆ Coordonnées client", ic: "📇", contenu: vueCoordonnees(el("textarea", { name: "coordonnees_client", "data-depart": f.coordonnees || "", class: "zone-coordonnees", placeholder: "Téléphones, e-mails, adresse, interlocuteurs…" }, f.coordonnees || "")),
+              resume: () => premiereLigne(($("corpsDossier").querySelector("[name=coordonnees_client]") || {}).value) });
           return tuiles(lot);
         })()),
       el("label", { class: "case" }, el("input", { type: "checkbox", name: "archives", checked: !!d.archives }), "Dossier archivé"),
@@ -11106,12 +11125,12 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         const zoneComm = el("textarea", { name: "commentaire", "data-depart": f.commentaire || "", placeholder: "Commentaire sur ce client : situation, famille, objectifs…" }, f.commentaire || "");
         const zoneCoord = el("textarea", { name: "coordonnees", "data-depart": f.coordonnees || "", class: "zone-coordonnees", placeholder: "Téléphones, e-mails, adresse, interlocuteurs…" }, f.coordonnees || "");
         return tuiles([
-          { libelle: "Tâches", contenu: blocTaches(nom), resume: () => resumeTaches(nom) },
-          { libelle: "Rendez-vous", contenu: blocRdvClient(nom), resume: () => resumeRdv(nom) },
-          estCollaborateur() ? null : { libelle: "Simulations", contenu: blocSimulationsClient(nom), resume: () => resumeSimulations(nom) },
-          { libelle: "Commentaire", contenu: el("div", null, ...avecLiens(zoneComm)), resume: () => premiereLigne(zoneComm.value) },
-          { libelle: "Notes", contenu: blocNotesClient(nom, -1), resume: () => resumeNotesClient(nom) },
-          { libelle: "Coordonnées", contenu: vueCoordonnees(zoneCoord), resume: () => premiereLigne(zoneCoord.value) }]);
+          { libelle: "Commentaire", ic: "💬", texte: true, vide: "Aucun commentaire : touchez pour en écrire un", contenu: el("div", null, ...avecLiens(zoneComm)), resume: () => debutTexte(zoneComm.value) },
+          { libelle: "Coordonnées", ic: "📇", texte: true, vide: "Aucune coordonnée : touchez pour en ajouter", contenu: vueCoordonnees(zoneCoord), resume: () => debutTexte(zoneCoord.value) },
+          { libelle: "Tâches", ic: "☑", contenu: blocTaches(nom), resume: () => resumeTaches(nom) },
+          { libelle: "Rendez-vous", ic: "📅", contenu: blocRdvClient(nom), resume: () => resumeRdv(nom) },
+          { libelle: "Notes", ic: "🗒", contenu: blocNotesClient(nom, -1), resume: () => resumeNotesClient(nom) },
+          estCollaborateur() ? null : { libelle: "Simulations", ic: "🧮", contenu: blocSimulationsClient(nom), resume: () => resumeSimulations(nom) }]);
       })(),
       tuiles([
         { libelle: "Demandeur", choix: choixDemandeur(f.notaire) },
@@ -11131,7 +11150,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       }))) : "",
       el("h4", null, `Ses dossiers (${liste.length})`),
       el("div", { class: "liste-dossiers" }, liste.map(([, i]) => {
-        const c = carteDossier(i);
+        const c = carteDossier(i, true);
         return c;
       })));
     ouvrirFeuille("feuilleClient", () => ouvrirClient(nom, aller));
