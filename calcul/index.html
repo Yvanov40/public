@@ -146,10 +146,8 @@ html[data-design] .designs{display:grid}
 .designs button[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent)}
 .designs i{display:flex;gap:5px}.designs i span{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .4)}
 /* Clavier caché en faisant défiler la feuille ; il revient en touchant une ligne ou le bouton */
-body.kbcache:not(.clavform) .panel{display:none}
 #kbRetour{position:fixed;right:14px;bottom:calc(14px + var(--bandeau-bas,env(safe-area-inset-bottom,0px)));z-index:15;display:none;align-items:center;gap:6px;padding:11px 15px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .22)}
 #kbRetour svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
-body.kbcache:not(.clavform) #kbRetour{display:flex}
 
 /* Onglets */
 .top{display:flex;align-items:center;gap:4px;padding:8px 8px 6px 10px;background:var(--bg)}
@@ -200,6 +198,7 @@ body.kbcache:not(.clavform) #kbRetour{display:flex}
 .form input{width:8.5em;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:9px 10px;text-align:right}
 .ex{display:block;width:100%;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:calc(17px * var(--z));line-height:1.3;padding:10px 4px;outline:none;
   resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;min-height:0;border-radius:0;box-shadow:none}   /* une ligne trop longue passe sur deux lignes : la rangée s'agrandit */
+.hauto .ex{field-sizing:content}
 .ex::placeholder{color:var(--muted);opacity:.6}
 .row.head .ex{font-weight:600;font-size:calc(15px * var(--z))}
 .row.head{border-bottom-color:var(--ink)}
@@ -582,6 +581,119 @@ html[data-design="gelee"] .k.down,html[data-design="gelee"] .k.frappe{transform:
 html[data-design="gelee"] .tbl{border:3px solid #5B2A86;border-radius:20px;margin:8px 10px;overflow:hidden}
 html[data-design="gelee"] .tbltitre{background:#FFE9B0}
 html[data-design="gelee"] .tbl th{border-bottom-color:#5B2A86}
+
+/* ===== Clavier qui entre et sort d'un seul mouvement ===== */
+/* La feuille passe dessous d'un coup (sa marge basse compense : rien ne saute), seul le clavier glisse. */
+body.kbcache .panel,body.kbarrive .panel{position:relative;z-index:3;margin-top:calc(-1 * var(--panelH,45vh));background:var(--bg);transition:transform .3s var(--doux),visibility 0s}
+body.kbcache .panel{transform:translateY(calc(100% + 60px));visibility:hidden;transition:transform .24s cubic-bezier(.4,0,.9,.6),visibility 0s .24s}
+.sheet::after{content:"";display:block;height:84px}
+body.kbcache .sheet::after,body.kbarrive .sheet::after{height:calc(84px + var(--panelH,45vh))}
+body.kbcache #kbRetour{display:flex;animation:monte .3s .1s var(--ressort) backwards}
+.row{scroll-margin:10px 0 74px}
+.display{touch-action:none}
+/* L'aide des formules flotte au-dessus du clavier : elle ne pousse plus la feuille */
+@media (max-width:979px){
+  .app:not([data-layout="cote"]) .panel{position:relative}
+  .app:not([data-layout="cote"]) .hint{position:absolute;left:0;right:0;bottom:100%;margin:0 10px 8px;z-index:4;box-shadow:0 8px 24px rgb(0 0 0 / .18),inset 0 0 0 1px var(--rule);animation:monte .24s var(--ressort)}
+}
+/* Décor : dessiné en petit puis agrandi, quatre fois moins de mémoire */
+.decor i{width:24vmax;height:24vmax;margin:35vmax 0 0 35vmax;transform:scale(4)}
+.decor i:nth-child(2){margin:35vmax 35vmax 0 0}
+.decor i:nth-child(3){margin:0 0 35vmax 35vmax}
+@keyframes derive1{from{transform:scale(4)}to{transform:translate(38vmax,22vmax) scale(4.8)}}
+@keyframes derive2{from{transform:scale(4)}to{transform:translate(-42vmax,26vmax) scale(3.2)}}
+@keyframes derive3{from{transform:scale(4)}to{transform:translate(34vmax,-30vmax) scale(5)}}
+html[data-design="aurore"] .decor i:nth-child(1){width:34vmax;height:16vmax}
+html[data-design="verre"] .panel{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html.veille[data-design="orliquide"] .tab,html.veille[data-design="orliquide"] .k.go,html[data-anim="douces"][data-design="orliquide"] .tab,html[data-anim="douces"][data-design="orliquide"] .k.go{animation-play-state:paused !important}
+
+@font-face{font-family:"Calcul Exo";src:url(vendor/exo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Calcul Pixel";src:url(vendor/vt323.woff2) format("woff2");size-adjust:128%;font-display:swap}
+@font-face{font-family:"Calcul Mincho";src:url(vendor/shippori.woff2) format("woff2");font-weight:400 800;font-display:swap}
+
+/* Cosmos : ciel étoilé, nébuleuse, planète à l'horizon */
+html[data-design="cosmos"] body{background:linear-gradient(180deg,#05060F,#0D0B24 60%,#1B1038)}
+html[data-design="cosmos"]{--d1:rgb(120 70 255 / .38)}
+html[data-design="cosmos"] .decor i:nth-child(2),html[data-design="cosmos"] .decor i:nth-child(3){margin:0;border-radius:0;inset:auto}
+html[data-design="cosmos"] .decor i:nth-child(2){left:0;top:0;width:100%;height:200%;animation:etoiles 120s linear infinite;
+  background:radial-gradient(1.2px 1.2px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 120px,#cfd8ff,transparent),radial-gradient(1.6px 1.6px at 150px 60px,#fff,transparent),radial-gradient(1px 1px at 210px 190px,#ffe9c4,transparent),radial-gradient(1.3px 1.3px at 60px 210px,#bcd0ff,transparent),radial-gradient(1px 1px at 180px 240px,#fff,transparent);background-size:260px 270px}
+@keyframes etoiles{from{transform:none}to{transform:translateY(-270px)}}
+html[data-design="cosmos"] .decor i:nth-child(3){width:min(120vw,900px);height:min(120vw,900px);left:50%;bottom:calc(-1 * min(92vw,700px));border-radius:50%;background:radial-gradient(circle at 34% 12%,#FFB37A 0,#C24D7C 22%,#4B2470 48%,#120B2B 72%);box-shadow:0 -10px 60px rgb(255 130 110 / .35);animation:planete 40s ease-in-out infinite alternate}
+@keyframes planete{from{transform:translateX(-62%) rotate(-8deg)}to{transform:translateX(-38%) rotate(10deg)}}
+html[data-design="cosmos"] .tab[aria-current="true"]{background:#FFB37A;color:#1B1038;box-shadow:0 0 20px rgb(255 150 110 / .4);font-weight:600}
+html[data-design="cosmos"] .sheet{background:rgb(10 9 28 / .62);border:1px solid rgb(180 160 255 / .22);border-radius:18px;margin:0 10px}
+html[data-design="cosmos"] .row{border-bottom-color:rgb(180 160 255 / .1)}
+html[data-design="cosmos"] .res{font-weight:600}
+html[data-design="cosmos"] .display .big{font-weight:300;color:#fff;text-shadow:0 0 22px rgb(255 179 122 / .55)}
+html[data-design="cosmos"] .k{background:rgb(34 28 74 / .74);box-shadow:inset 0 0 0 1px rgb(180 160 255 / .24);color:#F2EEFF}
+html[data-design="cosmos"] .k.op,html[data-design="cosmos"] .k.fn,html[data-design="cosmos"] .app .kbd .rac .k{background:rgb(18 14 44 / .74);color:#FFC79C}
+html[data-design="cosmos"] .k.go{background:radial-gradient(circle at 35% 20%,#FFD0A6,#F2785F 55%,#A83A78);color:#1B0B26;box-shadow:0 0 22px rgb(255 140 110 / .45)}
+html[data-design="cosmos"] .tbl{background:rgb(180 160 255 / .05);border:1px solid rgb(180 160 255 / .24);border-radius:14px;margin:8px 10px;overflow:hidden}
+html[data-design="cosmos"] .tbl th{border-bottom-color:#FFB37A}
+html[data-design="cosmos"] .tbl th:first-child,html[data-design="cosmos"] .tbl td:first-child{background:#141030}
+
+/* Océan : rayons de soleil et vagues derrière les touches */
+html[data-design="ocean"] body{background:linear-gradient(180deg,#BFEFF2 0%,#5CC7D6 38%,#1787A8 68%,#0A5078 100%)}
+html[data-design="ocean"]{--d1:rgb(255 252 214 / .8)}
+html[data-design="ocean"] .decor i:nth-child(2),html[data-design="ocean"] .decor i:nth-child(3){margin:0;border-radius:0;inset:auto;left:0;width:calc(100% + 800px);height:62vh;bottom:-6vh;background-repeat:repeat-x;background-size:800px 100%}
+html[data-design="ocean"] .decor i:nth-child(2){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M0 46C100 6 200 6 300 40S500 84 600 50 740 20 800 46V500H0Z' fill='%2329A3BE' fill-opacity='.6'/%3E%3C/svg%3E");animation:vague 17s linear infinite}
+html[data-design="ocean"] .decor i:nth-child(3){height:55vh;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M0 40C120 80 220 84 340 48S560 6 660 24 760 28 800 40V500H0Z' fill='%230C5F88' fill-opacity='.72'/%3E%3C/svg%3E");animation:vague 11s linear infinite reverse}
+@keyframes vague{from{transform:none}to{transform:translateX(-800px)}}
+html[data-design="ocean"] .tab[aria-current="true"]{background:#FF6F52;color:#fff;box-shadow:0 4px 14px rgb(180 60 40 / .35);font-weight:600}
+html[data-design="ocean"] .tab,html[data-design="ocean"] .icon{color:#0B4A63}
+html[data-design="ocean"] .sheet{background:rgb(255 255 255 / .86);border:0;border-radius:22px;margin:0 10px;box-shadow:0 10px 30px rgb(6 60 90 / .22)}
+html[data-design="ocean"] .res{font-weight:600}
+html[data-design="ocean"] .display .big,html[data-design="ocean"] .display .lab{color:#fff;text-shadow:0 1px 10px rgb(6 50 80 / .5)}
+html[data-design="ocean"] .display .big{font-weight:600}
+html[data-design="ocean"] .display .big.err,html[data-design="ocean"] .display .big.neg{color:#FFE3DB !important}
+html[data-design="ocean"] .k{background:rgb(255 255 255 / .92);color:#0B4A63;box-shadow:0 3px 10px rgb(4 50 80 / .22)}
+html[data-design="ocean"] .k.op,html[data-design="ocean"] .k.fn,html[data-design="ocean"] .app .kbd .rac .k{background:rgb(4 58 88 / .62);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .22)}
+html[data-design="ocean"] .k.go{background:#FF6F52;color:#fff;box-shadow:0 5px 16px rgb(180 60 40 / .45)}
+html[data-design="ocean"] .tbl{border:1px solid #BFE3EA;border-radius:16px;margin:8px 10px;overflow:hidden}
+html[data-design="ocean"] .tbl th{border-bottom-color:#FF6F52}
+
+/* Encre : papier du Japon, soleil vermillon, montagnes au lavis */
+html[data-design="encre"] body{background:#EFE9DC}
+html[data-design="encre"] .decor i:nth-child(1){margin:0;inset:auto;left:auto;right:-22vmin;top:-26vmin;width:78vmin;height:78vmin;background:#C8321F;opacity:.92;animation:soleil 16s ease-in-out infinite alternate}
+@keyframes soleil{from{transform:none}to{transform:translate(-5vmin,5vmin) scale(1.05)}}
+html[data-design="encre"] .decor i:nth-child(2),html[data-design="encre"] .decor i:nth-child(3){margin:0;border-radius:0;inset:auto;left:-10%;width:120%;bottom:0;background-repeat:no-repeat;background-size:100% 100%}
+html[data-design="encre"] .decor i:nth-child(2){height:60vh;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2323282B' stop-opacity='.34'/%3E%3Cstop offset='.55' stop-color='%2323282B' stop-opacity='.03'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 190L90 130 160 170 290 40 380 120 450 90 560 200 680 110 760 160 880 60 1000 170V500H0Z' fill='url(%23g)'/%3E%3C/svg%3E");animation:brume 30s ease-in-out infinite alternate}
+html[data-design="encre"] .decor i:nth-child(3){height:44vh;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%2323282B' stop-opacity='.5'/%3E%3Cstop offset='.6' stop-color='%2323282B' stop-opacity='.05'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 120L120 190 230 100 340 210 480 150 600 60 720 180 830 130 1000 230V500H0Z' fill='url(%23g)'/%3E%3C/svg%3E");animation:brume 22s ease-in-out infinite alternate-reverse}
+@keyframes brume{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
+html[data-design="encre"] .tab[aria-current="true"]{background:#23282B;color:#F6F1E6;border-radius:4px;box-shadow:none}
+html[data-design="encre"] .top .icon{background:rgb(239 233 220 / .82);color:#23282B;margin-left:2px;width:34px;height:34px}
+html[data-design="encre"] .sheet{background:rgb(250 247 239 / .93);border:0;border-top:2px solid #23282B;border-bottom:2px solid #23282B;border-radius:0}
+html[data-design="encre"] .row{border-bottom-color:#E0D8C6}
+html[data-design="encre"] .row.on{background:rgb(200 50 31 / .07)}
+html[data-design="encre"] .display .big{font-weight:600;color:#23282B}
+html[data-design="encre"] .k{background:rgb(250 247 239 / .9);color:#23282B;box-shadow:inset 0 0 0 1.5px #23282B}
+html[data-design="encre"] .k.op,html[data-design="encre"] .k.fn,html[data-design="encre"] .app .kbd .rac .k{background:#23282B;color:#F6F1E6;box-shadow:none}
+html[data-design="encre"] .k.go{background:#C8321F;color:#fff;box-shadow:none}
+html[data-design="encre"] .tbl{border-top:2px solid #23282B;border-bottom:2px solid #23282B}
+
+/* Arcade : écran cathodique, gros pixels, touches de borne */
+html[data-design="arcade"] body{background:#0A0A12}
+html[data-design="arcade"] .decor i{margin:0;border-radius:0;inset:auto;left:0;top:0;width:100%;height:200%}
+html[data-design="arcade"] .decor i:nth-child(1){display:none}
+html[data-design="arcade"] .decor i:nth-child(2){background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' shape-rendering='crispEdges'%3E%3Cpath fill='%23FF3B5C' d='M24 40h6v6h-6zM186 206h6v6h-6z'/%3E%3Cpath fill='%233BE8FF' d='M132 150h6v6h-6zM60 210h6v6h-6z'/%3E%3Cpath fill='%23FFE14D' d='M210 84h6v6h-6zM90 96h6v6h-6z'/%3E%3C/svg%3E");opacity:.8;animation:pixels 14s steps(120) infinite}
+@keyframes pixels{from{transform:translateY(-240px)}to{transform:none}}
+html[data-design="arcade"] .decor i:nth-child(3){display:none}
+html[data-design="arcade"] .app::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:4;background:repeating-linear-gradient(0deg,rgb(0 0 0 / .2) 0 1px,transparent 1px 3px)}
+html[data-design="arcade"] .tab{border-radius:0}
+html[data-design="arcade"] .tab[aria-current="true"]{background:#FFE14D;color:#0A0A12;box-shadow:4px 4px 0 #FF3B5C}
+html[data-design="arcade"] .sheet{background:#101020;border:4px solid #3BE8FF;border-radius:0;margin:6px 10px 0}
+html[data-design="arcade"] .row{border-bottom:2px dotted #2B2B48}
+html[data-design="arcade"] .row.on .ex{caret-color:#FFE14D}
+html[data-design="arcade"] .res{color:#6BFF8E}
+html[data-design="arcade"] .display .big{color:#FFE14D;text-shadow:3px 3px 0 #FF3B5C}
+html[data-design="arcade"] .k{background:#2B2B48;color:#fff;box-shadow:inset -4px -4px 0 rgb(0 0 0 / .35),inset 4px 4px 0 rgb(255 255 255 / .14)}
+html[data-design="arcade"] .k.op{background:#1C7FC4}
+html[data-design="arcade"] .k.fn,html[data-design="arcade"] .app .kbd .rac .k{background:#6A3BB8}
+html[data-design="arcade"] .k.go{background:#FF3B5C}
+html[data-design="arcade"] .k.down,html[data-design="arcade"] .k.frappe{transform:translate(2px,3px);box-shadow:inset 4px 4px 0 rgb(0 0 0 / .4)}
+html[data-design="arcade"] .tbl{background:#15152A;border:4px solid #FF3B5C;margin:8px 10px;overflow:hidden}
+html[data-design="arcade"] .tbl th{border-bottom:3px solid #FFE14D;color:#FFE14D}
+html[data-design="arcade"] .tbl th:first-child,html[data-design="arcade"] .tbl td:first-child{background:#15152A}
 </style>
 <script>/* bandeaux : début */
 // =====================================================================================
@@ -1105,6 +1217,14 @@ function show(r){ return r.isPct ? fmt(r.display)+' %' : fmt(r.value,!!r.cur)+(r
 /* ===================== Réglages ===================== */
 // Designs complets : couleurs fixées ici, formes dans la feuille de style (html[data-design])
 const DESIGNS = {
+  cosmos:{n:'Cosmos ✦',accent:'#FFB37A',res:'#FFC79C',kr:'14px',kg:'7px',c3:'#C24D7C',v:['#4B2470','#C24D7C','#120B2B'],font:'"Calcul Exo"',
+    t:{dark:true,bg:'#0A0918',surface:'#141030',ink:'#F2EEFF',muted:'#A79FCB',rule:'#2D2656',key:'#221C4A',keyop:'#1A153A',warn:'#FF8FA0'}},
+  ocean:{n:'Océan ✦',accent:'#E4553A',res:'#0B6E92',kr:'18px',kg:'8px',c3:'#1787A8',v:['#8EE0E6','#D9F7F2','#5CC7D6'],font:'"Calcul Outfit"',
+    t:{dark:false,bg:'#BFEFF2',surface:'#FFFFFF',ink:'#0B3A50',muted:'#5D8797',rule:'#D5ECF0',key:'#FFFFFF',keyop:'#D9F1F4',warn:'#B4341C'}},
+  encre:{n:'Encre ✦',accent:'#C8321F',res:'#23282B',kr:'3px',kg:'7px',c3:'#23282B',v:['#F4D6CC','#EFE9DC','#D9D3C5'],font:'"Calcul Mincho"',
+    t:{dark:false,bg:'#EFE9DC',surface:'#FAF7EF',ink:'#23282B',muted:'#7D7768',rule:'#E0D8C6',key:'#F6F1E6',keyop:'#E3DBC9',warn:'#A5281A'}},
+  arcade:{n:'Arcade ✦',accent:'#FFE14D',res:'#6BFF8E',kr:'0px',kg:'8px',c3:'#3BE8FF',v:['#FF3B5C','#2B2B48','#1C7FC4'],font:'"Calcul Pixel"',
+    t:{dark:true,bg:'#0A0A12',surface:'#101020',ink:'#F4F4FF',muted:'#9A9AC4',rule:'#2B2B48',key:'#2B2B48',keyop:'#22223A',warn:'#FF7A8E'}},
   aurore:{n:'Aurore ✦',accent:'#38FFBE',res:'#8FF7D6',kr:'16px',kg:'7px',c3:'#C98BFF',v:['#0E7C66','#24409A','#6A2A94'],font:'"Calcul Outfit"',
     t:{dark:true,bg:'#070B1A',surface:'#0D1429',ink:'#EEF3FF',muted:'#93A0C4',rule:'#26304F',key:'#1A2340',keyop:'#131B34',warn:'#FF9A7A'}},
   orliquide:{n:'Or liquide ✦',accent:'#D9AE58',res:'#F0D594',kr:'5px',kg:'8px',c3:'#0F4152',v:['#8E6820','#0B3B4B','#C9A04E'],font:'"Calcul Jost"',
@@ -1241,7 +1361,7 @@ function applyPrefs(){
   else s.removeProperty('--key-ink');
   if(hexOk(P.headc)&&!D) s.setProperty('--headc',P.headc); else s.removeProperty('--headc');
   if(D){ s.setProperty('--res',D.res); s.setProperty('--kr',D.kr); s.setProperty('--kg',D.kg); s.setProperty('--key',t.key); s.setProperty('--key-op',t.keyop); s.removeProperty('--key-ink');
-    if(D.font) s.setProperty('--font',D.v?D.font+', system-ui, sans-serif':D.font); }
+    if(D.font) s.setProperty('--font',D.v?D.font+(P.design==='encre'?', Georgia, serif':', system-ui, sans-serif'):D.font); }
   SEP={espace:'\u202f',point:'.',aucun:''}[P.sep]; PREF_PARTS=P.parts;
   setDecimals(P.decimals); PREF_TVA=+P.tva||20;
   if(typeof renderRac==='function') renderRac();
@@ -1447,6 +1567,8 @@ function refresh(){
   sheetEl.querySelectorAll('.row').forEach((row,i)=>{
     const r=results[i], res=row.querySelector('.res');
     row.classList.toggle('head',r.kind==='head'); row.classList.toggle('on',i===active); row.classList.toggle('sel',sel.has(i));
+    const sig=[r.kind,r.kind==='value'?show(r):'',r.name||'',r.isTotal?1:0,r.msg||'',r.label||'',state.prefs.neg&&r.value<0?1:0,i].join('|');
+    if(row.sig===sig) return; row.sig=sig;
     res.className='res'+(state.prefs.neg&&r.kind==='value'&&r.value<0?' neg':''); res.removeAttribute('data-name'); res.title='';
     if(r.kind==='value'){
       res.textContent=show(r);
@@ -1502,7 +1624,10 @@ function setActive(i){ if(active===i) return; active=i; titleSnap={id:cur().id,i
 sheetEl.addEventListener('focusin',e=>{ if(e.target.classList.contains('ex')) setActive(+e.target.closest('.row').dataset.i); });
 // Hauteur des lignes : chacune prend la place de son texte (une, deux lignes ou plus)
 let hRaf=0;
+const HAUTEUR_AUTO=!!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'));
+if(HAUTEUR_AUTO) sheetEl.classList.add('hauto');
 function ajusterHauteurs(){
+  if(HAUTEUR_AUTO) return;
   cancelAnimationFrame(hRaf);
   hRaf=requestAnimationFrame(()=>{
     const es=[...sheetEl.querySelectorAll('.row:not(.entab) .ex')];
@@ -2453,6 +2578,7 @@ vvh(); if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ 
 function poserCible(c){
   if(cible===c) return;
   if(cible&&cible.onQuitte){ const f=cible.onQuitte; f(); }
+  if(c) clavier(true);
   cible=c; cacherSugg(); document.body.classList.toggle('clavform',!!c);
   if(c){ const P=document.querySelector('.panel'); document.documentElement.style.setProperty('--panelH',P.offsetHeight+'px'); setTimeout(()=>c.scrollIntoView({block:'nearest'}),60); }
 }
@@ -2493,23 +2619,6 @@ function copy(text,msg){
 }
 
 
-
-/* ===================== Clavier caché pendant le défilement ===================== */
-(()=>{
-  const S=sheetEl, SEUIL=70; let depart=null, finDoigt=0;
-  const cacher=v=>{ if(document.body.classList.contains('kbcache')===v) return; const y=S.scrollTop; document.body.classList.toggle('kbcache',v); S.scrollTop=y; };
-  S.addEventListener('touchstart',()=>{ depart=S.scrollTop; finDoigt=0; },{passive:true});
-  S.addEventListener('touchend',()=>{ finDoigt=Date.now(); },{passive:true});
-  S.addEventListener('scroll',()=>{
-    if(depart===null || state.prefs.cacheClavier===false) return;
-    if(finDoigt && Date.now()-finDoigt>900){ depart=null; return; }
-    if(Math.abs(S.scrollTop-depart)>SEUIL){ cacher(true); depart=null; }
-  },{passive:true});
-  // retour : toucher une ligne, une case du tableau, ou le bouton
-  S.addEventListener('click',e=>{ if(e.target.closest('.row,.tbl .cell')) cacher(false); });
-  S.addEventListener('focusin',()=>cacher(false));
-  $('kbRetour').addEventListener('click',()=>{ cacher(false); ensureActive(); });
-})();
 
 /* ===================== Tableaux ===================== */
 // Une feuille reste faite de lignes. Un tableau est une suite de lignes rangées ainsi :
@@ -2687,7 +2796,7 @@ function choisirCase(tb,c,r,editer){
   $('bgRef').textContent=lettreCol(c+1)+(r+2);
   bgIn.value=d?versA1(tb,d.f.trim()):''; bgIn.dataset.orig=bgIn.value;
   bgIn.remplacer=!editer;
-  document.body.classList.add('grille'); document.body.classList.remove('kbcache');
+  document.body.classList.add('grille'); clavier(true);
   if(document.activeElement!==bgIn) bgIn.focus({preventScroll:true}); else poserCible(bgIn);
   const n=bgIn.value.length; try{ bgIn.setSelectionRange(n,n); }catch(e){}
   renderTableau();
@@ -3115,6 +3224,62 @@ document.addEventListener('keydown',e=>{
 if(ORDI){
   window.addEventListener('focus',()=>setTimeout(curseurPret));
   document.addEventListener('click',e=>{ if(!e.target.closest('button,a,input,textarea,select,summary,.tbl,.over')&&!String(getSelection())) setTimeout(curseurPret); });
+}
+
+/* ===================== Clavier caché pendant la lecture ===================== */
+// Un seul endroit décide si le clavier est là. Il se cache quand le DOIGT fait défiler la feuille franchement
+// (jamais pour un défilement fait par l'appli), et revient en touchant une ligne ou le bouton.
+let clavierT=0;
+const clavierLa=()=>!document.body.classList.contains('kbcache');
+const clavierACote=()=>innerWidth>=980||(innerWidth>=640&&state.prefs.layout==='cote');
+function clavier(v){
+  const B=document.body.classList;
+  if(v===clavierLa()||(!v&&(clavierACote()||cible||tilesOpen))) return;
+  clearTimeout(clavierT);
+  if(!v){ B.remove('kbarrive'); B.add('kbcache'); return; }
+  B.add('kbarrive'); B.remove('kbcache');
+  clavierT=setTimeout(()=>{ B.remove('kbarrive');
+    const e=active>=0&&inputAt(active), r=e&&e.closest('.row'); if(r&&!r.classList.contains('entab')) r.scrollIntoView({block:'nearest',behavior:anime()?'smooth':'auto'}); },anime()?300:0);
+}
+(()=>{
+  const S=sheetEl; let y0=0, x0=0, top0=0, suivi=false, glisse=false;
+  S.addEventListener('touchstart',e=>{ const t=e.touches[0]; y0=t.clientY; x0=t.clientX; top0=S.scrollTop; suivi=e.touches.length===1; glisse=false; },{passive:true});
+  S.addEventListener('touchmove',e=>{
+    const t=e.touches[0], dy=Math.abs(t.clientY-y0); if(dy>10) glisse=true;
+    if(!suivi||ds.on||state.prefs.cacheClavier===false) return;
+    if(dy>70&&dy>2*Math.abs(t.clientX-x0)&&Math.abs(S.scrollTop-top0)>50){ suivi=false; clavier(false); }
+  },{passive:true});
+  ['touchend','touchcancel'].forEach(n=>S.addEventListener(n,()=>{ suivi=false; setTimeout(()=>{ glisse=false; },60); },{passive:true}));
+  S.addEventListener('click',e=>{ if(e.target.closest('.row,.tbl .cell')) clavier(true); });
+  S.addEventListener('focusin',()=>{ if(!glisse) clavier(true); });
+  $('kbRetour').addEventListener('click',()=>{ clavier(true); ensureActive(); });
+  // glisser vers le bas depuis le grand résultat : cacher le clavier
+  const D=document.querySelector('.display'); let d0=null;
+  D.addEventListener('pointerdown',e=>{ d0=e.pointerType==='mouse'?null:e.clientY; });
+  D.addEventListener('pointermove',e=>{ if(d0!==null&&e.clientY-d0>30){ d0=null; clavier(false); } });
+  ['pointerup','pointercancel'].forEach(n=>D.addEventListener(n,()=>{ d0=null; }));
+})();
+
+/* ===================== Touche retour du téléphone ===================== */
+// Elle ferme ce qui est ouvert, puis cache le clavier. Renvoie false s'il n'y a plus rien à fermer :
+// l'appli passe alors en arrière-plan (sans se fermer).
+function retourTel(){
+  if(openOver){ closeOver(); return true; }
+  if(tilesOpen){ if(tilesTheme!==null){ tilesTheme=null; renderTiles(); } else setTiles(false); return true; }
+  if(menuOpen){ menuOpen=false; delArmed=false; renderMenu(); return true; }
+  if(sel.size||pickFor){ clearSel(); return true; }
+  if(document.body.classList.contains('grille')){ quitterGrille(); return true; }
+  if(clavierLa()&&!clavierACote()){ clavier(false); return true; }
+  return false;
+}
+window.__retour=retourTel;   // appelé par l'appli Android (MainActivity)
+// Site ouvert dans le navigateur du téléphone, ou ajouté à l'écran d'accueil : même chose avec l'historique
+if(!window.Capacitor&&!ORDI&&window.top===window){
+  try{
+    const garde=()=>history.pushState({calc:1},'');
+    document.addEventListener('pointerup',()=>{ if(!(history.state&&history.state.calc)) garde(); });
+    window.addEventListener('popstate',()=>{ if(!(history.state&&history.state.calc)){ if(retourTel()) garde(); else history.back(); } });
+  }catch(e){}
 }
 
 /* ===================== Appli autonome : mise à jour depuis le site ===================== */

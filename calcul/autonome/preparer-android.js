@@ -30,6 +30,7 @@ const act = "android/app/src/main/java/" + appId.replace(/\./g, "/") + "/MainAct
 fs.writeFileSync(act, `package ${appId};
 
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 // Calcul autonome : la page est dans l’appli (dossier www), sans connexion.
@@ -38,6 +39,15 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getBridge().getWebView().getSettings().setTextZoom(100);
+        // Touche retour : la page ferme ce qui est ouvert (fenêtre, tuiles, clavier) ; sinon l'appli passe en arrière-plan
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript("!!(window.__retour && window.__retour())", r -> {
+                    if (!"true".equals(r)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 }
 `);

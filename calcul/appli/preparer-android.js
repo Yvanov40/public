@@ -29,6 +29,7 @@ const act = "android/app/src/main/java/fr/yvanov/calculenlignes/MainActivity.jav
 fs.writeFileSync(act, `package fr.yvanov.calculenlignes;
 
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 // Calcul en lignes : la page du site (GitHub Pages) dans une fenêtre Android.
@@ -37,6 +38,15 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getBridge().getWebView().getSettings().setTextZoom(100);
+        // Touche retour : la page ferme ce qui est ouvert (fenêtre, tuiles, clavier) ; sinon l'appli passe en arrière-plan
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript("!!(window.__retour && window.__retour())", r -> {
+                    if (!"true".equals(r)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 }
 `);
