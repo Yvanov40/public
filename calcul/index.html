@@ -440,6 +440,148 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;c
 .toast.act{pointer-events:auto;display:flex;gap:14px;align-items:center}
 .toast button{color:var(--surface);font-weight:600;text-decoration:underline;padding:2px 0}
 @media (prefers-reduced-motion: reduce){.toast,.toggle i::after{transition:none}.k.hold::after{transition:none;opacity:.15}}
+/* ===================== Décor vivant, animations, designs animés ===================== */
+@font-face{font-family:"Calcul Outfit";src:url(vendor/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Calcul Jost";src:url(vendor/jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Calcul Fredoka";src:url(vendor/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{--ressort:cubic-bezier(.2,1.4,.4,1);--doux:cubic-bezier(.2,.8,.2,1);
+  --d1:color-mix(in srgb, var(--accent) 16%, transparent);--d2:color-mix(in srgb, var(--accent) 9%, transparent);--d3:color-mix(in srgb, var(--accent) 12%, transparent)}
+.top{background:transparent}
+.decor{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.decor i{position:absolute;width:95vmax;height:95vmax;border-radius:50%;background:radial-gradient(closest-side,var(--c),transparent);will-change:transform;animation:26s ease-in-out infinite alternate}
+.decor i:nth-child(1){--c:var(--d1);left:-40vmax;top:-45vmax;animation-name:derive1}
+.decor i:nth-child(2){--c:var(--d2);right:-45vmax;top:-10vmax;animation-name:derive2;animation-duration:34s}
+.decor i:nth-child(3){--c:var(--d3);left:-15vmax;bottom:-60vmax;animation-name:derive3;animation-duration:30s}
+@keyframes derive1{to{transform:translate(38vmax,22vmax) scale(1.2)}}
+@keyframes derive2{to{transform:translate(-42vmax,26vmax) scale(.8)}}
+@keyframes derive3{to{transform:translate(34vmax,-30vmax) scale(1.25)}}
+html[data-anim="aucune"] .decor i,html[data-anim="douces"] .decor i,html.veille .decor i,html.cachee .decor i{animation-play-state:paused}
+html[data-design="nuit"]{--d1:rgb(201 160 78 / .22);--d2:rgb(38 122 150 / .35);--d3:rgb(201 160 78 / .14)}
+html[data-design="neon"]{--d1:rgb(255 43 214 / .3);--d2:rgb(0 240 255 / .2);--d3:rgb(122 92 255 / .38)}
+html[data-design="verre"]{--d1:rgb(255 170 214 / .75);--d2:rgb(255 255 255 / .65);--d3:rgb(142 160 255 / .6)}
+html[data-design="pop"]{--d1:rgb(255 61 127 / .2);--d2:rgb(46 230 197 / .16);--d3:rgb(255 214 10 / .12)}
+html[data-design="retro"]{--d1:rgb(255 246 220 / .7);--d2:rgb(216 101 31 / .12);--d3:rgb(255 246 220 / .5)}
+
+html[data-design="retro"] .top,html[data-design="pop"] .top,html[data-design="retro"] body:not(.clavform) .panel{background:transparent !important}
+html[data-design="registre"],html[data-design="foret"]{--d1:transparent;--d2:transparent;--d3:transparent}
+
+/* Touches : elles s'enfoncent, rebondissent, et une onde part du doigt */
+.k{transition:transform .22s var(--ressort),filter .15s}
+.k.down,.k.frappe{transform:scale(.93);transition-duration:.05s}
+.onde{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:currentColor;pointer-events:none;opacity:0}
+.big>span,.big>span>span{display:inline-block;white-space:pre}
+.tab,.icon,.tile,.btn,.menu button,.seg button,.designs button,.preset{transition:transform .2s var(--ressort),background-color .2s,box-shadow .2s,color .2s}
+.tab:active,.icon:active,.btn:active,.menu button:active,.tile:active,.designs button:active,.preset:active{transform:scale(.95)}
+.ex:focus-visible{outline:none}   /* la ligne active est déjà colorée, avec un trait à gauche */
+.row{position:relative;transition:background-color .2s}
+.row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transition:transform .28s var(--ressort)}
+.row.on::before{transform:none}
+.row.on .ln{color:var(--accent);font-weight:600}
+.row .ln{transition:color .2s}
+.menu.open button{animation:monte .28s var(--ressort) backwards}
+.menu.open button:nth-child(2){animation-delay:25ms}.menu.open button:nth-child(3){animation-delay:50ms}.menu.open button:nth-child(4){animation-delay:75ms}.menu.open button:nth-child(5){animation-delay:.1s}.menu.open button:nth-child(6){animation-delay:.125s}
+@keyframes monte{from{opacity:0;transform:translateY(10px) scale(.94)}}
+/* Fenêtres : elles montent avec un léger rebond et redescendent */
+.over.open{animation:voile .22s ease-out}
+.over.open .sheetpanel{animation:fenetre .42s cubic-bezier(.2,1.12,.35,1)}
+.over.sortie{display:flex;pointer-events:none;animation:voile .2s ease-in reverse forwards}
+.over.sortie .sheetpanel{animation:fenetre .2s ease-in reverse forwards}
+@keyframes voile{from{background-color:rgb(0 0 0 / 0)}}
+@keyframes fenetre{from{transform:translateY(60px);opacity:0}}
+/* Messages : ils tombent du haut */
+.toast{transform:translate(-50%,-24px) scale(.92);transition:opacity .2s,transform .35s var(--ressort)}
+.toast.show{transform:translate(-50%,0)}
+/* Bulle des tuiles */
+.tiles{animation:bulle .34s var(--ressort);transform-origin:20% 100%}
+@keyframes bulle{from{opacity:0;transform:translate(-50%,34px) scale(.88)}to{opacity:1;transform:translate(-50%,0)}}
+.tiles .tile{animation:monte .32s var(--ressort) backwards;animation-delay:calc(min(var(--n,0),14) * 22ms)}
+/* Lignes effacées : elles s'envolent dans ce calque */
+.fantomes{position:fixed;overflow:hidden;pointer-events:none;z-index:5}
+.fantomes .row{position:absolute;left:0;right:0;background:var(--surface)}
+/* Ouverture */
+body.ouverture .top{animation:tombe .5s var(--doux) backwards}
+body.ouverture .sheet{animation:fenetre .55s var(--doux) backwards}
+body.ouverture .display{animation:monte .5s .12s var(--doux) backwards}
+body.ouverture .kbd .k{animation:eclot .42s var(--ressort) backwards;animation-delay:calc(.1s + var(--n,0) * 14ms)}
+@keyframes tombe{from{opacity:0;transform:translateY(-20px)}}
+@keyframes eclot{from{opacity:0;transform:translateY(22px) scale(.8)}}
+@media (hover:hover) and (pointer:fine){
+  .k:hover:not(.down):not(.frappe){transform:translateY(-2px);filter:brightness(1.05)}
+  .icon:hover,.tab:hover{transform:translateY(-1px)} .icon:hover{color:var(--ink)}
+  .tile:hover,.designs button:hover,.preset:hover{transform:translateY(-2px)}
+  .row:hover:not(.on):not(.sel):not(.head){background-color:color-mix(in srgb, var(--accent) 4%, transparent)}
+}
+/* Grand écran : la feuille à gauche, le clavier à droite */
+@media (min-width:980px){
+  .app:not([data-layout="cote"]){max-width:1180px;flex-direction:row;gap:22px;padding:22px}
+  .app:not([data-layout="cote"]) .main{min-width:0}
+  .app:not([data-layout="cote"]) .sheet{border:1px solid var(--rule);border-radius:18px;box-shadow:0 18px 50px rgb(0 0 0 / .08)}
+  .app:not([data-layout="cote"]) .panel{width:min(400px,40%);justify-content:flex-end}
+  html .app .panel.panel{border-radius:26px !important;border:0 !important;box-shadow:none !important;background:transparent !important;backdrop-filter:none}
+  .tiles{left:auto;right:max(22px,calc(50vw - 568px));transform:none;width:380px;animation-name:bulle2}
+  .over{align-items:center} .sheetpanel{border-radius:20px !important}
+  body.clavform .over.open{bottom:0;top:0;right:min(440px,42%)}
+}
+@keyframes bulle2{from{opacity:0;transform:translateY(34px) scale(.88)}}
+/* Réglage « Aucune », ou téléphone réglé sur « réduire les animations » */
+html[data-anim="aucune"] *,html[data-anim="aucune"] *::before,html[data-anim="aucune"] *::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
+html[data-anim="aucune"] .k.hold::after,html[data-anim="aucune"] .tile.hold::after{transition-duration:.6s !important}
+/* cartes des designs : un aperçu du décor */
+.designs button.vivant{position:relative;overflow:hidden;isolation:isolate}
+.designs button.vivant::before{content:"";position:absolute;inset:-60%;z-index:-1;background:conic-gradient(from 0deg,var(--v1),var(--v2),var(--v3),var(--v1));opacity:.75;filter:blur(18px);animation:tourne 9s linear infinite}
+@keyframes tourne{to{transform:rotate(1turn)}}
+
+/* Aurore : nuit polaire, voiles de lumière, verre sombre */
+html[data-design="aurore"]{--d1:rgb(56 255 190 / .42);--d2:rgb(74 120 255 / .5);--d3:rgb(196 72 255 / .4)}
+html[data-design="aurore"] body{background:#070B1A}
+html[data-design="aurore"] .decor i:nth-child(1){width:130vmax;height:60vmax}
+html[data-design="aurore"] .tab[aria-current="true"]{background:linear-gradient(100deg,#38FFBE,#6FB4FF);color:#07122A;box-shadow:0 4px 22px rgb(56 255 190 / .35);font-weight:600}
+html[data-design="aurore"] .sheet{background:rgb(9 15 34 / .58);border:1px solid rgb(255 255 255 / .1);border-radius:24px;margin:0 10px}
+html[data-design="aurore"] .row{border-bottom-color:rgb(255 255 255 / .07)}
+html[data-design="aurore"] .row.on{background:linear-gradient(90deg,rgb(56 255 190 / .16),rgb(111 180 255 / .05))}
+html[data-design="aurore"] .res{font-weight:600}
+html[data-design="aurore"] .display .big{font-weight:300;letter-spacing:-.02em;color:#fff;text-shadow:0 0 28px rgb(56 255 190 / .5)}
+html[data-design="aurore"] .k{background:rgb(255 255 255 / .09);box-shadow:inset 0 1px 0 rgb(255 255 255 / .16),inset 0 0 0 1px rgb(255 255 255 / .05)}
+html[data-design="aurore"] .k.op,html[data-design="aurore"] .k.fn,html[data-design="aurore"] .app .kbd .rac .k{background:rgb(255 255 255 / .04);color:#9FF5DA}
+html[data-design="aurore"] .k.go{background:linear-gradient(120deg,#38FFBE,#6FB4FF 55%,#C98BFF);color:#07122A;box-shadow:0 6px 26px rgb(56 255 190 / .35)}
+html[data-design="aurore"] .tbl{background:rgb(255 255 255 / .04);border:1px solid rgb(255 255 255 / .1);border-radius:18px;margin:8px 10px;overflow:hidden}
+html[data-design="aurore"] .tbl th{border-bottom-color:#38FFBE}
+html[data-design="aurore"] .tbl th:first-child,html[data-design="aurore"] .tbl td:first-child{background:#101831}
+
+/* Or liquide : bleu nuit laqué, or poli, reflets lents */
+html[data-design="orliquide"]{--d1:rgb(226 180 92 / .34);--d2:rgb(24 86 108 / .75);--d3:rgb(165 125 47 / .36)}
+html[data-design="orliquide"] body{background:#061A22}
+html[data-design="orliquide"] .tab[aria-current="true"],html[data-design="orliquide"] .k.go{background:linear-gradient(105deg,#A57D2F,#F6DFA4 45%,#C9A04E 60%,#8E6820);color:#0C2D39;font-weight:600;background-size:220% 100%;animation:reflet 7s ease-in-out infinite alternate}
+html[data-design="orliquide"] .tab[aria-current="true"]{box-shadow:0 4px 18px rgb(201 160 78 / .3)}
+@keyframes reflet{to{background-position:100% 0}}
+html[data-design="orliquide"] .sheet{background:rgb(8 38 49 / .72);border:1px solid rgb(201 160 78 / .38);border-radius:6px;margin:0 10px}
+html[data-design="orliquide"] .row{border-bottom-color:rgb(201 160 78 / .13)}
+html[data-design="orliquide"] .row.on{background:rgb(201 160 78 / .13)}
+html[data-design="orliquide"] .row.head .ex{color:#E9CD8D;letter-spacing:.06em}
+html[data-design="orliquide"] .row.head{border-bottom-color:#C9A04E}
+html[data-design="orliquide"] .res{font-weight:600}
+html[data-design="orliquide"] .display .big:not(.err):not(.neg)>span{background:linear-gradient(180deg,#FFF3CF 12%,#D9AE58 52%,#9C7428 58%,#F0D594 92%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:400}
+html[data-design="orliquide"] .k{background:linear-gradient(180deg,#0F4152,#0A2F3C);box-shadow:inset 0 1px 0 rgb(255 255 255 / .1),0 3px 0 #041318;color:#F6EFDD}
+html[data-design="orliquide"] .k.op,html[data-design="orliquide"] .k.fn,html[data-design="orliquide"] .app .kbd .rac .k{background:transparent;color:#E3C27A;box-shadow:inset 0 0 0 1px rgb(201 160 78 / .45)}
+html[data-design="orliquide"] .k.go{box-shadow:0 3px 0 #5E4310,0 8px 24px rgb(201 160 78 / .3)}
+html[data-design="orliquide"] .tbl{background:rgb(4 19 24 / .4);border:1px solid rgb(201 160 78 / .38);margin:8px 10px;overflow:hidden}
+html[data-design="orliquide"] .tbl th{border-bottom-color:#C9A04E;color:#E9CD8D}
+html[data-design="orliquide"] .tbl th:first-child,html[data-design="orliquide"] .tbl td:first-child{background:#08242E}
+
+/* Gelée : bonbons brillants qui se déforment quand on appuie */
+html[data-design="gelee"]{--d1:rgb(255 196 0 / .5);--d2:rgb(255 92 138 / .34);--d3:rgb(60 190 255 / .45)}
+html[data-design="gelee"] body{background:#FFF4DC}
+html[data-design="gelee"] .tab[aria-current="true"]{background:#5B2A86;color:#fff;box-shadow:0 4px 0 #3D1A5E;font-weight:600}
+html[data-design="gelee"] .sheet{border:3px solid #5B2A86;border-radius:26px;margin:0 10px}
+html[data-design="gelee"] .res,html[data-design="gelee"] .display .big{font-weight:600}
+html[data-design="gelee"] .k{background:#fff;color:#4A2170;font-weight:500;box-shadow:inset 0 -5px 0 rgb(91 42 134 / .13),inset 0 3px 0 #fff,0 4px 0 #E3CFA2;transition:transform .5s cubic-bezier(.2,2.6,.4,.8),box-shadow .15s}
+html[data-design="gelee"] .k.op{background:#3CBEFF;color:#fff;box-shadow:inset 0 -5px 0 rgb(0 60 120 / .2),inset 0 4px 0 rgb(255 255 255 / .45),0 4px 0 #1F8FC9;text-shadow:0 1px 1px rgb(0 60 120 / .5)}
+html[data-design="gelee"] .k.fn,html[data-design="gelee"] .app .kbd .rac .k{background:#FFC400;color:#4A2170;box-shadow:inset 0 -5px 0 rgb(140 80 0 / .18),inset 0 4px 0 rgb(255 255 255 / .55),0 4px 0 #C99400;text-shadow:none}
+html[data-design="gelee"] .k.go{background:#E93A74;color:#fff;box-shadow:inset 0 -5px 0 rgb(120 0 50 / .25),inset 0 4px 0 rgb(255 255 255 / .4),0 4px 0 #A81F4E}
+html[data-design="gelee"] .k.down,html[data-design="gelee"] .k.frappe{transform:translateY(4px) scale(1.07,.82);transition-duration:.06s}
+html[data-design="gelee"] .tbl{border:3px solid #5B2A86;border-radius:20px;margin:8px 10px;overflow:hidden}
+html[data-design="gelee"] .tbltitre{background:#FFE9B0}
+html[data-design="gelee"] .tbl th{border-bottom-color:#5B2A86}
 </style>
 <script>/* bandeaux : début */
 // =====================================================================================
@@ -535,6 +677,7 @@ textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,monospace;c
   </div>
 </div>
 
+<div class="decor" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="over" id="fxOver">
   <div class="sheetpanel" role="dialog" aria-label="Formules et barèmes">
     <div class="ph"><h2>Formules et barèmes</h2><button class="icon" data-close aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -962,6 +1105,12 @@ function show(r){ return r.isPct ? fmt(r.display)+' %' : fmt(r.value,!!r.cur)+(r
 /* ===================== Réglages ===================== */
 // Designs complets : couleurs fixées ici, formes dans la feuille de style (html[data-design])
 const DESIGNS = {
+  aurore:{n:'Aurore ✦',accent:'#38FFBE',res:'#8FF7D6',kr:'16px',kg:'7px',c3:'#C98BFF',v:['#0E7C66','#24409A','#6A2A94'],font:'"Calcul Outfit"',
+    t:{dark:true,bg:'#070B1A',surface:'#0D1429',ink:'#EEF3FF',muted:'#93A0C4',rule:'#26304F',key:'#1A2340',keyop:'#131B34',warn:'#FF9A7A'}},
+  orliquide:{n:'Or liquide ✦',accent:'#D9AE58',res:'#F0D594',kr:'5px',kg:'8px',c3:'#0F4152',v:['#8E6820','#0B3B4B','#C9A04E'],font:'"Calcul Jost"',
+    t:{dark:true,bg:'#061A22',surface:'#0A2A36',ink:'#F6EFDD',muted:'#93AAB0',rule:'#1D4654',key:'#0F4152',keyop:'#0B3341',warn:'#F2946B'}},
+  gelee:{n:'Gelée ✦',accent:'#E93A74',res:'#5B2A86',kr:'20px',kg:'8px',c3:'#3CBEFF',v:['#FFC400','#FF8FB2','#8AD8FF'],font:'"Calcul Fredoka"',
+    t:{dark:false,bg:'#FFF4DC',surface:'#FFFFFF',ink:'#3A1A57',muted:'#8A7599',rule:'#EFE2F5',key:'#FFFFFF',keyop:'#FFE9B0',warn:'#C93400'}},
   nuit:{n:'Or & bleu nuit',accent:'#C9A04E',res:'#E3C27A',kr:'16px',kg:'8px',
     t:{dark:true,bg:'#0C2D39',surface:'#103643',ink:'#F3EEE2',muted:'#8FA9AE',rule:'#1E4958',key:'#17414F',keyop:'#0F3542',warn:'#F08A5D'}},
   registre:{n:'Papier registre',accent:'#A57D2F',res:'#0C2D39',kr:'14px',kg:'7px',font:'"Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "DejaVu Serif", serif',
@@ -1030,7 +1179,7 @@ const LINES=[['traits','Traits'],['zebre','Une sur deux'],['aucune','Aucun']];
 const RESCOL=[['couleur','En couleur'],['encre','Comme le texte']];
 const SEPS=[['espace','1 234'],['point','1.234'],['aucun','1234']];
 const RAC_DEF=['<','>',':','#','€'];
-const DEF_PREFS={ambiance:'auto',accent:'#2557E8',font:'plex',zoom:1,keys:'normal',kbh:90,kbf:100,kbg:'normal',kbr:'rond',kbl:'azerty',layout:'calc',decimals:'auto',vibrate:false,tva:20,pad:true,glisse:true,big:'l',lines:'traits',rescol:'couleur',neg:false,sep:'espace',parts:1,rac:true,racKeys:['<','>',':','#','€'],bgc:'',paper:'uni',heads:'souligne',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',headc:'',design:'',tableau:true,favs:['ir(','tmi(','succ(','ifi(','mensualite(','ttc(','evol(','somme(']};
+const DEF_PREFS={ambiance:'auto',accent:'#2557E8',font:'plex',zoom:1,keys:'normal',kbh:90,kbf:100,kbg:'normal',kbr:'rond',kbl:'azerty',layout:'calc',decimals:'auto',vibrate:false,tva:20,pad:true,glisse:true,big:'l',lines:'traits',rescol:'couleur',neg:false,sep:'espace',parts:1,rac:true,racKeys:['<','>',':','#','€'],bgc:'',paper:'uni',heads:'souligne',dens:'normale',resw:'normal',keyc:'clair',enter:'couleur',sheetr:'droit',headc:'',design:'',anim:'vives',tableau:true,favs:['ir(','tmi(','succ(','ifi(','mensualite(','ttc(','evol(','somme(']};
 
 function mixHex(a,b,w){ // w = part de a
   const pa=[1,3,5].map(i=>parseInt(a.substr(i,2),16)), pb=[1,3,5].map(i=>parseInt(b.substr(i,2),16));
@@ -1060,6 +1209,7 @@ function applyPrefs(){
   if(hexOk(P.bgc)) t=fondPerso(P.bgc);
   const D=DESIGNS[P.design]||null; if(D) t=D.t;
   if(D) root.dataset.design=P.design; else delete root.dataset.design;
+  root.dataset.anim=animNiveau();
   for(const [k,v] of Object.entries({bg:t.bg,surface:t.surface,ink:t.ink,muted:t.muted,rule:t.rule,key:t.key,'key-op':t.keyop,warn:t.warn})) s.setProperty('--'+k,v);
   let acc=D?D.accent:hexOk(P.accent)?P.accent:'#2557E8';
   // un accent trop proche du fond reste lisible
@@ -1091,7 +1241,7 @@ function applyPrefs(){
   else s.removeProperty('--key-ink');
   if(hexOk(P.headc)&&!D) s.setProperty('--headc',P.headc); else s.removeProperty('--headc');
   if(D){ s.setProperty('--res',D.res); s.setProperty('--kr',D.kr); s.setProperty('--kg',D.kg); s.setProperty('--key',t.key); s.setProperty('--key-op',t.keyop); s.removeProperty('--key-ink');
-    if(D.font) s.setProperty('--font',D.font); }
+    if(D.font) s.setProperty('--font',D.v?D.font+', system-ui, sans-serif':D.font); }
   SEP={espace:'\u202f',point:'.',aucun:''}[P.sep]; PREF_PARTS=P.parts;
   setDecimals(P.decimals); PREF_TVA=+P.tva||20;
   if(typeof renderRac==='function') renderRac();
@@ -1205,7 +1355,9 @@ function renderTabs(){
       state.cur=s.id; active=-1; menuOpen=false; save(); renderAll();
     });
     tabsEl.appendChild(b);
+    if(s.id===state.cur&&renderTabs.id&&renderTabs.id!==s.id&&anime()) b.animate([{transform:'scale(.82)'},{transform:'scale(1.07)',offset:.55},{transform:'none'}],{duration:340,easing:'ease-out'});
   });
+  renderTabs.id=state.cur;
 }
 function renderMenu(){
   menuEl.classList.toggle('open',menuOpen);
@@ -1240,6 +1392,7 @@ $('addSheet').addEventListener('click',()=>{
 });
 
 function renderRows(){
+  const avantL=lignesAvant();
   const s=cur(); sheetEl.innerHTML=''; sel.clear(); pickFor=null; pickedFixed=null; pickedSerie=null;
   s.lines.forEach((line,i)=>{
     const row=el('div',{className:'row'}); row.dataset.i=i;
@@ -1250,6 +1403,7 @@ function renderRows(){
     sheetEl.appendChild(row);
   });
   refresh();
+  lignesApres(avantL);
 }
 // Renommer un titre (« # Résultat » → « # Résultat fiscal ») renomme les lignes de son bloc
 // qui commencent par l'ancien nom (« Résultat 2026 » → « Résultat fiscal 2026 »).
@@ -1304,6 +1458,7 @@ function refresh(){
     else { res.textContent=''; res.removeAttribute('aria-label'); }
   });
   renderTableau();
+  resultatsAnimes(); casesAnimees();
   renderDisplay();
   renderSelbar();
   if(typeof updateHint==='function') updateHint();
@@ -1315,7 +1470,7 @@ function fitBig(){
   let fs=parseFloat(getComputedStyle(big).fontSize);
   while(big.scrollWidth>big.clientWidth+1 && fs>16){ fs-=2; big.style.fontSize=fs+'px'; }
 }
-function renderDisplay(){ renderDisplay0(); fitBig(); }
+function renderDisplay(){ const avant=$('dBig').textContent; renderDisplay0(); chiffresAnimes($('dBig'),avant); fitBig(); }
 function renderDisplay0(){
   const lab=$('dLab'), big=$('dBig'); big.classList.remove('err');
   if(sel.size){ const v=[...sel].map(i=>results[i]).filter(r=>r&&r.kind==='value'&&!r.isPct), c=v.find(r=>r.cur);
@@ -1331,7 +1486,7 @@ function renderDisplay0(){
   if(b && b.runCount){ lab.textContent='Sous-total ('+b.runCount+')'; big.textContent=fmt(b.run,!!b.runCur)+(b.runCur?' '+b.runCur:''); }
   else { lab.textContent=''; big.textContent='0'; }
 }
-function renderAll(){ renderTabs(); renderMenu(); renderRows(); renderPad(); }
+function renderAll(){ renderTabs(); renderMenu(); renderRows(); renderPad(); curseurPret(); }
 
 /* Saisie */
 function inputAt(i){ return sheetEl.querySelector('.row[data-i="'+i+'"] .ex'); }
@@ -1737,6 +1892,7 @@ function setTiles(open){
 }
 function renderTiles(){
   const T=$('tiles'); T.hidden=!tilesOpen; document.body.classList.toggle('tuiles',tilesOpen); if(!tilesOpen) return;
+  requestAnimationFrame(()=>T.querySelectorAll('.tile').forEach((t,i)=>t.style.setProperty('--n',i)));
   T.innerHTML='';
   const all=new Map(); TILES.forEach(([,,its])=>its.forEach(t=>all.set(t[1],t)));
   const mine=[...lastFuncs.entries()].map(([n,f])=>[n,n+'(',f.params.join(' ; ')]);
@@ -2153,8 +2309,11 @@ function renderSettings(){
     el('h3',{textContent:'Design'}),
     el('div',{className:'designs'},...[['','Classique',null],...Object.entries(DESIGNS).map(([k,d])=>[k,d.n,d])].map(([k,n,d])=>{
       const t=d?d.t:ambOf(P), cs=d?[t.bg,d.accent,d.c3||(k==='pop'?'#FF3D7F':t.keyop)]:[t.bg,hexOk(P.accent)?P.accent:'#2557E8',t.keyop];
-      return el('button',{type:'button','aria-pressed':String((P.design||'')===k),style:`background:${t.surface};color:${t.ink}`,on:{click:()=>setPref('design',k)}},
+      return el('button',{type:'button',className:d&&d.v?'vivant':'','aria-pressed':String((P.design||'')===k),style:`background:${t.surface};color:${t.ink}${d&&d.v?`;--v1:${d.v[0]};--v2:${d.v[1]};--v3:${d.v[2]}`:''}`,on:{click:()=>setPref('design',k)}},
         el('span',{textContent:n}),el('i',null,...cs.map(c=>el('span',{style:'background:'+c})))); })),
+    el('h3',{textContent:'Animations'}),
+    seg([['vives','Vives'],['douces','Douces'],['aucune','Aucune']],P.anim||'vives',v=>setPref('anim',v)),
+    el('p',{className:'note',textContent:'Vives : tout bouge, le fond aussi. Douces : le fond reste immobile, sans onde sur les touches. Aucune : tout est instantané.'}),
     el('p',{className:'note',textContent:'Un design habille toute la calculette (couleurs, touches, tableaux). « Classique » rend la main aux thèmes et aux couleurs ci-dessous.'}),
     el('h3',{textContent:'Thèmes tout faits'}),
     el('div',{className:'presets'},...PRESETS.map(([n,pr])=>{ const t=ambOf(pr), hc=pr.headc||pr.accent, f=FONTS[pr.font]||FONTS.plex;
@@ -2286,7 +2445,7 @@ function renderSettings(){
 
 /* Panneaux */
 let openOver=null;
-function showOver(id){ openOver=$(id); openOver.classList.add('open'); }
+function showOver(id){ openOver=$(id); openOver.classList.remove('sortie'); openOver.style.top=openOver.style.bottom=openOver.style.right=''; openOver.classList.add('open'); }
 // Saisie dans un panneau (recherche, couleurs, formulaire) : le panneau monte en haut de l'écran,
 // au-dessus du clavier du téléphone, et la case reste visible.
 function vvh(){ const h=window.visualViewport?visualViewport.height:innerHeight; document.documentElement.style.setProperty('--vvh',h+'px'); }
@@ -2305,7 +2464,14 @@ document.addEventListener('focusin',e=>{
 });
 document.addEventListener('focusin',e=>{ if(e.target.classList&&e.target.classList.contains('clav')) return; const o=e.target.closest&&e.target.closest('.over'); if(o&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){ o.classList.add('typing'); setTimeout(()=>e.target.scrollIntoView({block:'nearest'}),350); } });
 document.addEventListener('focusout',e=>{ const o=e.target.closest&&e.target.closest('.over'); if(o) setTimeout(()=>{ const a=document.activeElement; if(!(a&&o.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName))) o.classList.remove('typing'); },50); });
-function closeOver(){ poserCible(null); if(openOver){ openOver.classList.remove('open','typing'); openOver=null; } }
+function closeOver(){
+  const o=openOver, c=o&&getComputedStyle(o), place=c&&[c.top,c.bottom,c.right];
+  poserCible(null); if(!o) return;
+  o.classList.remove('open','typing'); openOver=null;
+  if(anime()){ [o.style.top,o.style.bottom,o.style.right]=place; o.classList.add('sortie');   // elle redescend d'où elle était
+    setTimeout(()=>{ o.classList.remove('sortie'); if(openOver!==o) o.style.top=o.style.bottom=o.style.right=''; },200); }
+  setTimeout(curseurPret);
+}
 $('fxBtn').addEventListener('click',()=>{ $('fxSearch').value=''; renderFx(''); showOver('fxOver'); });
 $('setBtn').addEventListener('click',()=>{ renderSettings(); showOver('setOver'); });
 document.querySelectorAll('.over').forEach(o=>{
@@ -2827,6 +2993,129 @@ function creerTableau(){
   annulable(s,'Tableau « '+nom+' » créé');
 }
 $('tabBtn').addEventListener('click',openNouveauTableau);
+
+/* ===================== Animations ===================== */
+// Trois niveaux (Réglages › Apparence › Animations) : vives, douces, aucune. « Réduire les animations » du système = aucune.
+const mqCalme=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
+const animNiveau=()=>mqCalme&&mqCalme.matches?'aucune':(['vives','douces','aucune'].includes(state.prefs.anim)?state.prefs.anim:'vives');
+const anime=()=>animNiveau()!=='aucune' && !!Element.prototype.animate;
+const DOUX='cubic-bezier(.2,.8,.2,1)', RESSORT='cubic-bezier(.2,1.4,.4,1)';
+
+// Une touche frappée (doigt, souris ou clavier de l'ordinateur) : une onde part du point touché
+function onde(k,x,y){
+  if(!k||animNiveau()!=='vives') return;
+  const r=k.getBoundingClientRect(), o=el('span',{className:'onde'});
+  o.style.left=(x===undefined?r.width/2:x-r.left)+'px'; o.style.top=(y===undefined?r.height/2:y-r.top)+'px';
+  k.appendChild(o);
+  o.animate([{transform:'scale(1)',opacity:.34},{transform:'scale('+(r.width/4.5)+')',opacity:0}],{duration:480,easing:'ease-out'}).onfinish=()=>o.remove();
+}
+$('kbd').addEventListener('pointerdown',e=>{ const k=e.target.closest('.k'); if(k&&!(e.button>0)) onde(k,e.clientX,e.clientY); },true);
+
+// Grand résultat : seuls les chiffres qui changent défilent, dans le sens du changement
+function chiffresAnimes(big,avant){
+  const t=big.textContent; if(big.classList.contains('err')){ big.dataset.t=''; return; }
+  const v=parseFloat(t.replace(/[^\d,\-−]/g,'').replace('−','-').replace(',','.')), v0=parseFloat(avant.replace(/[^\d,\-−]/g,'').replace('−','-').replace(',','.'));
+  const sens=v>=v0||isNaN(v0)?1:-1, bouge=anime()&&avant!==t&&avant!=='', n=t.length, m=avant.length;
+  big.textContent='';
+  for(let i=0;i<n;i++){
+    const s=el('span',{textContent:t[i]}); big.appendChild(s);
+    if(bouge && avant[m-n+i]!==t[i]) s.animate([{transform:`translateY(${sens*70}%)`,opacity:0},{transform:'none',opacity:1}],{duration:260,delay:Math.min(n-1-i,8)*14,easing:DOUX,fill:'backwards'});
+  }
+}
+// Résultats de la feuille : celui qui vient de changer arrive en glissant
+const dernierRes=new WeakMap();
+function resultatsAnimes(){
+  if(!anime()) return;
+  let k=0;
+  sheetEl.querySelectorAll('.row:not(.entab) .res').forEach(r=>{
+    const t=r.textContent, a=dernierRes.get(r); dernierRes.set(r,t);
+    if(a===undefined||a===t||!t||k>14) return;
+    r.animate([{transform:'translateX(10px)',opacity:.15},{transform:'none',opacity:1}],{duration:240,delay:Math.min(k,8)*22,easing:DOUX,fill:'backwards'}); k++;
+  });
+}
+const derniersCells=new Map();
+function casesAnimees(){
+  let k=0; const neuf=new Map();
+  sheetEl.querySelectorAll('.tbl .cell').forEach(c=>{ const i=c.dataset.i, t=c.textContent; neuf.set(i,t);
+    if(anime()&&derniersCells.id===state.cur&&derniersCells.has(i)&&derniersCells.get(i)!==t&&k<40) c.animate([{transform:'translateY(7px)',opacity:.1},{transform:'none',opacity:1}],{duration:240,delay:Math.min(k++,16)*18,easing:DOUX,fill:'backwards'}); });
+  derniersCells.clear(); neuf.forEach((t,i)=>derniersCells.set(i,t)); derniersCells.id=state.cur;
+}
+// Lignes ajoutées, déplacées, effacées : on compare avant / après et chacune rejoint sa place
+let vueLignes=null;
+function lignesAvant(){
+  const v=vueLignes; if(!v||!anime()) return null;
+  const S=sheetEl.getBoundingClientRect(), rows=[...sheetEl.querySelectorAll('.row')];
+  if(rows.length!==v.lines.length) return null;
+  return {...v,S,rows,tops:rows.map(r=>r.classList.contains('entab')?null:r.getBoundingClientRect())};
+}
+function lignesApres(av){
+  const s=cur(), L=s.lines; vueLignes={id:s.id,lines:L.slice()};
+  if(!av) return;
+  if(av.id!==s.id){   // autre feuille : les lignes entrent en cascade, du côté de l'onglet choisi
+    const a=state.sheets.findIndex(x=>x.id===av.id), sens=a>state.sheets.indexOf(s)?-1:1;
+    const vus=[...sheetEl.querySelectorAll('.row:not(.entab),.tbl')].slice(0,22);
+    vus.forEach((r,i)=>r.animate([{transform:`translateX(${sens*36}px)`,opacity:0},{transform:'none',opacity:1}],{duration:320,delay:i*18,easing:DOUX,fill:'backwards'}));
+    return;
+  }
+  const A=av.lines, n=A.length, m=L.length; if(n===m) return;
+  // les références (L12) bougent avec les lignes : on compare sans leurs numéros
+  const nu=t=>t.replace(/\b[lL]\d+\b/g,'L');
+  let p=0; while(p<n&&p<m&&nu(A[p])===nu(L[p])) p++;
+  let q=0; while(q<n-p&&q<m-p&&nu(A[n-1-q])===nu(L[m-1-q])) q++;
+  // effacées : elles s'envolent
+  const partis=av.rows.slice(p,n-q).filter((r,k)=>{ const t=av.tops[p+k]; return t&&t.bottom>av.S.top&&t.top<av.S.bottom&&A[p+k].trim(); }).slice(0,24);
+  if(partis.length&&n>m){
+    const c=el('div',{className:'fantomes','aria-hidden':'true'}); Object.assign(c.style,{left:av.S.left+'px',top:av.S.top+'px',width:av.S.width+'px',height:av.S.height+'px'});
+    partis.forEach((r,k)=>{ const t=av.tops[+r.dataset.i]; r.style.top=(t.top-av.S.top)+'px'; r.style.height=t.height+'px'; r.classList.remove('on','sel'); r.querySelectorAll('textarea,button').forEach(x=>{ x.tabIndex=-1; }); c.appendChild(r);
+      r.animate([{transform:'none',opacity:1},{transform:`translateX(${k%2?-46:46}px) scale(.96)`,opacity:0}],{duration:300,delay:k*16,easing:'ease-in',fill:'both'}); });
+    $('app').appendChild(c); setTimeout(()=>c.remove(),320+partis.length*16);
+  }
+  requestAnimationFrame(()=>{   // après le calcul des hauteurs, avant l'affichage
+    const S=sheetEl.getBoundingClientRect(); let k=0;
+    sheetEl.querySelectorAll('.row:not(.entab)').forEach(r=>{
+      const i=+r.dataset.i, b=r.getBoundingClientRect(); if(b.bottom<S.top||b.top>S.bottom) return;
+      if(i>=p&&i<m-q){ if(m>n) r.animate([{transform:'translateY(-14px) scale(.97)',opacity:0},{transform:'none',opacity:1}],{duration:280,delay:Math.min(k++,14)*22,easing:RESSORT,fill:'backwards'}); return; }
+      const t=av.tops[i<p?i:i-m+n]; if(!t) return; const d=t.top-b.top;
+      if(Math.abs(d)>1&&Math.abs(d)<500) r.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:280,easing:DOUX});
+    });
+  });
+}
+// Le décor se repose quand on ne touche plus à rien (batterie)
+let veilleT=null;
+function reveil(){ document.documentElement.classList.remove('veille'); clearTimeout(veilleT); veilleT=setTimeout(()=>document.documentElement.classList.add('veille'),25000); }
+['pointerdown','keydown','pointermove'].forEach(n=>document.addEventListener(n,()=>{ const t=Date.now(); if(t-(reveil.t||0)>1500){ reveil.t=t; reveil(); } },{passive:true}));
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('cachee',document.hidden));
+
+/* ===================== Ordinateur : on tape tout de suite ===================== */
+// Dès l'ouverture, le curseur attend sur une ligne vide ; et une frappe n'importe où dans la page va dans la feuille.
+const ORDI=!!window.calculBureau||!!(window.matchMedia&&matchMedia('(hover: hover) and (pointer: fine)').matches);
+const champActif=()=>{ const a=document.activeElement; return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+function curseurPret(){
+  if(!ORDI||openOver||renaming||cible||champActif()||document.body.classList.contains('grille')) return;
+  const L=cur().lines;
+  if(active>=0&&inputAt(active)&&!inputAt(active).closest('.entab')){ focusRow(active); return; }
+  if(L[L.length-1].trim()){ L.push(''); renderRows(); }   // dernière ligne occupée : une nouvelle, vide
+  focusRow(L.length-1);
+}
+const TOUCHES={Enter:'enter',Backspace:'back','.':',','×':'*','÷':'/'};
+document.addEventListener('keydown',e=>{
+  if(!ORDI||e.isComposing) return;
+  const altgr=e.getModifierState&&e.getModifierState('AltGraph'), raccourci=(e.ctrlKey||e.metaKey)&&!altgr;
+  const ecrit=!raccourci&&(e.key.length===1||e.key==='Dead');
+  const bouton=document.activeElement&&document.activeElement.tagName==='BUTTON';
+  if(!openOver&&!cible&&!champActif()&&(ecrit&&!(bouton&&e.key===' ')||(!bouton&&['Backspace','Enter','ArrowUp','ArrowDown'].includes(e.key)))){
+    curseurPret(); if(e.key==='Enter') e.preventDefault();
+  }
+  // la touche correspondante s'enfonce aussi à l'écran
+  if(raccourci||e.repeat||!anime()) return;
+  const v=TOUCHES[e.key]||e.key.toLowerCase(), page=kbPage===1?'#abc':'#pad';
+  const k=[...document.querySelectorAll(page+' .k,#rac .k')].find(b=>b.dataset.v===v||b.dataset.v==='txt:'+v);
+  if(k){ k.classList.add('frappe'); onde(k); setTimeout(()=>k.classList.remove('frappe'),90); }
+},true);
+if(ORDI){
+  window.addEventListener('focus',()=>setTimeout(curseurPret));
+  document.addEventListener('click',e=>{ if(!e.target.closest('button,a,input,textarea,select,summary,.tbl,.over')&&!String(getSelection())) setTimeout(curseurPret); });
+}
 
 /* ===================== Appli autonome : mise à jour depuis le site ===================== */
 // La page est dans l'appli ; sur demande, la dernière version est téléchargée depuis le site,
@@ -3433,8 +3722,18 @@ if('serviceWorker' in navigator && /\.github\.io$/.test(location.hostname)){
   }catch(e){}
 }
 applyPrefs();
+if(anime()){ document.body.classList.add('ouverture'); setTimeout(()=>document.body.classList.remove('ouverture'),1200); }
 renderAll();
+document.querySelectorAll('#rac .k,#pad .k,#abc .k').forEach((k,i,t)=>{ const p=k.closest('#abc')?i%10:i; k.style.setProperty('--n',p); });
+reveil();
 initRemote();
+// une seule fois : proposer un des nouveaux designs animés
+if(!state.prefs.vuVivants) setTimeout(()=>{
+  if($('toast').classList.contains('show')||openOver||tilesOpen) return;
+  state.prefs.vuVivants=true; save();
+  const avant=state.prefs.design;
+  toast('Nouveaux designs animés',{label:'Essayer',fn:()=>{ setPref('design','orliquide'); toast('Or liquide — les autres sont dans Réglages',{label:'Revenir',fn:()=>setPref('design',avant)}); }});
+},4200);
 }
 </script>
 </body>

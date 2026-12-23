@@ -1,8 +1,8 @@
 // Service de l'appli Calcul (service worker) : garde une copie des fichiers pour que l'appli
 // s'ouvre sans connexion, et la rend installable. Les feuilles restent dans l'appareil (localStorage).
 // Changer VERSION (calcul-v2, calcul-v3…) à chaque modification : c'est ce qui met à jour les appareils.
-const VERSION = "calcul-v52";
-const LOCAL = ["./", "./index.html", "./manifest.webmanifest", "./icone-192.png", "./icone-512.png", "./icone-maskable-512.png", "./vendor/jspdf.umd.min.js", "./vendor/exceljs.min.js", "./vendor/mots-fr.txt"];
+const VERSION = "calcul-v53";
+const LOCAL = ["./", "./index.html", "./manifest.webmanifest", "./icone-192.png", "./icone-512.png", "./icone-maskable-512.png", "./vendor/jspdf.umd.min.js", "./vendor/exceljs.min.js", "./vendor/mots-fr.txt", "./vendor/outfit.woff2", "./vendor/jost.woff2", "./vendor/fredoka.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
