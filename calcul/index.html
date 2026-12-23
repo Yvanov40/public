@@ -224,8 +224,11 @@ html[data-design] .designs{display:grid}
 body.grille #barreGrille{display:flex}
 body.grille .panel .display{display:none}
 #barreGrille b{min-width:2.4em;text-align:center;font-size:13px;color:var(--accent)}
-#barreGrille input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:9px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
-#barreGrille button{min-width:30px;height:36px;border-radius:8px;background:var(--key-op);font-size:15px;color:var(--ink)}
+#barreGrille{flex-wrap:wrap;gap:6px}
+#bgIn{flex:1 1 calc(100% - 110px);width:auto;min-width:0;height:42px;min-height:0;margin:0;font:inherit;font-size:18px;line-height:24px;padding:8px 12px;border-radius:9px;border:2px solid var(--accent);background:var(--bg);color:var(--ink);outline:none;resize:none;white-space:nowrap;overflow:hidden}
+#barreGrille button{flex:1 1 13%;order:3;height:calc(var(--kh) * .8);border-radius:var(--kr);background:var(--key-op);font-size:17px;font-weight:600;color:var(--key-ink,var(--ink))}
+#barreGrille button[data-g="fermer"]{flex:0 0 42px;order:2;height:42px}
+body.grille .rac{display:none}   /* les flèches prennent la place de la rangée de raccourcis */
 .tbl .cell.vide{min-height:2.6em;background:color-mix(in srgb, var(--key-op) 45%, transparent)}
 .tbl table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--rule);padding:0}
@@ -517,6 +520,7 @@ body.ouverture .kbd .k{animation:eclot .42s var(--ressort) backwards;animation-d
   .app:not([data-layout="cote"]) .sheet{border:1px solid var(--rule);border-radius:18px;box-shadow:0 18px 50px rgb(0 0 0 / .08)}
   .app:not([data-layout="cote"]) .panel{width:min(400px,40%);justify-content:flex-end}
   html .app .panel.panel{border-radius:26px !important;border:0 !important;box-shadow:none !important;background:transparent !important;backdrop-filter:none}
+  body.grille #barreGrille{border:0;border-radius:18px;margin:0 0 8px}
   .tiles{left:auto;right:max(22px,calc(50vw - 568px));transform:none;width:380px;animation-name:bulle2}
   .over{align-items:center} .sheetpanel{border-radius:20px !important}
   body.clavform .over.open{bottom:0;top:0;right:min(440px,42%)}
@@ -770,7 +774,7 @@ html[data-design="arcade"] .tbl th:first-child,html[data-design="arcade"] .tbl t
   </div>
   <div class="panel">
     <div id="barreGrille" aria-label="Case du tableau">
-      <b id="bgRef">B2</b><input id="bgIn" class="clav" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Contenu de la case">
+      <b id="bgRef">B2</b><textarea id="bgIn" class="clav" rows="1" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Contenu de la case"></textarea>
       <button type="button" data-g="egal" aria-label="Commencer une formule" title="Formule : touchez ensuite les cases">=</button><button type="button" data-g="haut" aria-label="Case du dessus">↑</button><button type="button" data-g="bas" aria-label="Case du dessous">↓</button><button type="button" data-g="gauche" aria-label="Case de gauche">←</button><button type="button" data-g="droite" aria-label="Case de droite">→</button><button type="button" data-g="recopier" aria-label="Recopier vers le bas" title="Recopier vers le bas">⇣</button><button type="button" data-g="fermer" aria-label="Terminer">✕</button>
     </div>
     <div class="selbar" id="selbar" hidden></div>
@@ -2057,7 +2061,7 @@ function openInterets(){
   $('formTitle').textContent='Intérêts par année';
   const B=$('formBody'); B.innerHTML='';
   const yr=new Date().getFullYear();
-  const f=(lab,sub,val,id,mode)=>el('label',null,el('span',null,lab,sub?el('small',{textContent:sub}):null),el('input',{id,value:val,inputMode:mode||'decimal',autocomplete:'off'}));
+  const f=(lab,sub,val,id,mode)=>el('label',null,el('span',null,lab,sub?el('small',{textContent:sub}):null),el('input',{id,className:'clav',value:val,inputMode:'none',autocomplete:'off'}));
   B.append(
     f('Capital emprunté','en euros','250 000','fiC'),
     f('Taux annuel','en %, hors assurance','3,4','fiT'),
@@ -2603,7 +2607,8 @@ $('setBtn').addEventListener('click',()=>{ renderSettings(); showOver('setOver')
 document.querySelectorAll('.over').forEach(o=>{
   o.addEventListener('click',e=>{ if(e.target===o||e.target.closest('[data-close]')) closeOver(); });
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeOver(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeOver();
+  if(e.key==='Enter'&&cible&&e.target===cible&&cible!==$('bgIn')){ e.preventDefault(); newLine(); } });   // Entrée valide la fenêtre
 
 /* Utilitaires */
 let tt=null;
@@ -2823,6 +2828,14 @@ function quitterGrilleSilence(){ valider(); caseChoisie=null; document.body.clas
 bgIn.onQuitte=quitterGrilleSilence;
 bgIn.onEntree=()=>{ deplacer(0,1); };
 bgIn.addEventListener('pointerdown',()=>{ bgIn.remplacer=false; });
+// Au clavier de l'ordinateur, comme dans Excel : Entrée descend, Tab va à droite, les flèches changent de case, Échap termine
+bgIn.addEventListener('keydown',e=>{
+  if(!caseChoisie||e.isComposing) return;
+  const va={Enter:[0,e.shiftKey?-1:1],Tab:[e.shiftKey?-1:1,0],ArrowUp:[0,-1],ArrowDown:[0,1],...(bgIn.remplacer?{ArrowLeft:[-1,0],ArrowRight:[1,0]}:{})}[e.key];
+  if(va){ e.preventDefault(); deplacer(...va); return; }
+  if(e.key==='Escape'){ e.preventDefault(); quitterGrille(); return; }
+  if(bgIn.remplacer&&!e.ctrlKey&&!e.metaKey&&(e.key.length===1||e.key==='Backspace'||e.key==='Delete')){ bgIn.value=''; bgIn.remplacer=false; }
+});
 // Recopier vers le bas : la formule suit la ligne (B2 devient B3, B4…), comme dans Excel
 function recopierBas(){
   valider(); const tb=tabCase(); if(!tb) return;
@@ -3259,6 +3272,24 @@ function clavier(v){
   D.addEventListener('pointermove',e=>{ if(d0!==null&&e.clientY-d0>30){ d0=null; clavier(false); } });
   ['pointerup','pointercancel'].forEach(n=>D.addEventListener(n,()=>{ d0=null; }));
 })();
+
+/* ===================== Jamais le clavier du téléphone par-dessus celui de l'appli ===================== */
+// inputmode="none" suffit presque toujours, mais Android l'ouvre parfois quand même en changeant de champ.
+// Le champ est donc en lecture seule le temps de prendre le curseur (Android n'ouvre rien), puis redevient normal.
+if(!ORDI){
+  const sansClavier=x=>x&&x.matches&&x.matches('[inputmode="none"]')?x:null;
+  const verrou=x=>{ x.readOnly=true; clearTimeout(x.verrouT); x.verrouT=setTimeout(()=>{ x.readOnly=false; },350); };
+  document.addEventListener('pointerdown',e=>{ const x=sansClavier(e.target); if(x) verrou(x); },true);
+  const foc=HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus=function(o){ if(sansClavier(this)&&document.activeElement!==this) verrou(this); return foc.call(this,o); };
+  // malgré tout ouvert (l'écran rétrécit d'un coup) : on le referme
+  let haut=window.visualViewport?visualViewport.height:innerHeight, larg=innerWidth;
+  const voir=()=>{ const h=window.visualViewport?visualViewport.height:innerHeight, a=sansClavier(document.activeElement);
+    if(innerWidth!==larg||h>haut){ larg=innerWidth; haut=h; return; }
+    if(a&&haut-h>150&&Date.now()-(voir.t||0)>600){ voir.t=Date.now(); try{ navigator.virtualKeyboard&&navigator.virtualKeyboard.hide(); }catch(e){}
+      clearTimeout(a.verrouT); a.readOnly=true; setTimeout(()=>{ a.readOnly=false; },700); } };
+  (window.visualViewport||window).addEventListener('resize',voir);
+}
 
 /* ===================== Touche retour du téléphone ===================== */
 // Elle ferme ce qui est ouvert, puis cache le clavier. Renvoie false s'il n'y a plus rien à fermer :
