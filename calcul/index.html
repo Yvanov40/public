@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .app{height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column}
 .main{flex:1;display:flex;flex-direction:column;min-height:0}
 .panel{display:flex;flex-direction:column}
-/* ===== Designs complets (Réglages › Apparence › Design) ===== */
+/* ===== Designs complets (Réglages › Style) ===== */
 html[data-design="nuit"] body{background:radial-gradient(120% 70% at 50% 0%,#14465A 0%,#0C2D39 55%,#082029 100%) !important}
 html[data-design="nuit"] .top{background:transparent !important;padding:12px 12px 10px !important}
 html[data-design="nuit"] .tab[aria-current="true"]{background:linear-gradient(135deg,#D9B466,#A57D2F) !important;color:#0C2D39 !important;box-shadow:0 4px 14px rgb(165 125 47 / .35) !important;font-weight:600 !important}
@@ -140,11 +140,6 @@ html[data-design="foret"] .tbltitre .tblnom{color:#F3F1E4 !important}
 html[data-design="foret"] .tbltitre .addrow{background:#F3F1E4 !important;color:#1F3A2D !important}
 html[data-design="foret"] .tbl th{border-bottom:1px solid #2F5D46 !important}
 html[data-design="foret"] .tbl tr.tot td{color:#C8553D !important}
-html[data-design] .designs{display:grid}
-.designs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 4px}
-.designs button{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;border-radius:14px;font-size:14px;font-weight:600;text-align:left;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .35)}
-.designs button[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent)}
-.designs i{display:flex;gap:5px}.designs i span{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .4)}
 /* Clavier caché en faisant défiler la feuille ; il revient en touchant une ligne ou le bouton */
 #kbRetour{position:fixed;right:14px;bottom:calc(14px + var(--bandeau-bas,env(safe-area-inset-bottom,0px)));z-index:15;display:none;align-items:center;gap:6px;padding:11px 15px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .22)}
 #kbRetour svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
@@ -229,6 +224,9 @@ body.grille .panel .display{display:none}
 #barreGrille button{flex:1 1 13%;order:3;height:calc(var(--kh) * .8);border-radius:var(--kr);background:var(--key-op);font-size:17px;font-weight:600;color:var(--key-ink,var(--ink))}
 #barreGrille button[data-g="fermer"]{flex:0 0 42px;order:2;height:42px}
 body.grille .rac{display:none}   /* les flèches prennent la place de la rangée de raccourcis */
+.tbl th[data-col]{cursor:grab;touch-action:pan-x pan-y;-webkit-touch-callout:none;user-select:none}
+.tbl.deplace{user-select:none}
+.tbl .portee{position:relative;z-index:3;background:color-mix(in srgb, var(--accent) 16%, var(--surface));box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent)}
 .tbl .cell.vide{min-height:2.6em;background:color-mix(in srgb, var(--key-op) 45%, transparent)}
 .tbl table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--rule);padding:0}
@@ -380,7 +378,9 @@ body.tuiles .panel > :not(#tiles){filter:blur(5px) saturate(.9);opacity:.55;tran
 .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .preset{border-radius:16px;padding:9px 9px 10px;text-align:left;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .3),0 2px 8px rgb(0 0 0 / .06);display:flex;flex-direction:column;gap:7px}
 .preset[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent),0 2px 8px rgb(0 0 0 / .06)}
-.preset>b{font-size:13.5px;font-weight:600;padding:0 2px}
+.preset{position:relative}
+.preset>b{font-size:13.5px;font-weight:600;padding:3px 8px;border-radius:8px;align-self:flex-start;max-width:100%}
+.preset .anime{position:absolute;right:15px;top:12px;font:500 10px/1 system-ui,sans-serif;opacity:.72}
 .preset .pv{display:flex;flex-direction:column;padding:6px 8px 7px;gap:3px;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .18);overflow:hidden}
 .preset .pvt{font-size:10.5px;font-weight:600;padding:2px 4px;border-radius:3px}
 .preset .pvl{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;padding:2px 4px}
@@ -472,8 +472,8 @@ html[data-design="registre"],html[data-design="foret"]{--d1:transparent;--d2:tra
 .k.down,.k.frappe{transform:scale(.93);transition-duration:.05s}
 .onde{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:currentColor;pointer-events:none;opacity:0}
 .big>span,.big>span>span{display:inline-block;white-space:pre}
-.tab,.icon,.tile,.btn,.menu button,.seg button,.designs button,.preset{transition:transform .2s var(--ressort),background-color .2s,box-shadow .2s,color .2s}
-.tab:active,.icon:active,.btn:active,.menu button:active,.tile:active,.designs button:active,.preset:active{transform:scale(.95)}
+.tab,.icon,.tile,.btn,.menu button,.seg button,.preset{transition:transform .2s var(--ressort),background-color .2s,box-shadow .2s,color .2s}
+.tab:active,.icon:active,.btn:active,.menu button:active,.tile:active,.preset:active{transform:scale(.95)}
 .ex:focus-visible{outline:none}   /* la ligne active est déjà colorée, avec un trait à gauche */
 .row{position:relative;transition:background-color .2s}
 .row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);transform:scaleY(0);transition:transform .28s var(--ressort)}
@@ -510,7 +510,7 @@ body.ouverture .kbd .k{animation:eclot .42s var(--ressort) backwards;animation-d
 @media (hover:hover) and (pointer:fine){
   .k:hover:not(.down):not(.frappe){transform:translateY(-2px);filter:brightness(1.05)}
   .icon:hover,.tab:hover{transform:translateY(-1px)} .icon:hover{color:var(--ink)}
-  .tile:hover,.designs button:hover,.preset:hover{transform:translateY(-2px)}
+  .tile:hover,.preset:hover{transform:translateY(-2px)}
   .row:hover:not(.on):not(.sel):not(.head){background-color:color-mix(in srgb, var(--accent) 4%, transparent)}
 }
 /* Grand écran : la feuille à gauche, le clavier à droite */
@@ -529,10 +529,6 @@ body.ouverture .kbd .k{animation:eclot .42s var(--ressort) backwards;animation-d
 /* Réglage « Aucune », ou téléphone réglé sur « réduire les animations » */
 html[data-anim="aucune"] *,html[data-anim="aucune"] *::before,html[data-anim="aucune"] *::after{animation-duration:.01ms !important;animation-delay:0s !important;transition-duration:.01ms !important}
 html[data-anim="aucune"] .k.hold::after,html[data-anim="aucune"] .tile.hold::after{transition-duration:.6s !important}
-/* cartes des designs : un aperçu du décor */
-.designs button.vivant{position:relative;overflow:hidden;isolation:isolate}
-.designs button.vivant::before{content:"";position:absolute;inset:-60%;z-index:-1;background:conic-gradient(from 0deg,var(--v1),var(--v2),var(--v3),var(--v1));opacity:.75;filter:blur(18px);animation:tourne 9s linear infinite}
-@keyframes tourne{to{transform:rotate(1turn)}}
 
 /* Aurore : nuit polaire, voiles de lumière, verre sombre */
 html[data-design="aurore"]{--d1:rgb(56 255 190 / .42);--d2:rgb(74 120 255 / .5);--d3:rgb(196 72 255 / .4)}
@@ -987,12 +983,15 @@ const ALIAS = {somme:'sum',sum:'sum',moy:'avg',moyenne:'avg',avg:'avg',min:'min'
   puissance:'pow',pow:'pow',ttc:'ttc',ht:'ht',tva:'tva',evol:'evol',si:'if',if:'if',
   mensualite:'pmt','mensualité':'pmt',cout:'cost','coût':'cost',capital:'cap',vf:'fv',va:'pv',
   interets:'cumint','intérêts':'cumint',crd:'crd',
+  interetsannee:'intan','intérêtsannée':'intan',capitalannee:'capan','capitalannée':'capan',annuiteannee:'annan','annuitéannée':'annan',resteannee:'resan','resteannée':'resan',
   ir:'ir',tmi:'tmi',parts:'parts',ifi:'ifi',pfu:'pfu',ps:'ps',
   succ:'succ',succpe:'succpe',succape:'succape',succfrere:'succfrere',succneveu:'succneveu',succtiers:'succtiers',succconjoint:'succconj',
   don:'don',donation:'don',donpe:'donpe',donape:'donape',donconjoint:'donconj',donfrere:'donfrere',donneveu:'donneveu',dontiers:'dontiers',
   usufruit:'usuf',np:'np'};
-const FISCAL = new Set(['cumint','crd','ir','ifi','pfu','ps','succ','succpe','succape','succfrere','succneveu','succtiers','succconj','don','donpe','donape','donconj','donfrere','donneveu','dontiers','usuf','np','pmt','cost','cap']);
+const FISCAL = new Set(['cumint','crd','intan','capan','annan','resan','ir','ifi','pfu','ps','succ','succpe','succape','succfrere','succneveu','succtiers','succconj','don','donpe','donape','donconj','donfrere','donneveu','dontiers','usuf','np','pmt','cost','cap']);
 let PREF_TVA = 20, PREF_PARTS = 1;
+function pretAnnee(a,nom){ need(a,5,nom); const N=Math.round(num(a[2])*12), k=Math.round(num(a[3])-num(a[4])), m1=a[5]===undefined?12:Math.round(num(a[5]));
+  const f=k<0?0:Math.min(N,m1+12*k), d=k<=0?1:m1+12*(k-1)+1; return {C:num(a[0]),N,d,f,m:FN.pmt(a)}; }
 const FN = {
   sum:a=>flat(a).reduce((s,x)=>s+x,0),
   avg:a=>{const f=flat(a); if(!f.length) throw new Error('Moyenne de rien'); return f.reduce((s,x)=>s+x,0)/f.length;},
@@ -1018,6 +1017,11 @@ const FN = {
     let crd=C, s=0; for(let k=1;k<=f;k++){ const i=crd*r; if(k>=d) s+=i; crd-=m-i; } return s;},
   crd:a=>{need(a,4,'crd'); const C=num(a[0]), r=pctArg(a[1])/1200, N=Math.round(num(a[2])*12), k=Math.min(N,Math.max(0,Math.round(num(a[3]))));
     const m=r? C*r/(1-(1+r)**-N) : C/N; return r? Math.max(0,C*(1+r)**k-m*((1+r)**k-1)/r) : Math.max(0,C-m*k);},
+  // Emprunt, année par année : (capital; taux; durée; année; 1re année; mois payés la 1re année)
+  intan:a=>{ const p=pretAnnee(a,'interetsannee'); return p.f<p.d?0:FN.cumint([p.C,a[1],a[2],p.d,p.f]); },
+  capan:a=>{ const p=pretAnnee(a,'capitalannee'); return p.f<p.d?0:p.m*(p.f-p.d+1)-FN.cumint([p.C,a[1],a[2],p.d,p.f]); },
+  annan:a=>{ const p=pretAnnee(a,'annuiteannee'); return p.f<p.d?0:p.m*(p.f-p.d+1); },
+  resan:a=>{ const p=pretAnnee(a,'resteannee'); return p.f<1||p.f>=p.N?0:FN.crd([p.C,a[1],a[2],p.f]); },
   fv:a=>{need(a,3,'vf'); return num(a[0])*(1+pctArg(a[1])/100)**num(a[2]);},
   pv:a=>{need(a,3,'va'); return num(a[0])/(1+pctArg(a[1])/100)**num(a[2]);},
   ir:a=>{need(a,1,'ir'); return impotIR(num(a[0]), a[1]===undefined?PREF_PARTS:num(a[1]), a[2]===undefined?0:num(a[2]));},
@@ -1053,6 +1057,10 @@ const SIG={
   cost:[['capital emprunté','taux annuel en %','durée en années'],'cout(250 000; 3,4%; 20) : total des intérêts'],
   cap:[['mensualité','taux annuel en %','durée en années'],'capital(1 200; 3,4%; 25) : somme empruntable'],
   cumint:[['capital emprunté','taux annuel en %','durée en années','du mois n°','au mois n°'],'interets(250 000; 3,4%; 20; 1; 12) : intérêts de la 1re année'],
+  intan:[['capital emprunté','taux annuel en %','durée en années','année','1re année du prêt','mois payés la 1re année (facultatif, 12)'],'interetsannee(250 000; 3,4%; 20; 2027; 2026) : intérêts payés en 2027'],
+  capan:[['capital emprunté','taux annuel en %','durée en années','année','1re année du prêt','mois payés la 1re année (facultatif, 12)'],'capitalannee(250 000; 3,4%; 20; 2027; 2026) : capital remboursé en 2027'],
+  annan:[['capital emprunté','taux annuel en %','durée en années','année','1re année du prêt','mois payés la 1re année (facultatif, 12)'],'annuiteannee(250 000; 3,4%; 20; 2027; 2026) : total payé en 2027'],
+  resan:[['capital emprunté','taux annuel en %','durée en années','année','1re année du prêt','mois payés la 1re année (facultatif, 12)'],'resteannee(250 000; 3,4%; 20; 2027; 2026) : reste dû fin 2027'],
   crd:[['capital emprunté','taux annuel en %','durée en années','après le mois n°'],'crd(250 000; 3,4%; 20; 60) : reste dû après 5 ans'],
   fv:[['capital placé','taux annuel en %','durée en années'],'vf(10 000; 3%; 8)'],
   pv:[['montant futur','taux annuel en %','durée en années'],'va(15 000; 3%; 8)'],
@@ -2128,7 +2136,7 @@ const TILES=[
   ['Impôt et fiscalité','IR, TMI, IFI, flat tax',[['Impôt sur le revenu','ir(','revenu ; parts'],['Taux marginal','tmi(','revenu ; parts'],['Nombre de parts','parts(','couple 1/0 ; enfants'],['IFI','ifi(','patrimoine net'],['Flat tax 31,4 %','pfu(','montant'],['Prélèv. sociaux','ps(','montant ; taux']]],
   ['Successions','abattements, usufruit',[['Enfant','succ(','abattement 100 000 €'],['Petit-enfant','succpe(','qui hérite directement : 1 594 €'],['Arrière-petit-enfant','succape(','abattement 1 594 €'],['Conjoint, Pacs','succconjoint(','exonéré'],['Frère, sœur','succfrere(','abattement 15 932 €'],['Neveu, nièce','succneveu(','abattement 7 967 €'],['Sans lien','succtiers(','1 594 €, puis 60 %'],['Nue-propriété','np(','valeur ; âge'],['Usufruit','usufruit(','valeur ; âge']]],
   ['Donations','enfants, conjoint, autres',[['Enfant','donation(','abattement 100 000 €'],['Petit-enfant','donpe(','abattement 31 865 €'],['Arrière-petit-enfant','donape(','abattement 5 310 €'],['Conjoint, Pacs','donconjoint(','abattement 80 724 €'],['Frère, sœur','donfrere(','abattement 15 932 €'],['Neveu, nièce','donneveu(','abattement 7 967 €'],['Sans lien','dontiers(','aucun abattement, 60 %'],['Nue-propriété','np(','valeur ; âge']]],
-  ['Crédit et placement','mensualité, intérêts',[['Intérêts par année','@interets','remplit une ligne par année'],['Mensualité','mensualite(','capital ; taux ; années'],['Intérêts sur une période','interets(','capital ; taux ; années ; mois'],['Capital restant dû','crd(','capital ; taux ; années ; mois'],['Coût du crédit','cout(','capital ; taux ; années'],['Capacité d’emprunt','capital(','mensualité ; taux ; années'],['Valeur future','vf(','capital ; taux ; années'],['Valeur actuelle','va(','montant ; taux ; années']]],
+  ['Crédit et placement','mensualité, intérêts',[['Intérêts par année','@interets','nouveau bloc ou tableau existant'],['Mensualité','mensualite(','capital ; taux ; années'],['Intérêts sur une période','interets(','capital ; taux ; années ; mois'],['Capital restant dû','crd(','capital ; taux ; années ; mois'],['Coût du crédit','cout(','capital ; taux ; années'],['Capacité d’emprunt','capital(','mensualité ; taux ; années'],['Valeur future','vf(','capital ; taux ; années'],['Valeur actuelle','va(','montant ; taux ; années']]],
   ['Pourcentages et TVA','TTC, HT, évolution',[['Prix TTC','ttc(','HT ; taux'],['Prix HT','ht(','TTC ; taux'],['Montant de TVA','tva(','HT ; taux'],['Évolution en %','evol(','départ ; arrivée'],['Pourcentage de','% de ','15% de 80']]],
   ['Tableur','somme, total, si',[['Somme','somme(','valeurs ou L1:L5'],['Moyenne','moy(','valeurs ou L1:L5'],['Minimum','min(','valeurs'],['Maximum','max(','valeurs'],['Total du bloc','total','lignes au-dessus'],['Condition','si(','test ; oui ; non'],['Arrondi','arrondi(','nombre ; décimales'],['Titre','# ','coupe les totaux']]],
   ['Maths','racine, puissance',[['Racine','racine(','nombre'],['Puissance','^','2^10'],['Valeur absolue','abs(','nombre'],['Reste','mod ','17 mod 5'],['Pi','pi','3,14159…']]]
@@ -2185,39 +2193,75 @@ function renderTiles(){
 
 /* ===================== Intérêts par année ===================== */
 const nfIn=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:6});
-function openInterets(){
-  $('formTitle').textContent='Intérêts par année';
+// Les champs acceptent un nombre ou le nom d'une variable de la feuille (emprunt, taux…)
+let intOpts={cible:'',quoi:{intan:true}};
+const COLS_PRET=[['intan','Intérêts','interetsannee'],['capan','Capital remboursé','capitalannee'],['annan','Annuité','annuiteannee'],['resan','Reste dû','resteannee']];
+const tabsAnnuels=()=>tabs.filter(t=>t.annuel&&t.annees.length&&t.cols.length);
+function openInterets(tbVoulu){
+  const T=tabsAnnuels(), dansTab=caseChoisie?tabCase():null, choix=tbVoulu||(dansTab&&dansTab.annuel?dansTab:null);
+  intOpts.cible=choix?String(T.indexOf(choix)):T.length&&tbVoulu===undefined?'0':'';
+  if(document.body.classList.contains('grille')) quitterGrille();
+  $('formTitle').textContent='Intérêts année par année';
   const B=$('formBody'); B.innerHTML='';
-  const yr=new Date().getFullYear();
-  const f=(lab,sub,val,id,mode)=>el('label',null,el('span',null,lab,sub?el('small',{textContent:sub}):null),el('input',{id,className:'clav',value:val,inputMode:'none',autocomplete:'off'}));
-  B.append(
-    f('Capital emprunté','en euros','250 000','fiC'),
-    f('Taux annuel','en %, hors assurance','3,4','fiT'),
-    f('Durée','en années','20','fiN'),
-    f('Mois remboursés la 1re année','de 1 à 12 (ex. 8 si la 1re échéance est en mai)','12','fiM','numeric'),
-    f('Première année','',String(yr),'fiY','numeric'),
-    el('p',{className:'note',textContent:'Ajoute un bloc « Emprunt » (capital, taux, durée, mensualité) puis une ligne d’intérêts par année avec son total. Ensuite, sélectionnez les lignes d’intérêts et combinez-les avec votre loyer net pour obtenir le résultat de chaque année.'}),
-    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter les lignes',on:{click:addInterets}}))
-  );
-  showOver('formOver');
+  const V=new Set(results.filter(r=>r&&r.kind==='value'&&r.name).map(r=>r.name)), va=(n,d)=>V.has(n)?n:d, yr=new Date().getFullYear();
+  const f=(lab,sub,val,id)=>el('label',null,el('span',null,lab,sub?el('small',{textContent:sub}):null),el('input',{id,className:'clav',value:val,inputMode:'none',autocomplete:'off',autocapitalize:'off',spellcheck:false}));
+  let dernier=null; const an=el('div'), plus=el('div'), note=el('p',{className:'note'});
+  const segT=el('div',{className:'seg',style:'margin:0 0 6px'},...[...T.map((t,i)=>[String(i),t.nom||'Tableau par année']),['','Nouveau bloc']].map(([k,t])=>el('button',{type:'button',textContent:t,'data-c':k,on:{click:()=>{ intOpts.cible=k; maj(); }}})));
+  const bascule=(lab,on,fn)=>el('button',{className:'toggle',type:'button','aria-pressed':String(on),on:{click:e=>{ const v=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',String(v)); fn(v); }}},el('span',{textContent:lab}),el('i'));
+  const maj=()=>{ const t=intOpts.cible===''?null:T[+intOpts.cible]; [...segT.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===intOpts.cible)));
+    plus.hidden=!t; $id('fiY').value=va('debutpret',String(t?t.annees[0]:yr)); prol.hidden=!t||!!t.auto;
+    note.textContent=t?'Une colonne par choix, calculée pour chaque année du tableau (0 en dehors du prêt). Le capital, le taux et la durée deviennent des variables au-dessus du tableau : changez-les, tout suit.':'Ajoute un bloc « Emprunt » puis une ligne d’intérêts par année, avec son total.'; };
+  const $id=id=>B.querySelector('#'+id);
+  const prol=bascule('Ajouter au tableau les années qui manquent jusqu’à la fin du prêt',false,v=>{ intOpts.prolonge=v; }); intOpts.prolonge=false;
+  plus.append(el('h3',{textContent:'Colonnes à ajouter',style:'margin:14px 0 2px'}),...COLS_PRET.map(([k,n])=>bascule(n+(k==='resan'?' en fin d’année':''),!!intOpts.quoi[k],v=>{ intOpts.quoi[k]=v; })),prol);
+  B.append(...(T.length?[el('h3',{textContent:'Où ?',style:'margin:0 0 6px'}),segT]:[]),
+    f('Capital emprunté','en euros',va('emprunt','250 000'),'fiC'), f('Taux annuel','en %, hors assurance',va('taux','3,4'),'fiT'), f('Durée','en années',va('duree','20'),'fiN'),
+    f('Première année du prêt','',String(yr),'fiY'), f('Mois payés la 1re année','de 1 à 12 (8 si la 1re échéance est en mai)','12','fiM'),
+    chipsVariables(n=>{ const e=dernier||$id('fiC'); e.value=n; e.focus(); }), plus, note,
+    el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter',on:{click:addInterets}})));
+  B.querySelectorAll('input.clav').forEach(e=>e.addEventListener('focus',()=>{ dernier=e; }));
+  maj(); showOver('formOver');
 }
 function addInterets(){
-  const rd=id=>parseFloat($(id).value.replace(/[\s\u00a0\u202f]/g,'').replace(',','.'));
-  const C=rd('fiC'), t=rd('fiT'), n=rd('fiN'), m1=Math.round(rd('fiM')), y0=Math.round(rd('fiY'));
-  if(!(C>0)||!(t>=0)||!(n>0)||!(m1>=1&&m1<=12)||!(y0>1900)){ toast('Vérifiez les valeurs : capital, taux, durée, mois de 1 à 12, année'); return; }
-  const s=cur(), used=new Set(); s.lines.forEach(l=>{ const m=l.match(/(?:^|:)\s*([\p{L}_][\p{L}\d_]*)\s*=(?!=)/u); if(m) used.add(m[1].toLowerCase()); });
-  let k=''; while(used.has('emprunt'+k)||used.has('taux'+k)||used.has('duree'+k)) k=(+k||1)+1;
-  const E='emprunt'+k, T='taux'+k, D='duree'+k, N=Math.round(n*12);
-  const out=['# Emprunt'+(k?' '+k:''),E+' = '+nfIn(C),T+' = '+nfIn(t)+'%',D+' = '+nfIn(n),'Mensualité : mensualite('+E+'; '+T+'; '+D+')','# Intérêts par année'];
-  let a=1, y=y0;
-  while(a<=N){ const b=Math.min(N, a===1?m1:a+11), mois=b-a+1;
-    out.push('Intérêts '+y+(mois<12?' ('+mois+' mois)':'')+' : interets('+E+'; '+T+'; '+D+'; '+a+'; '+b+')'); a=b+1; y++; }
+  const s=cur(), vars=new Map(); results.forEach(r=>{ if(r&&r.kind==='value'&&r.name) vars.set(r.name,r); });
+  const lit=id=>{ const t=$(id).value.trim(), v=vars.get(t.toLowerCase()); return v?{nom:t.toLowerCase(),v:v.isPct?v.display:v.value}:{v:parseFloat(t.replace(/[\s\u00a0\u202f€%]/g,'').replace(',','.'))}; };
+  const C=lit('fiC'), t=lit('fiT'), n=lit('fiN'), Y=lit('fiY'), M=lit('fiM'), m1=Math.round(M.v), y0=Math.round(Y.v);
+  if(!(C.v>0)||!(t.v>=0)||!(n.v>0&&n.v<=60)||!(m1>=1&&m1<=12)||!(y0>1900&&y0<2100)){ toast('Vérifiez les valeurs : capital, taux, durée, mois de 1 à 12, année'); return; }
+  const used=new Set(vars.keys()); s.lines.forEach(l=>{ const m=l.match(/(?:^|:)\s*([\p{L}_][\p{L}\d_]*)\s*=(?!=)/u); if(m) used.add(m[1].toLowerCase()); });
+  let k=''; while([!C.nom&&'emprunt',!t.nom&&'taux',!n.nom&&'duree',!Y.nom&&'debutpret'].some(b=>b&&used.has(b+k))) k=(+k||1)+1;
+  const E=C.nom||'emprunt'+k, TX=t.nom||'taux'+k, D=n.nom||'duree'+k, DP=Y.nom||'debutpret'+k, N=Math.round(n.v*12);
+  const tete=[...(C.nom?[]:[E+' = '+nfIn(C.v)+' €']),...(t.nom?[]:[TX+' = '+nfIn(t.v)+'%']),...(n.nom?[]:[D+' = '+nfIn(n.v)])];
+  const tb=intOpts.cible===''?null:tabsAnnuels()[+intOpts.cible];
+  undoLines={id:s.id,lines:s.lines.slice()};
+  if(tb){
+    const quoi=COLS_PRET.filter(([c])=>intOpts.quoi[c]); if(!quoi.length){ toast('Choisissez au moins une colonne à ajouter'); return; }
+    if(!Y.nom) tete.push(DP+' = '+y0);
+    if(tete.length) tete.unshift('# Emprunt'+(k?' '+k:''));
+    const pris=new Set(tb.cols.map(c=>c.nom.toLowerCase())), out=[], noms=[];
+    quoi.forEach(([c,nom,fn])=>{ let x=nom, i=2; while(pris.has(x.toLowerCase())) x=nom+' prêt '+(i++); pris.add(x.toLowerCase()); noms.push(x);
+      out.push('# '+x,...tb.annees.map(y=>etiquette(tb,x,y)+' : '+fn+'('+E+'; '+TX+'; '+D+'; '+y+'; '+DP+(m1<12?'; '+m1:'')+')'),...(c==='resan'?[]:['Total : total'])); });
+    const h0=tb.auto?Math.min(...tb.cache):tb.h;
+    if(s.lines[tb.fin+1]===undefined) out.push('');
+    insertLines(tb.fin+1,out);
+    if(tete.length) insertLines(h0,[...tete,'']);
+    if(intOpts.prolonge&&!tb.auto){
+      results=computeSheet(s.lines); const h=h0+(tete.length?tete.length+1:0), der=y0+(N>m1?Math.ceil((N-m1)/12):0);
+      for(let y=tb.annees[tb.annees.length-1]+1;y<=der;y++){ const nt=tablesDe(s,results).find(x=>x.h===h); if(!nt) break; ajouterRang(nt,y,true); }
+    }
+    closeOver(); active=s.lines.length-1; save(); renderRows();
+    annulable(s,noms.length>1?noms.length+' colonnes ajoutées':'Colonne « '+noms[0]+' » ajoutée'); return;
+  }
+  const out=['# Emprunt'+(k?' '+k:''),...tete,'Mensualité : mensualite('+E+'; '+TX+'; '+D+')','# Intérêts par année']; let a=1, y=y0, nb=0;
+  while(a<=N){ const b=Math.min(N, a===1?m1:a+11), mois=b-a+1; nb++;
+    out.push('Intérêts '+y+(mois<12?' ('+mois+' mois)':'')+' : interets('+E+'; '+TX+'; '+D+'; '+a+'; '+b+')'); a=b+1; y++; }
   out.push('Total des intérêts : total');
   let at=active>=0?active:s.lines.length-1;
+  const dans=tabs.find(x=>x.cache.has(at)); if(dans) at=dans.fin;   // jamais au milieu d'un tableau
   if(s.lines[at] && s.lines[at].trim()===''){ s.lines.splice(at,1); shiftRefs(s.lines,at,-1); } else at++;
+  if(dans) out.unshift('');
   insertLines(at,out); active=at+out.length-1;
   closeOver(); save(); renderRows(); focusRow(active);
-  toast((out.length-7)+' années ajoutées');
+  annulable(s,nb+' années ajoutées');
 }
 const OPS=new Set(['+','*','/','^','%']);
 function renderRac(){
@@ -2519,7 +2563,7 @@ const FX=[
   ['Comme un tableur',[['loyer = 850','crée une variable'],['loyer / 30','réutilise-la'],['L2 × 12','résultat de la ligne 2'],['somme(L1:L5)','plage de lignes'],['moy(12; 15; 9)','arguments séparés par ;'],['min(L1:L5)','aussi max(…), nb(…)'],['total','additionne le bloc au-dessus'],['ans × 2','dernier résultat'],['Courses : 45 + 12,30','étiquette avant « : »'],['# Vacances','titre, coupe les totaux']]],
   ['Conditions',[['si(L2 > 1000; L2 × 10%; 0)','si … alors … sinon'],['si(L2 >= 1000 et L2 < 5000; 1; 0)','et, ou'],['L1 = L2','vrai = 1, faux = 0 ; aussi <>, <=, >=']]],
   ['Mes fonctions',[['marge(x) = x × 1,35','crée une fonction'],['marge(200)','utilise-la partout dans la feuille'],['prix(ht; remise) = ttc(ht − remise%)','plusieurs paramètres']]],
-  ['Crédit et placement',[['mensualite(250 000; 3,4%; 20)','mensualite(capital; taux annuel %; durée en années)'],['interets(250 000; 3,4%; 20; 1; 12)','interets(capital; taux %; années; du mois; au mois) : intérêts payés'],['crd(250 000; 3,4%; 20; 60)','crd(capital; taux %; années; mois) : capital restant dû'],['cout(250 000; 3,4%; 20)','cout(capital; taux %; années) : total des intérêts'],['capital(1 200; 3,4%; 25)','capital(mensualité; taux %; années) : somme empruntable'],['vf(10 000; 3%; 8)','vf(capital; taux %; années) : valeur future'],['va(15 000; 3%; 8)','va(montant futur; taux %; années) : valeur actuelle']]],
+  ['Crédit et placement',[['mensualite(250 000; 3,4%; 20)','mensualite(capital; taux annuel %; durée en années)'],['interets(250 000; 3,4%; 20; 1; 12)','interets(capital; taux %; années; du mois; au mois) : intérêts payés'],['interetsannee(250 000; 3,4%; 20; 2027; 2026)','intérêts payés en 2027 pour un prêt commencé en 2026 (6e valeur : mois payés la 1re année)'],['capitalannee(250 000; 3,4%; 20; 2027; 2026)','capital remboursé en 2027'],['resteannee(250 000; 3,4%; 20; 2027; 2026)','reste dû fin 2027'],['crd(250 000; 3,4%; 20; 60)','crd(capital; taux %; années; mois) : capital restant dû'],['cout(250 000; 3,4%; 20)','cout(capital; taux %; années) : total des intérêts'],['capital(1 200; 3,4%; 25)','capital(mensualité; taux %; années) : somme empruntable'],['vf(10 000; 3%; 8)','vf(capital; taux %; années) : valeur future'],['va(15 000; 3%; 8)','va(montant futur; taux %; années) : valeur actuelle']]],
   ['Impôt sur le revenu 2026',[['ir(45 000; 1)','ir(revenu; parts) : personne seule, 1 part'],['ir(90 000; 3)','couple avec 2 enfants : 3 parts'],['ir(40 000; 2; 1)','3e valeur 1 : personne seule (base 1 part)'],['tmi(90 000; 3)','tmi(revenu; parts) : tranche marginale'],['parts(1; 3)','parts : couple (1) ou seul (0), nombre d’enfants'],['pfu(10 000)','flat tax 31,4 % (12,8 % + 18,6 %)'],['ps(10 000)','prélèvements sociaux 18,6 % ; ps(x; 17,2%) pour le foncier']]],
   ['Successions',[['succ(400 000)','enfant : abattement 100 000 €, barème 5 à 45 %'],['succ(400 000; 0)','2e valeur : abattement encore disponible'],['succpe(80 000)','petit-enfant qui hérite directement : 1 594 € (s’il remplace son parent décédé : succ avec sa part des 100 000 €)'],['succape(50 000)','arrière-petit-enfant : 1 594 €'],['succconjoint(500 000)','conjoint ou partenaire de Pacs : exonéré'],['succfrere(200 000)','frère ou sœur : 15 932 €, 35 % puis 45 %'],['succneveu(100 000)','neveu ou nièce : 7 967 €, 55 %'],['succtiers(50 000)','sans lien : 1 594 €, 60 %'],['np(300 000; 72)','nue-propriété selon l’âge de l’usufruitier'],['usufruit(300 000; 72)','valeur de l’usufruit (art. 669)']]],
   ['Donations',[['donation(150 000)','enfant : abattement 100 000 €, barème 5 à 45 %'],['donation(150 000; 40 000)','2e valeur : abattement encore disponible (donations de moins de 15 ans)'],['donpe(50 000)','petit-enfant : 31 865 €'],['donape(20 000)','arrière-petit-enfant : 5 310 €'],['donconjoint(150 000)','conjoint ou Pacs : 80 724 €, barème entre époux'],['donfrere(50 000)','frère ou sœur : 15 932 €, 35 % puis 45 %'],['donneveu(30 000)','neveu ou nièce : 7 967 €, 55 %'],['dontiers(20 000)','sans lien : aucun abattement, 60 %']]],
@@ -2552,7 +2596,53 @@ $('fxSearch').addEventListener('input',e=>renderFx(e.target.value));
 /* ===================== Panneau Réglages ===================== */
 function seg(opts,val,fn){ return el('div',{className:'seg'},...opts.map(([v,n])=>el('button',{type:'button',textContent:n,'aria-pressed':String(String(val)===String(v)),on:{click:()=>{ fn(v); }}}))); }
 function setPref(k,v){ state.prefs[k]=v; save(); applyPrefs(); refresh(); renderSettings(); }
-const setOpen=new Set(['Apparence']);
+const setOpen=new Set(['Style']);
+// Tous les styles au même endroit : les designs complets et les thèmes réglables, avec le même aperçu
+const MASQUES=['Nuit dorée'];   // doublons d'un autre style : plus proposés, mais ils marchent encore
+const CLES_STYLE=[...new Set(PRESETS.flatMap(x=>Object.keys(x[1])))].concat('headc').filter((k,i,t)=>t.indexOf(k)===i);
+const themeActif=P=>PRESETS.find(([,pr])=>Object.keys(pr).every(k=>P[k]===pr[k])&&(('headc' in pr)||!P.headc));
+const photoStyle=P=>Object.fromEntries(CLES_STYLE.map(k=>[k,P[k]]));
+let filtreStyle='tous';
+const ambOf=pr=>{ const a=pr.ambiance==='auto'?'brume':pr.ambiance; return hexOk(pr.bgc||'')?fondPerso(pr.bgc):(AMB[a]||AMB.brume); };
+function choisirStyle(design,reglages,nom){
+  const P=state.prefs;
+  if(!themeActif(P)) P.perso=photoStyle(P);   // des couleurs choisies à la main : on les garde
+  if(reglages) Object.assign(P,{headc:''},reglages);
+  P.design=design; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Style « '+nom+' »');
+}
+function galerie(){
+  const P=state.prefs, act=themeActif(P), perso=!act?photoStyle(P):P.perso;
+  const L=[...Object.entries(DESIGNS).map(([k,d])=>({n:d.n.replace(' ✦',''),d,k,t:d.t,actif:P.design===k})),
+    ...(perso?[{n:'Mes réglages',pr:perso,t:ambOf(perso),actif:!P.design&&!act,perso:true}]:[]),
+    ...PRESETS.filter(x=>!MASQUES.includes(x[0])||(!P.design&&act===x)).map(x=>({n:x[0],pr:x[1],t:ambOf(x[1]),actif:!P.design&&act===x}))];
+  const F={tous:['Tous',()=>true],animes:['Animés',x=>!!(x.d&&x.d.v)],clairs:['Clairs',x=>!x.t.dark],sombres:['Sombres',x=>!!x.t.dark],reglables:['Réglables',x=>!!x.pr]};
+  const box=el('div'), grille=el('div',{className:'presets'}), nb=el('p',{className:'note'});
+  const seg=el('div',{className:'seg',style:'margin:0 0 10px'});
+  const montrer=()=>{
+    [...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===filtreStyle)));
+    const V=L.filter(F[filtreStyle][1]); grille.innerHTML=''; V.forEach(x=>grille.append(carteStyle(x)));
+    nb.textContent={tous:'',animes:'Le décor bouge derrière la feuille et les touches.',clairs:'',sombres:'',reglables:'Couleurs, police, papier et touches se règlent ensuite dans « Personnaliser le style ».'}[filtreStyle]; nb.hidden=!nb.textContent;
+  };
+  Object.entries(F).forEach(([k,[t]])=>seg.append(el('button',{type:'button',textContent:t,'data-f':k,on:{click:()=>{ filtreStyle=k; montrer(); }}})));
+  const hasard=el('div',{className:'btnrow',style:'margin-top:10px'},el('button',{className:'btn',type:'button',textContent:'Au hasard',on:{click:()=>{ const V=L.filter(x=>!x.actif&&F[filtreStyle][1](x)); if(V.length) appliquerCarte(V[Math.floor(Math.random()*V.length)]); }}}));
+  montrer(); box.append(seg,nb,grille,hasard); return box;
+}
+const appliquerCarte=x=>choisirStyle(x.d?x.k:'',x.pr||null,x.n);
+function carteStyle(x){
+  const t=x.t, d=x.d, pr=x.pr||{}, acc=d?d.accent:(hexOk(pr.accent)?pr.accent:'#2557E8'), hc=pr.headc||acc, f=FONTS[pr.font]||FONTS.plex;
+  const police=d?(d.font||FONTS.plex.css):f.css, rk=d?Math.min(7,parseInt(d.kr)/2.4)+'px':({rond:'6px',doux:'3px',carre:'1px'}[pr.kbr]||'4px');
+  const kc=!d&&pr.keyc==='teinte'?`color-mix(in srgb, ${acc} ${t.dark?16:9}%, ${t.key})`:!d&&pr.keyc==='contraste'?mixHex(t.ink,t.bg,t.dark?.86:.9):t.key;
+  const titre=d?`color:${t.ink};border-bottom:1px solid ${acc}`:{bandeau:`background:color-mix(in srgb, ${hc} 16%, ${t.surface});color:color-mix(in srgb, ${hc} 75%, ${t.ink})`,couleur:`color:${hc};border-bottom:1px solid ${hc}`,discret:`color:${t.muted};font-weight:500`,souligne:`border-bottom:1px solid ${t.ink}`}[pr.heads]||'';
+  const papier=d?'':{ligne:`background-image:linear-gradient(90deg,transparent 9px,color-mix(in srgb, ${t.warn} 45%, transparent) 9px 10px,transparent 10px)`,quadrille:`background-image:linear-gradient(color-mix(in srgb, ${acc} 16%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, ${acc} 16%, transparent) 1px,transparent 1px);background-size:9px 9px`,points:`background-image:radial-gradient(color-mix(in srgb, ${t.ink} 25%, transparent) 1px,transparent 1.3px);background-size:9px 9px`}[pr.paper]||'';
+  const res=d?d.res:pr.rescol==='encre'?t.ink:acc;
+  return el('button',{className:'preset',type:'button','aria-pressed':String(x.actif),'data-style':x.n,style:`background:${d&&d.v?`linear-gradient(135deg,${d.v.join(',')})`:t.bg};color:${t.ink};font-family:${police?police+', ':''}system-ui, sans-serif`,on:{click:()=>appliquerCarte(x)}},
+    el('span',{className:'pv',style:`background-color:${t.surface};border-radius:${d?rk:pr.sheetr==='rond'?'8px':'2px'};${papier}`},
+      el('span',{className:'pvt',style:titre,textContent:'Budget'}),
+      el('span',{className:'pvl',style:!d&&pr.lines==='zebre'?`background:color-mix(in srgb, ${t.ink} 5%, transparent)`:d||pr.lines==='traits'?`border-bottom:1px solid ${t.rule}`:''},el('span',{textContent:'Loyer'}),el('b',{style:`color:${res}`,textContent:'1 200 €'}))),
+    el('span',{className:'pvk'},...[kc,kc,d&&d.c3?d.c3:t.keyop,!d&&pr.enter==='sobre'?t.keyop:acc].map(c=>el('span',{style:`background:${c};border-radius:${rk}`}))),
+    el('b',{textContent:x.n,style:`background:${t.surface}`}),
+    d&&d.v?el('span',{className:'anime',textContent:'animé'}):'');
+}
 function renderSettings(){
   const P=state.prefs, body=$('setBody'), y=body.scrollTop; body.innerHTML='';
   const grp=(titre,...kids)=>{ const d=el('details',{className:'grp'},el('summary',{textContent:titre}),el('div',null,...kids));
@@ -2561,32 +2651,16 @@ function renderSettings(){
   const sw=(list,cur,fn)=>el('div',{className:'swatches'},...list.map(([n,h])=>el('button',{className:'sw',type:'button',title:n,'aria-label':n,'aria-pressed':String((cur||'').toLowerCase()===h.toLowerCase()),
       style:h?'background:'+h:'background:linear-gradient(135deg,var(--surface) 45%,var(--warn) 45% 55%,var(--surface) 55%)',on:{click:()=>fn(h)}})));
   const hexIn=(cur,lab,fn,vide)=>el('input',{className:'hex',value:cur||'',placeholder:vide?'aucune':'',maxLength:7,'aria-label':lab,on:{change:e=>{ let v=e.target.value.trim(); if(!v&&vide){ fn(''); return; } if(!v.startsWith('#')) v='#'+v; if(hexOk(v)) fn(v.toUpperCase()); else { e.target.value=cur||''; toast('Format attendu : #A57D2F'); } }}});
-  const ambOf=pr=>{ const a=pr.ambiance==='auto'?'brume':pr.ambiance; return hexOk(pr.bgc||'')?fondPerso(pr.bgc):(AMB[a]||AMB.brume); };
-  body.append(grp('Apparence',
-    el('h3',{textContent:'Design'}),
-    el('div',{className:'designs'},...[['','Classique',null],...Object.entries(DESIGNS).map(([k,d])=>[k,d.n,d])].map(([k,n,d])=>{
-      const t=d?d.t:ambOf(P), cs=d?[t.bg,d.accent,d.c3||(k==='pop'?'#FF3D7F':t.keyop)]:[t.bg,hexOk(P.accent)?P.accent:'#2557E8',t.keyop];
-      return el('button',{type:'button',className:d&&d.v?'vivant':'','aria-pressed':String((P.design||'')===k),style:`background:${t.surface};color:${t.ink}${d&&d.v?`;--v1:${d.v[0]};--v2:${d.v[1]};--v3:${d.v[2]}`:''}`,on:{click:()=>setPref('design',k)}},
-        el('span',{textContent:n}),el('i',null,...cs.map(c=>el('span',{style:'background:'+c})))); })),
-    el('div',{className:'btnrow',style:'margin:6px 0'},el('button',{className:'btn',type:'button',textContent:'Au hasard',on:{click:()=>{ const k=Object.keys(DESIGNS).filter(x=>x!==P.design); setPref('design',k[Math.floor(Math.random()*k.length)]); }}})),
+  const D0=DESIGNS[P.design];
+  body.append(grp('Style',
+    galerie(),
     el('h3',{textContent:'Animations'}),
     seg([['vives','Vives'],['douces','Douces'],['aucune','Aucune']],P.anim||'vives',v=>setPref('anim',v)),
-    el('p',{className:'note',textContent:'Vives : tout bouge, le fond aussi. Douces : le fond reste immobile, sans onde sur les touches. Aucune : tout est instantané.'}),
-    el('p',{className:'note',textContent:'Un design habille toute la calculette (couleurs, touches, tableaux). « Classique » rend la main aux thèmes et aux couleurs ci-dessous.'}),
-    el('h3',{textContent:'Thèmes tout faits'}),
-    el('div',{className:'presets'},...PRESETS.map(([n,pr])=>{ const t=ambOf(pr), hc=pr.headc||pr.accent, f=FONTS[pr.font]||FONTS.plex;
-      const actif=!P.design&&Object.keys(pr).every(k=>P[k]===pr[k])&&(('headc' in pr)||!P.headc);
-      const rk={rond:'6px',doux:'3px',carre:'1px'}[pr.kbr];
-      const kc=pr.keyc==='teinte'?`color-mix(in srgb, ${pr.accent} ${t.dark?16:9}%, ${t.key})`:pr.keyc==='contraste'?mixHex(t.ink,t.bg,t.dark?.86:.9):t.key;
-      const titre={bandeau:`background:color-mix(in srgb, ${hc} 16%, ${t.surface});color:color-mix(in srgb, ${hc} 75%, ${t.ink})`,couleur:`color:${hc};border-bottom:1px solid ${hc}`,discret:`color:${t.muted};font-weight:500`,souligne:`border-bottom:1px solid ${t.ink}`}[pr.heads];
-      const papier={ligne:`background-image:linear-gradient(90deg,transparent 9px,color-mix(in srgb, ${t.warn} 45%, transparent) 9px 10px,transparent 10px)`,quadrille:`background-image:linear-gradient(color-mix(in srgb, ${pr.accent} 16%, transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb, ${pr.accent} 16%, transparent) 1px,transparent 1px);background-size:9px 9px`,points:`background-image:radial-gradient(color-mix(in srgb, ${t.ink} 25%, transparent) 1px,transparent 1.3px);background-size:9px 9px`}[pr.paper]||'';
-      return el('button',{className:'preset',type:'button','aria-pressed':String(actif),style:`background:${t.bg};color:${t.ink};font-family:${f.css?f.css+', ':''}system-ui, sans-serif`,on:{click:()=>{ Object.assign(state.prefs,pr); state.prefs.design=''; if(!('headc' in pr)) state.prefs.headc=''; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Thème « '+n+' » appliqué'); }}},
-        el('span',{className:'pv',style:`background-color:${t.surface};border-radius:${pr.sheetr==='rond'?'8px':'2px'};${papier}`},
-          el('span',{className:'pvt',style:titre,textContent:'Budget'}),
-          el('span',{className:'pvl',style:pr.lines==='zebre'?`background:color-mix(in srgb, ${t.ink} 5%, transparent)`:pr.lines==='traits'?`border-bottom:1px solid ${t.rule}`:''},el('span',{textContent:'Loyer'}),el('b',{style:`color:${pr.rescol==='encre'?t.ink:pr.accent}`,textContent:'1 200 €'}))),
-        el('span',{className:'pvk'},...[kc,kc,t.keyop,pr.enter==='sobre'?t.keyop:pr.accent].map(c=>el('span',{style:`background:${c};border-radius:${rk}`}))),
-        el('b',{textContent:n})); })),
-    el('p',{className:'note',textContent:'Un thème change d’un coup les couleurs, la police, le papier, les titres et les touches. Vous pouvez ensuite tout ajuster ci-dessous.'}),
+    el('p',{className:'note',textContent:'Vives : tout bouge, le fond aussi. Douces : le fond reste immobile. Aucune : tout est instantané.'})),
+  grp('Personnaliser le style',
+    ...(D0?[el('p',{className:'note',textContent:'« '+D0.n+' » a ses propres couleurs, polices et touches : il n’y a rien à régler ici. Pour tout choisir vous-même, partez d’un style réglable.'}),
+      el('div',{className:'btnrow',style:'margin-top:8px'},el('button',{className:'btn',type:'button',textContent:'Passer à un style réglable',on:{click:()=>setPref('design','')}}))]:[
+    el('p',{className:'note',textContent:'Vos changements sont gardés sous « Mes réglages » dans la liste des styles.'}),
     el('h3',{textContent:'Ambiance'}),
     seg([['auto','Auto'],...Object.entries(AMB).map(([k,a])=>[k,a.n])],P.ambiance,v=>setPref('ambiance',v)),
     el('h3',{textContent:'Couleur de fond'}),
@@ -2598,40 +2672,43 @@ function renderSettings(){
     el('div',{className:'field',style:'margin-top:8px'},el('span',{textContent:'Autre couleur'}),hexIn(P.accent,'Couleur personnalisée (#RRVVBB)',v=>setPref('accent',v))),
     el('h3',{textContent:'Police'}),
     seg(Object.entries(FONTS).map(([k,f])=>[k,f.n]),P.font,v=>setPref('font',v)),
-    el('h3',{textContent:'Taille du texte'}),
-    el('div',{className:'stepper'},
-      el('button',{type:'button',textContent:'A−','aria-label':'Réduire',on:{click:()=>setPref('zoom',Math.max(.8,Math.round((P.zoom-.1)*10)/10))}}),
-      el('output',{textContent:Math.round(P.zoom*100)+' %'}),
-      el('button',{type:'button',textContent:'A+','aria-label':'Agrandir',on:{click:()=>setPref('zoom',Math.min(1.5,Math.round((P.zoom+.1)*10)/10))}})),
     el('h3',{textContent:'Feuille'}),
     seg(SHEETR,P.sheetr,v=>setPref('sheetr',v)),
-    el('h3',{textContent:'Disposition'}),
-    seg(LAYOUTS,P.layout,v=>setPref('layout',v)),
-    el('p',{className:'note',textContent:{calc:'Grand résultat au-dessus du pavé.',tableur:'Lignes serrées, colonne des résultats, pavé compact : plus de lignes visibles.',cote:'La feuille à gauche et le pavé à droite, sur tablette ou téléphone en paysage. Sur un écran étroit, la feuille reste au-dessus.'}[P.layout]})),
-  grp('Feuille et résultats',
     el('h3',{textContent:'Papier'}),
     seg(PAPERS,P.paper,v=>setPref('paper',v)),
     el('h3',{textContent:'Titres (#)'}),
     seg(HEADS,P.heads,v=>setPref('heads',v)),
     el('div',{className:'field',style:'margin-top:8px'},el('span',{textContent:'Couleur des titres'}),hexIn(P.headc,'Couleur des titres (#RRVVBB), vide pour la couleur principale',v=>setPref('headc',v),true)),
-    el('h3',{textContent:'Hauteur des lignes'}),
-    seg(DENS,P.dens,v=>setPref('dens',v)),
     el('h3',{textContent:'Épaisseur des résultats'}),
     seg(RESW,P.resw,v=>setPref('resw',v)),
-    el('h3',{textContent:'Grand résultat'}),
-    seg(BIGS,P.big,v=>setPref('big',v)),
     el('h3',{textContent:'Séparation des lignes'}),
     seg(LINES,P.lines,v=>setPref('lines',v)),
     el('h3',{textContent:'Résultats'}),
     seg(RESCOL,P.rescol,v=>setPref('rescol',v)),
-    el('button',{className:'toggle',type:'button','aria-pressed':String(P.neg),on:{click:()=>setPref('neg',!P.neg)}},el('span',{textContent:'Nombres négatifs en rouge'}),el('i')),
-    el('h3',{textContent:'Milliers'}),
-    seg(SEPS,P.sep,v=>setPref('sep',v))),
-  grp('Clavier',
     el('h3',{textContent:'Couleur des touches'}),
     seg(KEYC,P.keyc,v=>setPref('keyc',v)),
     el('h3',{textContent:'Touche ↵'}),
     seg(ENTERS,P.enter,v=>setPref('enter',v)),
+    el('div',{className:'field',style:'margin-top:10px'},el('span',{textContent:'Écart',style:'min-width:7.5em'}),seg(KBG,P.kbg,v=>setPref('kbg',v))),
+    el('div',{className:'field',style:'margin-top:10px'},el('span',{textContent:'Forme',style:'min-width:7.5em'}),seg(KBR,P.kbr,v=>setPref('kbr',v))),
+    ])),
+  grp('Affichage',
+    el('h3',{textContent:'Taille du texte'}),
+    el('div',{className:'stepper'},
+      el('button',{type:'button',textContent:'A−','aria-label':'Réduire',on:{click:()=>setPref('zoom',Math.max(.8,Math.round((P.zoom-.1)*10)/10))}}),
+      el('output',{textContent:Math.round(P.zoom*100)+' %'}),
+      el('button',{type:'button',textContent:'A+','aria-label':'Agrandir',on:{click:()=>setPref('zoom',Math.min(1.5,Math.round((P.zoom+.1)*10)/10))}})),
+    el('h3',{textContent:'Disposition'}),
+    seg(LAYOUTS,P.layout,v=>setPref('layout',v)),
+    el('p',{className:'note',textContent:{calc:'Grand résultat au-dessus du pavé.',tableur:'Lignes serrées, colonne des résultats, pavé compact : plus de lignes visibles.',cote:'La feuille à gauche et le pavé à droite, sur tablette ou téléphone en paysage. Sur un écran étroit, la feuille reste au-dessus.'}[P.layout]}),
+    el('h3',{textContent:'Hauteur des lignes'}),
+    seg(DENS,P.dens,v=>setPref('dens',v)),
+    el('h3',{textContent:'Grand résultat'}),
+    seg(BIGS,P.big,v=>setPref('big',v)),
+    el('button',{className:'toggle',type:'button','aria-pressed':String(P.neg),on:{click:()=>setPref('neg',!P.neg)}},el('span',{textContent:'Nombres négatifs en rouge'}),el('i')),
+    el('h3',{textContent:'Milliers'}),
+    seg(SEPS,P.sep,v=>setPref('sep',v))),
+  grp('Clavier',
     el('h3',{textContent:'Glisser sur le clavier'}),
     seg([['oui','Chiffres ⇄ lettres'],['non','Non']],P.swipeClavier===false?'non':'oui',v=>setPref('swipeClavier',v==='oui')),
     el('p',{className:'note',textContent:'Sur les chiffres, glissez vers la gauche pour les lettres. Sur les lettres, glissez vers la droite en partant d’une touche qui n’est pas une lettre (espace, ⇧, ⌫, 123…) : depuis une lettre, le geste sert à l’écriture glissée.'}),
@@ -2648,8 +2725,6 @@ function renderSettings(){
       el('button',{type:'button',textContent:'A−','aria-label':'Texte des touches plus petit',on:{click:()=>setPref('kbf',Math.max(70,P.kbf-10))}}),
       el('output',{textContent:P.kbf+' %'}),
       el('button',{type:'button',textContent:'A+','aria-label':'Texte des touches plus grand',on:{click:()=>setPref('kbf',Math.min(140,P.kbf+10))}}))),
-    el('div',{className:'field',style:'margin-top:10px'},el('span',{textContent:'Écart',style:'min-width:7.5em'}),seg(KBG,P.kbg,v=>setPref('kbg',v))),
-    el('div',{className:'field',style:'margin-top:10px'},el('span',{textContent:'Forme',style:'min-width:7.5em'}),seg(KBR,P.kbr,v=>setPref('kbr',v))),
     el('div',{className:'field',style:'margin-top:10px'},el('span',{textContent:'Lettres',style:'min-width:7.5em'}),seg(KBL,P.kbl,v=>setPref('kbl',v))),
     el('button',{className:'toggle',type:'button','aria-pressed':String(!!P.vibrate),on:{click:()=>setPref('vibrate',!P.vibrate)}},el('span',{textContent:'Vibrer à chaque touche'}),el('i')),
     el('button',{className:'toggle',type:'button','aria-pressed':String(P.glisse!==false),on:{click:()=>setPref('glisse',P.glisse===false)}},el('span',{textContent:'Écriture glissée sur les lettres'}),el('i')),
@@ -2788,7 +2863,7 @@ function tablesDe(s,r){
       if(c.note&&!tb.notes[c.key]) tb.notes[c.key]=c.note;
       if(!tb.annees.includes(c.key)) tb.annees.push(c.key);
     }
-    const fin=j-1; tb.fin=fin; tb.annuel=tb.annees.every(k=>typeof k==='number');
+    const fin=j-1; tb.fin=fin; tb.cols.forEach(c=>{ c.sansTotal=c.total<0; }); tb.annuel=tb.annees.every(k=>typeof k==='number');
     if(tb.annuel) tb.annees.sort((a,b)=>a-b);
     tb.cols.forEach(c=>{ const v=Object.values(c.vals).filter(it=>it.x&&it.x.kind==='value');
       c.argent=v.some(it=>it.x.cur==='€'); c.pct=v.length>0&&v.every(it=>it.x.isPct); });
@@ -2807,7 +2882,7 @@ function tableauAuto(dans){
     const utiles=bloc.filter(b=>L[b].trim()!=='');
     if(utiles.some(b=>inSerie.has(b)) && utiles.every(b=>inSerie.has(b)||(results[b]&&results[b].isTotal))){ cache.add(k); bloc.forEach(b=>cache.add(b)); }
   }
-  T.cols.forEach(c=>{ Object.values(c.vals).forEach(it=>{ it.key=it.year; }); c.titre=titreDe(Object.values(c.vals)[0].i); });
+  T.cols.forEach(c=>{ c.sansTotal=/^(reste d[ûu]|capital restant)/i.test(c.nom); Object.values(c.vals).forEach(it=>{ it.key=it.year; }); c.titre=titreDe(Object.values(c.vals)[0].i); });
   return {auto:true,h:-1,nom:null,cols:T.cols,annees:T.annees,notes:T.notes,cache,annuel:true,fin:Math.max(...cache)};
 }
 let tabs=[], tabCourant=null;
@@ -2838,7 +2913,7 @@ function renderTableau(){
           el('td',null,el('small',{className:'numl',textContent:String(ri+2)}),tb.auto?String(y):el('button',{type:'button',className:'rowh','data-row':String(y),textContent:libLigne(tb,y)}),tb.notes[y]?el('small',{textContent:tb.notes[y]}):null),
           ...tb.cols.map(c=>cellule(c.vals[y])),el('td'))),
         el('tr',{className:'tot'},el('td',{textContent:'Total'}),...tb.cols.map(c=>{
-          if(c.pct) return el('td');
+          if(c.pct||c.sansTotal) return el('td');
           const v=Object.values(c.vals).reduce((a,it)=>a+(it.x&&it.x.kind==='value'&&!it.x.isPct?it.x.value:0),0);
           return el('td',{className:neg(v)?'neg':'',textContent:fmt(v,c.argent)+(c.argent?' €':'')}); }),el('td'))));
     const w=el('div',{className:'tbl'+(pointe?' pointe':''),'data-t':n},
@@ -3044,6 +3119,7 @@ function openColonne(){
     el('label',null,el('span',null,'Titre de la colonne'),el('input',{id:'coN',className:'clav',inputMode:'none',value:colOpts.nom,autocomplete:'off'})),
     el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'facultative ; touchez une colonne pour l’ajouter'})),fIn),
     chipsColonnes(tb,met,null), chipsVariables(met), chipsOperations(met,tu), tu.box,
+    ...(tb.annuel&&tb.annees.length?[el('div',{className:'chips'},el('small',{textContent:'Ou une colonne toute faite'}),el('button',{className:'btn',type:'button',textContent:'Intérêts d’un emprunt…',on:{click:()=>{ closeOver(); openInterets(tb); }}}))]:[]),
     el('p',{className:'note',textContent:NOTE_COL}),
     el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter la colonne',on:{click:addColonne}})));
   ajouterCroix(B);
@@ -3064,14 +3140,58 @@ function addColonne(){
   closeOver(); insertLines(tb.fin+1,out); active=s.lines.length-1; save(); renderRows(); focusRow(active);
   annulable(s,'Colonne « '+nom+' » ajoutée');
 }
-// Toucher (ou maintenir) le titre d'une colonne : la modifier
-(()=>{ let t=null;
-  const stop=()=>{ clearTimeout(t); t=null; };
-  sheetEl.addEventListener('pointerdown',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(!th) return; e.preventDefault(); stop(); t=setTimeout(()=>{ t=null; buzz(20); tabCourant=tabDe(th); openRenommer(+th.dataset.col); },500); });
-  ['pointerup','pointercancel','pointerleave'].forEach(n=>sheetEl.addEventListener(n,stop));
-  sheetEl.addEventListener('pointermove',e=>{ if(t&&e.target.closest&&!e.target.closest('.tbl th[data-col]')) stop(); });
-  sheetEl.addEventListener('click',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(th&&!document.getElementById('formOver').classList.contains('open')){ tabCourant=tabDe(th); openRenommer(+th.dataset.col); } });
+// Titre d'une colonne : toucher pour la modifier, maintenir puis glisser (ou glisser à la souris) pour la déplacer
+(()=>{ let d=null, saute=0;
+  const fin=pose=>{ if(!d) return; clearTimeout(d.t); const x=d; d=null; if(!x.pris) return;
+    saute=Date.now(); x.cells.flat().forEach(c=>{ c.style.transform=c.style.transition=''; c.classList.remove('portee'); }); x.w.classList.remove('deplace');
+    if(pose&&x.vers!==x.k) deplacerColonne(x.tb,x.k,x.vers); else if(pose&&!x.bouge){ tabCourant=x.tb; openRenommer(x.k); } };
+  const prendre=()=>{ if(!d||d.pris) return; d.pris=true; clearTimeout(d.t); buzz(20);
+    const trs=[...d.w.querySelectorAll('tr')]; d.cells=d.tb.cols.map((c,j)=>trs.map(tr=>tr.children[j+1]).filter(Boolean));
+    d.rects=d.cells.map(c=>c[0].getBoundingClientRect()); d.w.classList.add('deplace'); d.cells[d.k].forEach(c=>c.classList.add('portee')); };
+  sheetEl.addEventListener('pointerdown',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(!th||e.button>0) return; e.preventDefault(); const tb=tabDe(th); if(!tb) return;
+    d={k:+th.dataset.col,vers:+th.dataset.col,tb,w:th.closest('.tbl'),x:e.clientX,y:e.clientY,id:e.pointerId,souris:e.pointerType==='mouse'}; d.t=setTimeout(prendre,380); });
+  document.addEventListener('pointermove',e=>{ if(!d||e.pointerId!==d.id) return; const dx=e.clientX-d.x, dy=e.clientY-d.y;
+    if(!d.pris){ if(d.souris&&Math.abs(dx)>6) prendre(); else { if(Math.hypot(dx,dy)>12){ clearTimeout(d.t); d=null; } return; } }
+    if(Math.abs(dx)>6) d.bouge=true;
+    const R=d.rects, m=R[d.k].left+R[d.k].width/2+dx; let v=d.k;
+    while(v<R.length-1&&m>R[v+1].left+R[v+1].width/2) v++; while(v>0&&m<R[v-1].left+R[v-1].width/2) v--;
+    if(v!==d.vers){ d.vers=v; buzz(8); }
+    d.cells.forEach((c,j)=>{ const g=j===d.k?dx:j>d.k&&j<=v?-R[d.k].width:j<d.k&&j>=v?R[d.k].width:0; c.forEach(x=>{ x.style.transition=j===d.k?'none':'transform .2s'; x.style.transform=g?`translateX(${g}px)`:''; }); }); });
+  document.addEventListener('pointerup',()=>fin(true)); document.addEventListener('pointercancel',()=>fin(false));
+  sheetEl.addEventListener('touchmove',e=>{ if(d&&d.pris) e.preventDefault(); },{passive:false});
+  sheetEl.addEventListener('contextmenu',e=>{ if(e.target.closest('.tbl th[data-col]')) e.preventDefault(); });
+  sheetEl.addEventListener('click',e=>{ const th=e.target.closest('.tbl th[data-col]'); if(!th||Date.now()-saute<350) return; if(!document.getElementById('formOver').classList.contains('open')){ tabCourant=tabDe(th); openRenommer(+th.dataset.col); } });
 })();
+// Remet les lignes dans un nouvel ordre : chaque élément est un n° de ligne existante ou un texte nouveau ; les références suivent
+function recomposer(L,ordre){
+  const vers=new Map(); ordre.forEach((x,i)=>{ if(typeof x==='number') vers.set(x,i); });
+  return ordre.map(x=>typeof x==='number'?L[x].replace(/\b([lL])(\d+)\b/g,(m,l,n)=>vers.has(+n-1)?l+(vers.get(+n-1)+1):m):x);
+}
+function deplacerColonne(tb,k,vers){
+  const s=cur(), L=s.lines, n=tb.cols.length; if(vers<0||vers>=n||vers===k) return;
+  const cols=tb.cols.slice(); cols.splice(vers,0,cols.splice(k,1)[0]);
+  const suite=(a,b)=>Array.from({length:Math.max(0,b-a)},(_,i)=>a+i);
+  const bloc=c=>{ if(!tb.auto) return suite(c.titre,c.fin+1);
+    // série écrite en lignes : elle devient une colonne complète (titre, lignes, total)
+    const its=Object.values(c.vals).sort((a,b)=>a.key-b.key).map(it=>it.i);
+    return ['# '+(c.stem||Object.values(c.vals)[0].stem||c.nom),...its,'Total : total']; };
+  let ordre;
+  if(!tb.auto) ordre=[...suite(0,tb.cols[0].titre),...cols.flatMap(bloc),...suite(tb.cols[n-1].fin+1,L.length)];
+  else {
+    // tableau automatique : ses séries se regroupent en un vrai tableau, à la place de la première
+    const vals=new Set(tb.cols.flatMap(c=>Object.values(c.vals).map(it=>it.i))), cache=new Set(tb.cache), prem=Math.min(...cache);
+    const cites=new Set(L.flatMap((t,i)=>refsDe(t))), part=[...cache].filter(i=>!vals.has(i));
+    if(part.some(i=>cites.has(i))||[...vals].some(i=>!decoupe(L[i].trim()))){ toast('Ces séries sont mélangées à d’autres calculs : impossible de les déplacer'); return; }
+    const reste=suite(prem,L.length).filter(i=>!cache.has(i)&&!vals.has(i));
+    ordre=[...suite(0,prem).filter(i=>!vals.has(i)),'## Par année',...cols.flatMap(bloc),'',...(reste.length?reste:[''])];
+  }
+  const N=recomposer(L,ordre), r2=computeSheet(N);
+  const egal=(a,b)=>!a||!b||a.kind!==b.kind?a===b:a.kind!=='value'||Math.abs(a.value-b.value)<=1e-6*Math.max(1,Math.abs(a.value));
+  if(ordre.some((x,i)=>typeof x==='number'&&!egal(results[x],r2[i]))){ toast('Un calcul changerait de résultat : la colonne reste à sa place'); return; }
+  undoLines={id:s.id,lines:L.slice()};
+  if(document.body.classList.contains('grille')) quitterGrille();
+  s.lines=N; active=N.length-1; save(); renderRows(); annulable(s,'Colonne « '+tb.cols[k].nom+' » déplacée');
+}
 function openRenommer(k){
   const tb=tabCourant, c=tb&&tb.cols[k]; if(!c) return;
   if(document.getElementById('formOver').classList.contains('open')) return;
@@ -3087,6 +3207,9 @@ function openRenommer(k){
     el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'appliquée à chaque ligne du tableau'})),fIn),
     ...(F.pareil?[]:[el('p',{className:'note',textContent:'Les lignes n’ont pas toutes la même formule (la plus fréquente est affichée). Si vous la modifiez, elle remplacera celle de chaque ligne (sauf la 1re si elle utilise la ligne d’avant).'})]),
     chipsColonnes(tb,met,c), chipsVariables(met), chipsOperations(met,tu), tu.box,
+    ...(tb.cols.length>1?[el('div',{className:'chips'},el('small',{textContent:'Place de la colonne (ou maintenez son titre et glissez)'}),
+      el('button',{className:'btn',type:'button',textContent:'← À gauche',disabled:k===0,on:{click:()=>{ closeOver(); deplacerColonne(tb,k,k-1); }}}),
+      el('button',{className:'btn',type:'button',textContent:'À droite →',disabled:k===tb.cols.length-1,on:{click:()=>{ closeOver(); deplacerColonne(tb,k,k+1); }}}))]:[]),
     el('div',{className:'btnrow',style:'margin-top:12px;justify-content:space-between'},
       el('button',{className:'btn primary',type:'button',textContent:'Enregistrer',on:{click:()=>modifierColonne(k,inp.value,fIn.value.trim(),F.f)}}),
       el('button',{className:'btn danger',type:'button',textContent:'Supprimer la colonne',on:{click:()=>supprimerColonne(k)}})));
@@ -3159,8 +3282,8 @@ function ajouterLigneTableau(){
       closeOver(); ajouterRang(tb,v); }}})));
   ajouterCroix(B); showOver('formOver'); setTimeout(()=>inp.focus(),50);
 }
-function ajouterRang(tb,key){
-  const s=cur(); undoLines={id:s.id,lines:s.lines.slice()};
+function ajouterRang(tb,key,muet){
+  const s=cur(); if(!muet) undoLines={id:s.id,lines:s.lines.slice()};
   const modeles=tb.cols.map(c=>{ const F=formuleColonne(c,tb); return F.vide?'':F.f; });
   for(let k=tb.cols.length-1;k>=0;k--){ const c=tb.cols[k], its=Object.values(c.vals).map(it=>it.i);
     insertLines((its.length?Math.max(...its):c.titre)+1,[etiquette(tb,c.stem||c.nom,key)+' :']); }
@@ -3168,6 +3291,7 @@ function ajouterRang(tb,key){
   const nt=tablesDe(s,results).find(t=>t.h===tb.h);
   if(nt){ const r=nt.annees.indexOf(key);
     nt.cols.forEach((c,k)=>{ const it=c.vals[key]; if(!it||!modeles[k]) return; const g=formulePour(modeles[k],nt,key,r); if(g!=null) s.lines[it.i]=etiquette(nt,c.stem||c.nom,key)+' : '+g; }); }
+  if(muet){ results=computeSheet(s.lines); return; }
   active=s.lines.length-1; save(); renderRows(); annulable(s,'Ligne « '+key+' » ajoutée');
 }
 function openLigneTableau(cle){
@@ -3246,7 +3370,7 @@ function creerTableau(){
 $('tabBtn').addEventListener('click',openNouveauTableau);
 
 /* ===================== Animations ===================== */
-// Trois niveaux (Réglages › Apparence › Animations) : vives, douces, aucune. « Réduire les animations » du système = aucune.
+// Trois niveaux (Réglages › Style › Animations) : vives, douces, aucune. « Réduire les animations » du système = aucune.
 const mqCalme=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const animNiveau=()=>mqCalme&&mqCalme.matches?'aucune':(['vives','douces','aucune'].includes(state.prefs.anim)?state.prefs.anim:'vives');
 const anime=()=>animNiveau()!=='aucune' && !!Element.prototype.animate;
@@ -3669,7 +3793,7 @@ function tableauxExport(s,r){
 // Colonne « Total de l'année » : séries choisies dans la fenêtre d'export
 function colsAvecTotal(tb,r){
   const cols=tb.cols.map(c=>({...c,total:false}));
-  const somme=cols.filter(c=>!c.pct && (exportOpts.inclus&&c.nom in exportOpts.inclus ? exportOpts.inclus[c.nom] : !/^(total|diff[ée]rence|produit|rapport)\b/i.test(c.nom)));
+  const somme=cols.filter(c=>!c.pct && !c.sansTotal && (exportOpts.inclus&&c.nom in exportOpts.inclus ? exportOpts.inclus[c.nom] : !/^(total|diff[ée]rence|produit|rapport)\b/i.test(c.nom)));
   if(exportOpts.totalAn && somme.length>=2) cols.push({nom:'Total de l’année',total:true,argent:somme.some(c=>c.argent),pct:false,somme});
   return cols;
 }
@@ -3744,7 +3868,7 @@ async function buildPDF(){
     if(y+9>H-20) nouvellePage();
     doc.setFillColor(...A); doc.rect(M,y+.6,W-2*M,.7,'F'); y+=1.6;
     doc.setFont('helvetica','bold'); doc.setFontSize(fs+.4); doc.setTextColor(...F); doc.text('Total',M+3,y+5);
-    cols.forEach((c,j)=>{ if(c.pct) return; let t=0; tb.annees.forEach(k=>{ const v=valeurCase(c,k,r); if(v&&v.v!==null) t+=v.v; });
+    cols.forEach((c,j)=>{ if(c.pct||c.sansTotal) return; let t=0; tb.annees.forEach(k=>{ const v=valeurCase(c,k,r); if(v&&v.v!==null) t+=v.v; });
       doc.setTextColor(...(t<0&&P.neg!==false?WARN:F)); doc.text(pdfTxt(fmt(t,c.argent)),M+kw+(j+1)*cw-3,y+5,{align:'right'}); });
     y+=13;
   };
@@ -3855,6 +3979,12 @@ function xlTraduire(src,E){
       case 'pmt': return V(`-PMT(${taux()},${nb()},${L[0]})`);
       case 'cost': return V(`-PMT(${taux()},${nb()},${L[0]})*${nb()}-${L[0]}`);
       case 'cap': return V(`PV(${taux()},${nb()},-${L[0]})`);
+      case 'cumint': return V(`IF(${taux()}=0,0,-CUMIPMT(${taux()},ROUND(${nb()},0),${L[0]},MAX(1,${L[3]}),MIN(ROUND(${nb()},0),${L[4]}),0))`);
+      case 'intan': case 'capan': case 'annan': case 'resan': { const n=`ROUND(${nb()},0)`, k=`(${L[3]}-${L[4]})`, m1=a[5]?L[5]:'12', deb=`IF(${k}<=0,1,${m1}+12*(${k}-1)+1)`, der=`MIN(${n},${m1}+12*${k})`, hors=`OR(${k}<0,${deb}>${n})`;
+        if(nom==='intan') return V(`IF(OR(${hors},${taux()}=0),0,-CUMIPMT(${taux()},${n},${L[0]},${deb},${der},0))`);
+        if(nom==='capan') return V(`IF(${hors},0,IF(${taux()}=0,${L[0]}/${n}*(${der}-${deb}+1),-CUMPRINC(${taux()},${n},${L[0]},${deb},${der},0)))`);
+        if(nom==='annan') return V(`IF(${hors},0,-PMT(${taux()},${n},${L[0]})*(${der}-${deb}+1))`);
+        return V(`IF(OR(${k}<0,${der}>=${n}),0,IF(${taux()}=0,${L[0]}-${L[0]}/${n}*${der},${L[0]}+CUMPRINC(${taux()},${n},${L[0]},1,${der},0)))`); }
       case 'fv': return V(`${L[0]}*(1+${T(a[1])})^${L[2]}`); case 'pv': return V(`${L[0]}/(1+${T(a[1])})^${L[2]}`);
       default: non(raw);
     }
@@ -3976,7 +4106,7 @@ async function buildExcel(){
       y++;
     });
     const t=w.getCell(y,1); t.value='Total'; t.font=police({bold:true,color:{argb:BLEU}});
-    cols.forEach((c,j)=>{ const z=w.getCell(y,j+2); z.border={top:{style:'medium',color:{argb:OR}}}; if(c.pct) return;
+    cols.forEach((c,j)=>{ const z=w.getCell(y,j+2); z.border={top:{style:'medium',color:{argb:OR}}}; if(c.pct||c.sansTotal) return;
       const col=w.getColumn(j+2).letter; let tot=0; tb.annees.forEach(k=>{ const v=valeurCase(c,k,r); if(v&&v.v!==null) tot+=v.v; });
       z.value={formula:`SUM(${col}${d0}:${col}${y-1})`,result:tot}; z.font=police({bold:true,color:{argb:BLEU}});
       z.numFmt=c.argent?'#,##0.00 "€";[Red]-#,##0.00 "€"':'#,##0.00'; });
