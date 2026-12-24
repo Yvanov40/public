@@ -584,6 +584,20 @@ html[data-design="gelee"] .k.down,html[data-design="gelee"] .k.frappe{transform:
 html[data-design="gelee"] .tbl{border:3px solid #5B2A86;border-radius:20px;margin:8px 10px;overflow:hidden}
 html[data-design="gelee"] .tbltitre{background:#FFE9B0}
 html[data-design="gelee"] .tbl th{border-bottom-color:#5B2A86}
+/* Dragée : la souplesse de Gelée, en tons clairs et neutres */
+html[data-design="dragee"]{--d1:rgb(214 203 184 / .6);--d2:rgb(196 208 198 / .55);--d3:rgb(196 208 220 / .6)}
+html[data-design="dragee"] body{background:#F3F0EA}
+html[data-design="dragee"] .tab[aria-current="true"]{background:#5C6B73;color:#fff;box-shadow:0 3px 0 #434F56;font-weight:600}
+html[data-design="dragee"] .sheet{border:2px solid #D8D1C5;border-radius:26px;margin:0 10px}
+html[data-design="dragee"] .res,html[data-design="dragee"] .display .big{font-weight:600}
+html[data-design="dragee"] .k{background:#fff;color:#434C53;font-weight:500;box-shadow:inset 0 -5px 0 rgb(92 86 74 / .07),inset 0 3px 0 #fff,0 4px 0 #DAD3C6;transition:transform .5s cubic-bezier(.2,2.6,.4,.8),box-shadow .15s}
+html[data-design="dragee"] .k.op{background:#D3DDE4;color:#3A4A55;box-shadow:inset 0 -5px 0 rgb(50 74 92 / .1),inset 0 4px 0 rgb(255 255 255 / .55),0 4px 0 #B2C0CA}
+html[data-design="dragee"] .k.fn,html[data-design="dragee"] .app .kbd .rac .k{background:#E8DFCF;color:#544B3C;box-shadow:inset 0 -5px 0 rgb(100 80 40 / .09),inset 0 4px 0 rgb(255 255 255 / .6),0 4px 0 #CDC1AB}
+html[data-design="dragee"] .k.go{background:#5F7F78;color:#fff;box-shadow:inset 0 -5px 0 rgb(20 50 44 / .2),inset 0 4px 0 rgb(255 255 255 / .28),0 4px 0 #45605A}
+html[data-design="dragee"] .k.down,html[data-design="dragee"] .k.frappe{transform:translateY(4px) scale(1.07,.82);transition-duration:.06s}
+html[data-design="dragee"] .tbl{border:2px solid #D8D1C5;border-radius:20px;margin:8px 10px;overflow:hidden}
+html[data-design="dragee"] .tbltitre{background:#EFEAE0}
+html[data-design="dragee"] .tbl th{border-bottom-color:#B9B0A1}
 
 /* ===== Clavier qui entre et sort d'un seul mouvement ===== */
 /* La feuille passe dessous d'un coup (sa marge basse compense : rien ne saute), seul le clavier glisse. */
@@ -1384,6 +1398,8 @@ const DESIGNS = {
     t:{dark:true,bg:'#061A22',surface:'#0A2A36',ink:'#F6EFDD',muted:'#93AAB0',rule:'#1D4654',key:'#0F4152',keyop:'#0B3341',warn:'#F2946B'}},
   gelee:{n:'Gelée ✦',accent:'#E93A74',res:'#5B2A86',kr:'20px',kg:'8px',c3:'#3CBEFF',v:['#FFC400','#FF8FB2','#8AD8FF'],font:'"Calcul Fredoka"',
     t:{dark:false,bg:'#FFF4DC',surface:'#FFFFFF',ink:'#3A1A57',muted:'#8A7599',rule:'#EFE2F5',key:'#FFFFFF',keyop:'#FFE9B0',warn:'#C93400'}},
+  dragee:{n:'Dragée ✦',accent:'#55766F',res:'#46605A',kr:'20px',kg:'8px',c3:'#D3DDE4',v:['#E6DDCD','#D9E1D8','#D3DDE6'],font:'"Calcul Fredoka"',
+    t:{dark:false,bg:'#F3F0EA',surface:'#FFFEFB',ink:'#3E464C',muted:'#6F7276',rule:'#E6E1D8',key:'#FFFFFF',keyop:'#E8DFCF',warn:'#B0563F',barre:'#F3F0EA'}},
   nuit:{n:'Or & bleu nuit',accent:'#C9A04E',res:'#E3C27A',kr:'16px',kg:'8px',
     t:{dark:true,bg:'#0C2D39',surface:'#103643',ink:'#F3EEE2',muted:'#8FA9AE',rule:'#1E4958',key:'#17414F',keyop:'#0F3542',warn:'#F08A5D'}},
   registre:{n:'Papier registre',accent:'#A57D2F',res:'#0C2D39',kr:'14px',kg:'7px',font:'"Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", "DejaVu Serif", serif',
