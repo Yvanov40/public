@@ -3067,7 +3067,27 @@ $('barreGrille').addEventListener('click',e=>{
 const etiquette=(tb,nom,k)=>tb.annuel?nom+' '+k+(tb.notes[k]?' ('+tb.notes[k]+')':''):nom+' · '+k;
 const colNommee=(tb,n)=>tb.cols.find(c=>c.nom.toLowerCase()===n.trim().toLowerCase());
 function inconnue(f,tb){ for(const m of f.matchAll(/\[([^\]]+?)(?:\s*-\s*1)?\]/g)){ const n=m[1].trim(); if(/^ann[ée]e$/i.test(n)){ if(!tb.annuel) return n; continue; } if(!colNommee(tb,n)) return n; } return null; }
-function formulePour(f,tb,y,r){
+// La 1re ligne n'a pas de ligne d'avant (« ↑ ») : prem = 'zero' (compter 0), 'meme' (prendre la même ligne) ou 'vide' (à remplir)
+const AVANT=/\[([^\]]+?)\s*-\s*1\]/g, aAvant=f=>/\[[^\]]+?\s*-\s*1\]/.test(f||'');
+const surElleMeme=(f,nom)=>[...(f||'').matchAll(AVANT)].some(m=>m[1].trim().toLowerCase()===(nom||'').trim().toLowerCase());
+function premDefaut(f,nom){
+  if(!surElleMeme(f,nom)) return 'zero';
+  // elle part d'elle-même : un cumul peut partir de 0, une indexation (× 1,02) a besoin d'une valeur de départ
+  const t=f.replace(AVANT,(m,n)=>n.trim().toLowerCase()===nom.trim().toLowerCase()?'0':'1').replace(/\[[^\]]+\]/g,'1');
+  const x=computeSheet([...cur().lines,t]).pop(); return x&&x.kind==='value'&&x.value!==0?'zero':'vide';
+}
+function choixPremiere(tb,fIn,nomDe,depart){
+  const box=el('div'); let mode=depart||null;
+  const maj=()=>{ box.innerHTML=''; const f=fIn.value, nom=nomDe(); if(!aAvant(f)||!tb.annees.length) return;
+    const soi=surElleMeme(f,nom), m=mode&&!(mode==='meme'&&soi)?mode:premDefaut(f,nom);
+    const O=[['zero','Compter 0 avant'],...(soi?[]:[['meme','Prendre la même ligne']]),['vide','Je la remplis']];
+    box.append(el('div',{className:'chips'},el('small',{textContent:'1re ligne ('+tb.annees[0]+') : rien au-dessus pour « ↑ »'})),
+      el('div',{className:'seg'},...O.map(([k,t])=>el('button',{type:'button',textContent:t,'data-prem':k,'aria-pressed':String(k===m),on:{click:()=>{ mode=k; maj(); }}})))); };
+  fIn.addEventListener('input',maj); maj();
+  return {box,mode:()=>{ const b=box.querySelector('[aria-pressed="true"]'); return b?b.dataset.prem:'vide'; }};
+}
+function formulePour(f,tb,y,r,prem){
+  if(r===0&&prem==='zero') f=f.replace(AVANT,'0'); else if(r===0&&prem==='meme') f=f.replace(AVANT,(m,n)=>'['+n.trim()+']');
   let manque=false;
   const g=f.replace(/\[([^\]]+?)(\s*-\s*1)?\]/g,(m,n,moins)=>{
     if(/^ann[ée]e$/i.test(n.trim())) return String(y);
@@ -3087,7 +3107,7 @@ function formuleColonne(c,tb){
   });
   const n={}; g.forEach(x=>{ n[x]=(n[x]||0)+1; });
   const f=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'';
-  return {f,pareil:g.every(x=>x===f),vide:!g.length};
+  return {f,pareil:(aAvant(f)?g.filter(x=>x!==g[0]||aAvant(x)):g).every(x=>x===f),vide:!g.length};
 }
 function chipsColonnes(tb,met,sauf){
   const cs=tb.cols.filter(x=>x!==sauf);
@@ -3099,14 +3119,14 @@ function chipsColonnes(tb,met,sauf){
 function chipsOperations(met,tu){
   return el('div',{className:'chips'},el('small',{textContent:'Opérations et formules'}),...['+','−','×','÷','max(…; 0)'].map(o=>el('button',{className:'btn',type:'button',textContent:o,on:{click:()=>met(o==='max(…; 0)'?'max(':' '+o+' ')}})),tu.btn);
 }
-const NOTE_COL='Laissez la formule vide pour remplir les cases à la main. [Loyer] = la case de la même ligne, [Loyer -1] = celle de la ligne d’avant (ex. [Loyer -1] × (1 + 2 %) pour indexer ; la 1re ligne reste à remplir), [Année] = l’année de la ligne. max([Résultat]; 0) × 30 % : 0 si négatif, sinon × taux.';
+const NOTE_COL='Laissez la formule vide pour remplir les cases à la main. [Loyer] = la case de la même ligne, [Loyer -1] = celle de la ligne d’avant (ex. [Loyer -1] × (1 + 2 %) pour indexer), [Année] = l’année de la ligne. max([Résultat]; 0) × 30 % : 0 si négatif, sinon × taux.';
 function annulable(s,msg){
   toast(msg,{label:'Annuler',fn:()=>{ const t=state.sheets.find(x=>x.id===undoLines.id); if(!t) return;
     t.lines=undoLines.lines; undoLines=null; state.cur=t.id; active=-1; save(); renderAll(); toast('Modification annulée'); }});
 }
 
 /* --- colonnes : ajouter, modifier, renommer, supprimer --- */
-let colOpts={nom:'Impôt',f:''};
+let colOpts={nom:'Impôt',f:''}, colPrem=null;
 function openColonne(){
   const tb=tabCourant; if(!tb) return;
   $('formTitle').textContent='Nouvelle colonne'+(tb.nom?' · '+tb.nom:'');
@@ -3114,11 +3134,11 @@ function openColonne(){
   const st='flex:1 1 100%;width:100%;text-align:left;margin-top:6px';
   const dern=tb.cols.find(c=>/r[ée]sultat/i.test(c.nom))||tb.cols[tb.cols.length-1];
   const fIn=el('input',{id:'coF',className:'clav',inputMode:'none',value:colOpts.f||(tb.auto&&dern?'max(['+dern.nom+']; 0) × 30 %':''),autocomplete:'off',autocapitalize:'off',spellcheck:false,style:st,placeholder:'vide = cases à remplir'});
-  const met=inserer(fIn), tu=choixTuiles(met);
+  const met=inserer(fIn), tu=choixTuiles(met); colPrem=choixPremiere(tb,fIn,()=>$('coN')?$('coN').value:'');
   B.append(
     el('label',null,el('span',null,'Titre de la colonne'),el('input',{id:'coN',className:'clav',inputMode:'none',value:colOpts.nom,autocomplete:'off'})),
     el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'facultative ; touchez une colonne pour l’ajouter'})),fIn),
-    chipsColonnes(tb,met,null), chipsVariables(met), chipsOperations(met,tu), tu.box,
+    colPrem.box, chipsColonnes(tb,met,null), chipsVariables(met), chipsOperations(met,tu), tu.box,
     ...(tb.annuel&&tb.annees.length?[el('div',{className:'chips'},el('small',{textContent:'Ou une colonne toute faite'}),el('button',{className:'btn',type:'button',textContent:'Intérêts d’un emprunt…',on:{click:()=>{ closeOver(); openInterets(tb); }}}))]:[]),
     el('p',{className:'note',textContent:NOTE_COL}),
     el('div',{className:'btnrow',style:'margin-top:12px'},el('button',{className:'btn primary',type:'button',textContent:'Ajouter la colonne',on:{click:addColonne}})));
@@ -3129,10 +3149,12 @@ function addColonne(){
   const tb=tabCourant; if(!tb) return;
   const nom=($('coN').value.trim()||'Colonne').replace(/^#+\s*/,'').replace(/[:=·]/g,''), f=$('coF').value.trim();
   if(tb.cols.some(c=>c.nom.toLowerCase()===nom.toLowerCase())){ toast('Une colonne s’appelle déjà « '+nom+' » : choisissez un autre nom'); return; }
-  const inc=f&&inconnue(f,tb); if(inc){ toast('Colonne inconnue : '+inc); return; }
-  colOpts={nom,f};
+  // [Nom -1] : la nouvelle colonne peut partir de sa propre ligne d'avant (cumul, indexation)
+  const soi=x=>f.replace(AVANT,(m,n)=>n.trim().toLowerCase()===nom.toLowerCase()?x:m);
+  const inc=f&&inconnue(soi('0'),tb); if(inc){ toast('Colonne inconnue : '+inc); return; }
+  colOpts={nom,f}; const prem=colPrem?colPrem.mode():'vide';
   const out=['# '+nom];
-  tb.annees.forEach((y,r)=>{ const g=f?formulePour(f,tb,y,r):'';
+  tb.annees.forEach((y,r)=>{ const g=f?formulePour(r>0&&out.length>1?soi('L'+(tb.fin+1+out.length)):f,tb,y,r,prem):'';
     if(tb.auto){ if(g) out.push(etiquette(tb,nom,y)+' : '+g); } else out.push(etiquette(tb,nom,y)+' : '+(g||'')); });
   if(out.length<2){ toast('Aucune ligne à calculer avec cette formule'); return; }
   out.push('Total : total');
@@ -3202,11 +3224,14 @@ function openRenommer(k){
   const inp=el('input',{id:'rnN',className:'clav',inputMode:'none',value:c.nom,autocomplete:'off',style:st});
   const fIn=el('input',{id:'rnF',className:'clav',inputMode:'none',value:F.f,autocomplete:'off',autocapitalize:'off',spellcheck:false,style:st,placeholder:'vide = cases remplies à la main'});
   const met=inserer(fIn), tu=choixTuiles(met);
+  const it0=c.vals[tb.annees[0]], d0=it0&&decoupe(cur().lines[it0.i].trim()), v0=d0?d0.f.trim():'';
+  const depart=!v0?null:['zero','meme'].find(m=>formulePour(F.f,tb,tb.annees[0],0,m)===v0)||'vide';
+  colPrem=choixPremiere(tb,fIn,()=>c.nom,aAvant(F.f)?depart:null);
   B.append(
     el('label',{style:'flex-wrap:wrap'},el('span',null,'Nom',el('small',{textContent:'le titre et chaque ligne de la colonne changent'})),inp),
     el('label',{style:'flex-wrap:wrap'},el('span',null,'Formule',el('small',{textContent:'appliquée à chaque ligne du tableau'})),fIn),
     ...(F.pareil?[]:[el('p',{className:'note',textContent:'Les lignes n’ont pas toutes la même formule (la plus fréquente est affichée). Si vous la modifiez, elle remplacera celle de chaque ligne (sauf la 1re si elle utilise la ligne d’avant).'})]),
-    chipsColonnes(tb,met,c), chipsVariables(met), chipsOperations(met,tu), tu.box,
+    colPrem.box, chipsColonnes(tb,met,c), chipsVariables(met), chipsOperations(met,tu), tu.box,
     ...(tb.cols.length>1?[el('div',{className:'chips'},el('small',{textContent:'Place de la colonne (ou maintenez son titre et glissez)'}),
       el('button',{className:'btn',type:'button',textContent:'← À gauche',disabled:k===0,on:{click:()=>{ closeOver(); deplacerColonne(tb,k,k-1); }}}),
       el('button',{className:'btn',type:'button',textContent:'À droite →',disabled:k===tb.cols.length-1,on:{click:()=>{ closeOver(); deplacerColonne(tb,k,k+1); }}}))]:[]),
@@ -3219,12 +3244,14 @@ function openRenommer(k){
 function modifierColonne(k,nv,f,f0){
   const tb=tabCourant, c=tb&&tb.cols[k]; if(!c) return closeOver();
   const s=cur(), L=s.lines; undoLines={id:s.id,lines:L.slice()};
+  const prem=colPrem?colPrem.mode():'vide', it0=c.vals[tb.annees[0]];
+  if(f===f0&&aAvant(f)&&prem!=='vide'&&it0){ const g=formulePour(f,tb,tb.annees[0],0,prem), d=decoupe(L[it0.i].trim()); if(g!=null) L[it0.i]=(d?d.lab:etiquette(tb,c.stem||c.nom,tb.annees[0]))+' : '+g; }
   if(f!==f0){
     const inc=f&&inconnue(f,tb); if(inc){ toast('Colonne inconnue : '+inc); return; }
     if([...f.matchAll(/\[([^\]]+?)(\s*-\s*1)?\]/g)].some(m=>!m[2]&&m[1].trim().toLowerCase()===c.nom.toLowerCase())){ toast('Une case ne peut pas se calculer avec elle-même (utilisez « ↑ » pour la ligne d’avant)'); return; }
     let saute=0;
     tb.annees.forEach((y,r)=>{ const it=c.vals[y]; if(!it) return;
-      const g=f?formulePour(f,tb,y,r):''; if(g===null){ if(r>0) saute++; return; }
+      const g=f?formulePour(f,tb,y,r,prem):''; if(g===null){ if(r>0) saute++; return; }
       const d=decoupe(L[it.i].trim()); L[it.i]=(d?d.lab:etiquette(tb,c.stem||c.nom,y))+' : '+g; });
     if(saute) setTimeout(()=>toast(saute+' ligne'+(saute>1?'s':'')+' sans valeur dans une colonne utilisée : inchangée'+(saute>1?'s':'')),1800);
   }
@@ -3545,17 +3572,20 @@ if(!ORDI){
 }
 
 /* ===================== Touche retour du téléphone ===================== */
-// Elle ferme ce qui est ouvert, puis cache le clavier. Renvoie false s'il n'y a plus rien à fermer :
+// Elle ferme ce qui est ouvert, cache le clavier, puis demande un second appui. Renvoie false au second appui :
 // l'appli passe alors en arrière-plan (sans se fermer).
 function retourTel(){
   if(openOver){ closeOver(); return true; }
   if(tilesOpen){ if(tilesTheme!==null){ tilesTheme=null; renderTiles(); } else setTiles(false); return true; }
   if(menuOpen){ menuOpen=false; delArmed=false; renderMenu(); return true; }
   if(sel.size||pickFor){ clearSel(); return true; }
-  if(document.body.classList.contains('grille')){ quitterGrille(); return true; }
-  if(clavierLa()&&!clavierACote()){ clavier(false); return true; }
-  return false;
+  const grille=document.body.classList.contains('grille'); if(grille) quitterGrille();
+  if(clavierLa()&&!clavierACote()){ clavier(false); return true; }   // le clavier descend toujours avant de pouvoir quitter
+  if(grille) return true;
+  if(Date.now()-retourTel.t<2500){ retourTel.t=0; return false; }
+  retourTel.t=Date.now(); toast('Retour encore une fois pour quitter'); return true;
 }
+retourTel.t=0;
 window.__retour=retourTel;   // appelé par l'appli Android (MainActivity)
 // Site ouvert dans le navigateur du téléphone, ou ajouté à l'écran d'accueil : même chose avec l'historique
 if(!window.Capacitor&&!ORDI&&window.top===window){
