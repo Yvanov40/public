@@ -4227,11 +4227,13 @@ if('serviceWorker' in navigator && /\.github\.io$/.test(location.hostname)){
 // Une fois par ouverture. Réglages › Style › Ouverture : 'tech' (d'office), 'craie' ou aucune.
 // Déroule une scène image par image ; un toucher ou une frappe l'écourte, et elle ne peut pas rester coincée
 let introFin=null;
-function derouler(box,dessin){
+// etapes : [temps réel, temps de la scène]… pour presser ce qui peut l'être et laisser le nom lisible
+function derouler(box,dessin,etapes){
+  const scene=t=>{ let a=[0,0]; for(const b of etapes){ if(t<=b[0]) return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]); a=b; } return a[1]+t-a[0]; };
   let t0=0, av=0, vivant=true, raf=0; const passer=()=>finir(false);
   function finir(net){ if(!vivant) return; vivant=false; cancelAnimationFrame(raf); clearTimeout(sur); introFin=null; ['pointerdown','keydown'].forEach(n=>document.removeEventListener(n,passer,true));
     if(net){ box.remove(); return; } box.style.pointerEvents='none'; box.style.transition='opacity .18s'; box.style.opacity='0'; setTimeout(()=>box.remove(),200); }
-  const image=now=>{ if(!vivant) return; if(!t0) t0=av=now; const dt=Math.min(50,now-av); av=now; if(dessin(now-t0,dt)===false){ finir(true); return; } raf=requestAnimationFrame(image); };
+  const image=now=>{ if(!vivant) return; if(!t0) t0=av=now; const dt=Math.min(50,now-av); av=now; if(dessin(scene(now-t0),dt)===false){ finir(true); return; } raf=requestAnimationFrame(image); };
   const sur=setTimeout(()=>finir(false),6000);
   introFin=finir; box.addEventListener('click',e=>e.stopPropagation()); ['pointerdown','keydown'].forEach(n=>document.addEventListener(n,passer,true));
   raf=requestAnimationFrame(image);
@@ -4300,7 +4302,7 @@ function introTech(box){
     // l'onde : elle ouvre un cercle sur la feuille
     if(o>0){ const r=rmax*Math.pow(o,1.7); X.globalAlpha=1; X.globalCompositeOperation='destination-out'; X.beginPath(); X.arc(cx,cy,r,0,TAU); X.fill(); X.globalCompositeOperation='source-over';
       [['rgba(140,110,255,.22)',34],['rgba(110,220,255,.45)',13],['#F2FDFF',3]].forEach(([c,e])=>{ X.strokeStyle=c; X.lineWidth=e; X.beginPath(); X.arc(cx,cy,r,0,TAU); X.stroke(); }); }
-  });
+  },[[560,1560],[780,1980],[1080,2630]]);
 }
 // Tableau noir : des calculs s'écrivent à la craie, trait par trait, puis un tampon efface le tableau et découvre la feuille.
 const CRAIE={   // chaque signe : largeur | traits (points dans un carré de 100)
@@ -4391,7 +4393,7 @@ function introCraie(box){
       P.fillStyle='#B98A4E'; P.beginPath(); P.roundRect?P.roundRect(-lw/2,-lh/2,lw,lh,10):P.rect(-lw/2,-lh/2,lw,lh); P.fill(); P.shadowColor='transparent'; P.fillStyle='rgba(255,255,255,.2)'; P.fillRect(-lw*.28,-lh*.42,lw*.14,lh*.84); P.fillStyle='#DAD6CB'; P.fillRect(lw/2-9,-lh*.46,13,lh*.92); P.restore();
       if(l>=1) return false; }
     for(let i=grains.length-1;i>=0;i--){ const g=grains[i]; g.v-=dt; if(g.v<=0){ grains.splice(i,1); continue; } g.x+=g.vx*dt; g.y+=g.vy*dt; g.vy+=dt*.00012; P.fillStyle=`rgba(${g.c},${Math.min(.8,g.v/500)})`; P.fillRect(g.x,g.y,g.s,g.s); }
-  });
+  },[[700,1960],[1080,2730]]);
 }
 applyPrefs();
 const avecIntro=!!document.getElementById('intro');
