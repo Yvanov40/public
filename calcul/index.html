@@ -144,7 +144,7 @@ html[data-design="foret"] .tbltitre .addrow{background:#F3F1E4 !important;color:
 html[data-design="foret"] .tbl th{border-bottom:1px solid #2F5D46 !important}
 html[data-design="foret"] .tbl tr.tot td{color:#C8553D !important}
 /* Clavier caché en faisant défiler la feuille ; il revient en touchant une ligne ou le bouton */
-#kbRetour{position:fixed;right:14px;bottom:calc(14px + var(--bandeau-bas,env(safe-area-inset-bottom,0px)));z-index:15;display:none;align-items:center;gap:6px;padding:11px 15px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .22)}
+#kbRetour{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(14px + var(--bandeau-bas,env(safe-area-inset-bottom,0px)));z-index:15;display:none;align-items:center;gap:6px;padding:11px 15px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:14px;font-weight:600;box-shadow:0 4px 14px rgb(0 0 0 / .22)}
 #kbRetour svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7}
 
 /* Onglets */
@@ -2341,7 +2341,17 @@ function updShift(){
     else if(v.length===1 && /\p{L}/u.test(v)) b.textContent=shift?v.toUpperCase():v;
   });
 }
+let pageT=0;
+function pageEnPlace(){ clearTimeout(pageT); pageT=0; const tr=$('track'); tr.classList.add('drag'); $('pad').style.transform=$('abc').style.transform=''; tr.style.transform='translateX('+(-kbPage*50)+'%)'; void tr.offsetWidth; tr.classList.remove('drag'); }
+// Chiffres et lettres tournent en boucle : quel que soit le sens du glissement, l'autre page arrive de ce côté (sens : 1 = de la droite, -1 = de la gauche)
+function pageSuivante(sens){
+  if(pageT) pageEnPlace();
+  const p=kbPage?0:1; if((p===1)===(sens===1)) return setPage(p);
+  $(p?'abc':'pad').style.transform='translateX('+sens*200+'%)'; void $('track').offsetWidth;   // posée de l'autre côté le temps du passage
+  setPage(p); $('track').style.transform='translateX('+(p?50:-100)+'%)'; pageT=setTimeout(pageEnPlace,300);
+}
 function setPage(p,anim=true){
+  if(pageT) pageEnPlace();
   const tr=$('track'), changed=p!==kbPage; kbPage=p;
   if(!anim) tr.classList.add('drag');
   tr.style.transform='translateX('+(-p*50)+'%)';
@@ -2427,6 +2437,15 @@ function devinerMots(pts){
   DICO.forEach(x=>essai(x,0));
   return res.sort((a,b)=>a.score-b.score).slice(0,4);
 }
+let motsGlisses=[];   // mots écrits d'un glissement, tant qu'on n'a rien tapé d'autre : ⌫ les enlève en entier
+function effacerMot(){
+  const g=motsGlisses.pop(); if(!g) return false;
+  const e=cible||inputAt(active), n=g.debut+g.texte.length;
+  if(!e||(g.cible||null)!==cible||(!cible&&(g.id!==cur().id||g.i!==active))||e.selectionStart!==n||e.selectionEnd!==n||e.value.slice(g.debut,n)!==g.texte){ motsGlisses=[]; return false; }
+  e.setRangeText('',g.debut,n,'end'); grouper(e);
+  if(cible) cibleSaisie(); else { cur().lines[active]=e.value; save(); refresh(); }
+  return true;
+}
 let dernierGlisse=null;   // {i, avant, texte, choix} : pour remplacer le mot par une suggestion
 function formeMot(w){ if(shift===2) return w.toUpperCase(); if(shift===1) return w[0].toUpperCase()+w.slice(1); return w; }
 function versionFormule(w){   // « somme » tapé là où une formule est attendue : « somme( »
@@ -2438,7 +2457,7 @@ function ecrireMot(texte,choix){
   const e=ensureActive(), pos=e.selectionStart??e.value.length, avant=e.value.slice(0,pos);
   const sep=/[\p{L}\d)]$/u.test(avant)?' ':'';
   insert(sep+texte);
-  dernierGlisse={i:active,id:cur().id,cible,debut:pos,texte:sep+texte,choix};
+  dernierGlisse={i:active,id:cur().id,cible,debut:pos,texte:sep+texte,choix}; motsGlisses.push(dernierGlisse);
   if(shift===1){ shift=0; updShift(); }
   montrerSugg();
 }
@@ -2514,10 +2533,10 @@ function kbFinish(){
   trace.pts=[];
   if(kb.pop){
     const c=kb.hi&&kb.hi.textContent; kbStop();
-    if(c){ insert(c); if(shift===1){ shift=0; updShift(); } }
+    if(c){ motsGlisses=[]; insert(c); if(shift===1){ shift=0; updShift(); } }
   } else {
     const fire=!kb.done&&k; kbStop();
-    if(fire){ cacherSugg(); press(v); }
+    if(fire){ cacherSugg(); if(v==='back'){ if(effacerMot()){ if(state.prefs.vibrate) buzz(8); } else press(v); } else { if(v!=='shift') motsGlisses=[]; press(v); } }
   }
   kb.id=null; kb.key=null;
 }
@@ -2553,7 +2572,7 @@ const curseurFin=()=>{ if(!kb.cur) return; kb.cur=null; document.querySelectorAl
     trace.pts = kbPage===1 && state.prefs.glisse!==false && /^[a-z]$/i.test(v) ? [{x:e.clientX,y:e.clientY}] : [];
     if(trace.pts.length) loadDico();
     if(v==='clear'){ k.classList.add('hold'); kb.timer=setTimeout(()=>{ kb.done=true; k.classList.remove('hold','down'); buzz(25); clearAll(); },600); }
-    else if(v==='back'){ kb.timer=setTimeout(()=>{ kb.done=true; if(backspace(true)) kb.rep=setInterval(()=>{ if(!backspace(true)){ clearInterval(kb.rep); kb.rep=null; } },70); },420); }
+    else if(v==='back'){ kb.timer=setTimeout(()=>{ kb.done=true; cacherSugg(); if(effacerMot()||backspace(true)) kb.rep=setInterval(()=>{ if(!backspace(true)){ clearInterval(kb.rep); kb.rep=null; } },70); },420); }
     else if(ACC[v]) kb.timer=setTimeout(()=>openPop(k),380);
   });
   K.addEventListener('pointermove',e=>{
@@ -2573,9 +2592,9 @@ const curseurFin=()=>{ if(!kb.cur) return; kb.cur=null; document.querySelectorAl
     // glisser franchement de côté (hors écriture glissée) : chiffres ⇄ lettres
     if(state.prefs.swipeClavier!==false && !kb.swipe){
       const dx=e.clientX-kb.sx, dy=e.clientY-kb.sy;
-      if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy) && ((kbPage===0&&dx<0)||(kbPage===1&&dx>0))){
+      if(Math.abs(dx)>60 && Math.abs(dx)>2*Math.abs(dy)){
         kb.swipe=true; kb.done=true; clearTimeout(kb.timer); kb.timer=null; if(kb.rep){ clearInterval(kb.rep); kb.rep=null; }
-        if(kb.key) kb.key.classList.remove('hold','down'); setPage(kbPage===0?1:0); return;
+        if(kb.key) kb.key.classList.remove('hold','down'); motsGlisses.length||cacherSugg(); pageSuivante(dx<0?1:-1); return;
       }
     }
     // le doigt a glissé loin de la touche : on annule (rien n'est tapé)
@@ -2764,7 +2783,7 @@ function renderSettings(){
   grp('Clavier',
     el('h3',{textContent:'Glisser sur le clavier'}),
     seg([['oui','Chiffres ⇄ lettres'],['non','Non']],P.swipeClavier===false?'non':'oui',v=>setPref('swipeClavier',v==='oui')),
-    el('p',{className:'note',textContent:'Sur les chiffres, glissez vers la gauche pour les lettres. Sur les lettres, glissez vers la droite en partant d’une touche qui n’est pas une lettre (⇧, ⌫, 123…) : depuis une lettre, le geste sert à l’écriture glissée.'}),
+    el('p',{className:'note',textContent:'Glissez vers la gauche ou vers la droite, dans le sens que vous voulez : chiffres et lettres alternent sans fin. Sur les lettres, partez d’une touche qui n’est pas une lettre (⇧, ⌫, 123, ↵, rangée de raccourcis) ou du grand résultat : depuis une lettre, le geste sert à l’écriture glissée.'}),
     el('p',{className:'note',textContent:'Déplacer le curseur : glissez sur la barre espace (lettres) ou sur le 0 (chiffres).'}),
     el('h3',{textContent:'Milliers pendant la saisie'}),
     seg([['oui','2 800 000'],['non','2800000']],P.milliers===false?'non':'oui',v=>setPref('milliers',v==='oui')),
@@ -3601,9 +3620,10 @@ function clavier(v){
   S.addEventListener('focusin',()=>{ if(!glisse) clavier(true); });
   $('kbRetour').addEventListener('click',()=>{ clavier(true); ensureActive(); });
   // glisser vers le bas depuis le grand résultat : cacher le clavier
-  const D=document.querySelector('.display'); let d0=null;
-  D.addEventListener('pointerdown',e=>{ d0=e.pointerType==='mouse'?null:e.clientY; });
-  D.addEventListener('pointermove',e=>{ if(d0!==null&&e.clientY-d0>30){ d0=null; clavier(false); } });
+  const D=document.querySelector('.display'); let d0=null, dx0=0;   // et de côté : chiffres ⇄ lettres
+  D.addEventListener('pointerdown',e=>{ d0=e.pointerType==='mouse'?null:e.clientY; dx0=e.clientX; });
+  D.addEventListener('pointermove',e=>{ const dx=e.clientX-dx0; if(d0!==null&&state.prefs.swipeClavier!==false&&Math.abs(dx)>50&&Math.abs(dx)>2*Math.abs(e.clientY-d0)){ d0=null; pageSuivante(dx<0?1:-1); return; }
+    if(d0!==null&&e.clientY-d0>30){ d0=null; clavier(false); } });
   ['pointerup','pointercancel'].forEach(n=>D.addEventListener(n,()=>{ d0=null; }));
 })();
 
