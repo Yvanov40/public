@@ -344,7 +344,8 @@ body.tuiles .panel > :not(#tiles){filter:blur(5px) saturate(.9);opacity:.55;tran
 .app[data-layout="tableur"]{--padh:calc(var(--kh) * .82 * 5 + var(--kg) * 4)}
 .app .abc .k{height:auto;flex:1;min-width:0;padding:0;font-size:calc(19px * var(--kf));border-radius:calc(var(--kr) * .75)}
 .app .abc .k.w15{flex:1.5;font-size:calc(16px * var(--kf))}
-.app .abc .k.sp{flex:4;font-size:calc(14px * var(--kf));color:var(--muted)}
+.app .k.curseur{outline:2px solid var(--accent);outline-offset:-2px;color:var(--accent)}
+.app .abc .k.sp{white-space:pre;flex:4;font-size:calc(14px * var(--kf));color:var(--muted)}
 .app .abc .k.op{font-size:calc(19px * var(--kf))}
 .app[data-layout="calc"] .display{min-height:72px}
 .app[data-layout="calc"] .display .big{font-size:calc(40px * var(--z))}
@@ -2316,7 +2317,7 @@ function press(v){
 }
 
 /* Clavier lettres (AZERTY). Maintenir une voyelle ou le c : accents. */
-const ABC_BAS=[['123','p0','fn tl w15'],[',',','],['#','#','op'],['espace',' ','sp'],[':',':','op'],['=',' = ','op'],['↵','enter','go w15']];
+const ABC_BAS=[['123','p0','fn tl w15'],[',',','],['#','#','op'],['‹  espace  ›',' ','sp'],[':',':','op'],['=',' = ','op'],['↵','enter','go w15']];
 const ABC_LAYOUTS={
   azerty:['azertyuiop'.split(''),'qsdfghjklm'.split(''),[['⇧','shift','fn w15'],'w','x','c','v','b','n',["'","'"],['⌫','back','fn w15']],ABC_BAS],
   qwerty:['qwertyuiop'.split(''),'asdfghjkl'.split(''),[['⇧','shift','fn w15'],'z','x','c','v','b','n','m',['⌫','back','fn w15']],ABC_BAS]
@@ -2507,6 +2508,7 @@ function popHi(x,y){
   spans.forEach(s=>s.classList.toggle('hi',s===hi)); kb.hi=hi;
 }
 function kbFinish(){
+  curseurFin();
   const k=kb.key, v=k&&k.dataset.v;
   if(trace.on){ const pts=trace.pts.slice(); kbStop(); traceFin(); kb.id=null; kb.key=null; finGlisse(pts); return; }
   trace.pts=[];
@@ -2519,8 +2521,24 @@ function kbFinish(){
   }
   kb.id=null; kb.key=null;
 }
+// Glisser sur la barre espace (ou sur le 0, côté chiffres) : le curseur d'écriture avance ou recule avec le doigt
+function curseurDebut(x){
+  const e=ensureActive(); if(!e||!e.value) return false;
+  if(e===bgIn) bgIn.remplacer=false;   // dans une case, on corrige : la frappe suivante ne remplace plus tout
+  kb.cur={e,x,p:e.selectionEnd??e.value.length}; kb.done=true; clearTimeout(kb.timer); kb.timer=null;
+  if(kb.key){ kb.key.classList.remove('hold','down'); kb.key.classList.add('curseur'); } buzz(12); return true;
+}
+function curseurVa(x){
+  const c=kb.cur, d=x-c.x, a=Math.abs(d), n=Math.sign(d)*Math.floor(a<=90?a/9:10+(a-90)/5);   // précis d'abord, plus vite ensuite
+  const p=Math.max(0,Math.min(c.e.value.length,c.p+n)); if(p===c.e.selectionStart&&p===c.e.selectionEnd) return;
+  c.e.setSelectionRange(p,p); if(state.prefs.vibrate) buzz(4);
+  if(c.e.tagName==='INPUT'&&c.e.scrollWidth>c.e.clientWidth){ const m=curseurVa.m||(curseurVa.m=el('canvas').getContext('2d')); m.font=getComputedStyle(c.e).font; const w=m.measureText(c.e.value.slice(0,p)).width, L=c.e.clientWidth-50;
+    if(w<c.e.scrollLeft+12) c.e.scrollLeft=Math.max(0,w-30); else if(w>c.e.scrollLeft+L) c.e.scrollLeft=w-L; }
+}
+const curseurFin=()=>{ if(!kb.cur) return; kb.cur=null; document.querySelectorAll('.k.curseur').forEach(k=>k.classList.remove('curseur')); };
 (()=>{
   const K=$('kbd');
+  K.addEventListener('scroll',()=>{ if(K.scrollLeft) K.scrollLeft=0; });   // les pages du clavier ne se décalent jamais
   K.addEventListener('pointerdown',e=>{
     if(e.button>0) return;
     e.preventDefault();                       // la ligne garde le curseur
@@ -2542,6 +2560,8 @@ function kbFinish(){
     if(e.pointerId!==kb.id) return;
     kb.x=e.clientX;
     if(kb.pop){ popHi(e.clientX,e.clientY); return; }
+    if(kb.cur){ curseurVa(e.clientX); return; }
+    if(!kb.done&&kb.key&&(kb.key.dataset.v===' '||kb.key.dataset.v==='0')){ const dx=e.clientX-kb.sx; if(Math.abs(dx)>13&&Math.abs(dx)>1.3*Math.abs(e.clientY-kb.sy)&&curseurDebut(e.clientX)) return; }
     if(trace.pts.length){
       const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
       (evs.length?evs:[e]).forEach(v=>trace.pts.push({x:v.clientX,y:v.clientY}));
@@ -2564,7 +2584,7 @@ function kbFinish(){
   K.addEventListener('pointerup',e=>{ if(e.pointerId===kb.id) kbFinish(); });
   K.addEventListener('pointercancel',e=>{
     if(e.pointerId!==kb.id) return;
-    kbStop(); traceFin(); kb.id=null; kb.key=null;
+    curseurFin(); kbStop(); traceFin(); kb.id=null; kb.key=null;
   });
   // touches activées au clavier physique (Tab puis Entrée) : pas de pointeur
   K.addEventListener('click',e=>{ if(e.detail!==0) return; const k=e.target.closest('.k'); if(k) press(k.dataset.v); });
@@ -2744,7 +2764,8 @@ function renderSettings(){
   grp('Clavier',
     el('h3',{textContent:'Glisser sur le clavier'}),
     seg([['oui','Chiffres ⇄ lettres'],['non','Non']],P.swipeClavier===false?'non':'oui',v=>setPref('swipeClavier',v==='oui')),
-    el('p',{className:'note',textContent:'Sur les chiffres, glissez vers la gauche pour les lettres. Sur les lettres, glissez vers la droite en partant d’une touche qui n’est pas une lettre (espace, ⇧, ⌫, 123…) : depuis une lettre, le geste sert à l’écriture glissée.'}),
+    el('p',{className:'note',textContent:'Sur les chiffres, glissez vers la gauche pour les lettres. Sur les lettres, glissez vers la droite en partant d’une touche qui n’est pas une lettre (⇧, ⌫, 123…) : depuis une lettre, le geste sert à l’écriture glissée.'}),
+    el('p',{className:'note',textContent:'Déplacer le curseur : glissez sur la barre espace (lettres) ou sur le 0 (chiffres).'}),
     el('h3',{textContent:'Milliers pendant la saisie'}),
     seg([['oui','2 800 000'],['non','2800000']],P.milliers===false?'non':'oui',v=>setPref('milliers',v==='oui')),
     el('h3',{textContent:'En faisant défiler la feuille'}),
