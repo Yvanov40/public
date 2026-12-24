@@ -1,6 +1,6 @@
 {
   "appId": "fr.yvanov.calculenlignes",
-  "appName": "Calcul en lignes",
+  "appName": "Kalq (en ligne)",
   "webDir": "www",
   "server": {
     "url": "https://yvanov40.github.io/public/calcul/",

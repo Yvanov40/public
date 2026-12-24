@@ -45,10 +45,10 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: calcul-bureau
-          name: "Calcul — ordinateur (Windows et Mac)"
+          name: "Kalq — ordinateur (Windows et Mac)"
           body: |
-            La calculette « Calcul en lignes » pour ordinateur. Elle marche hors connexion et se met à jour d'elle-même (« Installer » quand elle le propose, ou Réglages › Mise à jour).
+            La calculette « Kalq » pour ordinateur. Elle marche hors connexion et se met à jour d'elle-même (« Installer » quand elle le propose, ou Réglages › Mise à jour).
             Windows : « Calcul-Windows.exe ». Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires › Exécuter quand même.
-            Mac : « Calcul-Mac.dmg », glisser Calcul dans Applications. Au premier lancement : clic droit › Ouvrir (ou Réglages › Confidentialité et sécurité › Ouvrir quand même).
+            Mac : « Calcul-Mac.dmg », glisser Kalq dans Applications. Au premier lancement : clic droit › Ouvrir (ou Réglages › Confidentialité et sécurité › Ouvrir quand même).
           files: fichiers/*
           make_latest: false

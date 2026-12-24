@@ -1,9 +1,9 @@
 {
   "name": "calcul-en-lignes",
-  "productName": "Calcul",
+  "productName": "Kalq",
   "version": "1.0.0",
   "private": true,
-  "description": "Calcul en lignes pour Windows et Mac : la calculette fonctionne hors connexion et se met à jour depuis le site.",
+  "description": "Kalq, la calculatrice en lignes pour Windows et Mac : la calculette fonctionne hors connexion et se met à jour depuis le site.",
   "author": "Yvanov40",
   "main": "main.js",
   "scripts": {
@@ -17,12 +17,12 @@
   },
   "build": {
     "appId": "fr.yvanov.calcul",
-    "productName": "Calcul",
+    "productName": "Kalq",
     "directories": { "output": "dist" },
     "files": ["main.js", "preload.js", "www/**", "build/icon.png"],
     "win": { "target": "nsis", "icon": "build/icon.png", "artifactName": "Calcul-Windows.${ext}" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Calcul" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Kalq" },
     "mac": { "target": { "target": "dmg", "arch": ["universal"] }, "icon": "build/icon.png", "category": "public.app-category.finance", "identity": null, "artifactName": "Calcul-Mac.${ext}" },
-    "dmg": { "title": "Calcul" }
+    "dmg": { "title": "Kalq" }
   }
 }

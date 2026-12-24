@@ -39,7 +39,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: calcul
-          name: "Calcul en lignes — Android"
+          name: "Kalq (en ligne) — Android"
           body: |
             Calculatrice en lignes, entre le tableur et la calculatrice de téléphone. L'appli ouvre la page du site : elle se met à jour d'elle-même.
             Sur le téléphone : télécharger « calcul-en-lignes.apk », l'ouvrir, autoriser l'installation depuis le navigateur si Android le demande.

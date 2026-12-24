@@ -1,8 +1,8 @@
 {
-  "name": "Calcul en lignes",
-  "short_name": "Calcul",
+  "name": "Kalq",
+  "short_name": "Kalq",
   "id": "./",
-  "description": "Calculatrice en lignes, entre le tableur et la calculatrice, avec les barèmes fiscaux 2026.",
+  "description": "Kalq, la calculatrice en lignes, entre le tableur et la calculatrice, avec les barèmes fiscaux 2026.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

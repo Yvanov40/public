@@ -48,9 +48,9 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: calcul-autonome
-          name: "Calcul autonome — Android"
+          name: "Kalq — Android"
           body: |
-            Calcul avec la page à l'intérieur de l'appli : marche sans connexion dès la première ouverture, ne se met pas à jour toute seule.
-            Cohabite avec « Calcul en lignes ». Sur le téléphone : télécharger « calcul-autonome.apk », l'ouvrir, autoriser l'installation.
+            Kalq (ex « Calcul autonome »), avec la page à l'intérieur de l'appli : marche sans connexion dès la première ouverture, et se met à jour depuis l'appli (« Installer »).
+            Cohabite avec « Kalq (en ligne) ». Sur le téléphone : télécharger « calcul-autonome.apk », l'ouvrir, autoriser l'installation.
           files: calcul-autonome.apk
           make_latest: false

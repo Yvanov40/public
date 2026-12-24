@@ -7,6 +7,8 @@
 const { app, BrowserWindow, Menu, shell, protocol, net, ipcMain } = require("electron");
 const path = require("path"), fs = require("fs"), { pathToFileURL } = require("url");
 
+// L'appli s'appelait « Calcul » : les feuilles restent dans le même dossier de l'ordinateur
+app.setPath("userData", path.join(app.getPath("appData"), "Calcul"));
 protocol.registerSchemesAsPrivileged([{ scheme: "calcul", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
 const EMBARQUE = path.join(__dirname, "www");
@@ -28,7 +30,7 @@ function dossierActif() {
 let fenetre = null;
 function creerFenetre() {
   fenetre = new BrowserWindow({
-    width: 760, height: 960, minWidth: 360, minHeight: 520, show: false, title: "Calcul",
+    width: 760, height: 960, minWidth: 360, minHeight: 520, show: false, title: "Kalq",
     backgroundColor: "#f4f3ef", icon: path.join(__dirname, "build", "icon.png"), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true }
   });
@@ -62,7 +64,7 @@ ipcMain.handle("maj-confirmer", () => {
 function menu() {
   const mac = process.platform === "darwin";
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    ...(mac ? [{ label: "Calcul", submenu: [{ role: "about", label: "À propos de Calcul" }, { type: "separator" }, { role: "hide", label: "Masquer" }, { role: "quit", label: "Quitter" }] }] : []),
+    ...(mac ? [{ label: "Kalq", submenu: [{ role: "about", label: "À propos de Kalq" }, { type: "separator" }, { role: "hide", label: "Masquer" }, { role: "quit", label: "Quitter" }] }] : []),
     { label: "Fichier", submenu: [mac ? { role: "close", label: "Fermer la fenêtre" } : { role: "quit", label: "Quitter" }] },
     { label: "Édition", submenu: [{ role: "undo", label: "Annuler" }, { role: "redo", label: "Rétablir" }, { type: "separator" }, { role: "cut", label: "Couper" }, { role: "copy", label: "Copier" }, { role: "paste", label: "Coller" }, { role: "selectAll", label: "Tout sélectionner" }] },
     { label: "Affichage", submenu: [

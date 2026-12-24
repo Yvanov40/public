@@ -1,4 +1,4 @@
-# Calcul en lignes
+# Kalq (ex « Calcul en lignes »)
 
 Calculatrice en lignes, entre le tableur et la calculatrice de téléphone : chaque ligne est un calcul, avec variables (`loyer = 850`), références (`L2 × 12`, `somme(L1:L5)`), sous-totaux (`total`), pourcentages (`80 + 20%`, `15% de 80`) et plusieurs feuilles. Maintenir C efface toute la feuille. Réglages : ambiance, couleur, police, taille, touches, disposition, décimales, TVA. Formules (bouton fx) : conditions, fonctions perso, crédit, et barèmes 2026 (impôt sur le revenu, IFI, successions et donations, usufruit, PFU).
 
