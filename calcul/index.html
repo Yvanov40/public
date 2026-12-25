@@ -395,6 +395,15 @@ body.tuiles .panel > :not(#tiles){filter:blur(5px) saturate(.9);opacity:.55;tran
 .sheet.dragsel{user-select:none;-webkit-user-select:none}
 .exopt{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 .exopt[hidden]{display:none}
+.kqnouv{display:flex;gap:8px;align-items:center}
+.kqnouv>.champ,.kqnouv>input{flex:1;min-width:0;width:auto}
+.kq{border-bottom:1px solid var(--rule)}
+.kqt{display:flex;align-items:center}
+.kqo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;padding:11px 0;min-height:48px}
+.kqo b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kqo small{color:var(--muted);font-size:12.5px}
+.kqm{width:46px;height:46px;font-size:20px;color:var(--muted);flex:none}
+.btn.danger{color:var(--warn)}
 .expbtns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .expbtns .btn{min-height:48px;font-size:15px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
 .expbtns .btn small{font-size:12px;opacity:.8;font-weight:400}
@@ -903,6 +912,8 @@ html[data-design="vitrail"] .tbl th{border-bottom:3px solid #14100E}
       <button class="icon" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </header>
     <div class="menu" id="menu">
+      <button data-act="save">Enregistrer</button>
+      <button data-act="kalqs">Mes Kalq</button>
       <button data-act="rename">Renommer</button>
       <button data-act="export">PDF ou mail</button>
       <button data-act="copy">Copier avec résultats</button>
@@ -1548,12 +1559,13 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const SAMPLE=['# Budget du mois','Loyer : loyer = 850','courses = 4 × 85,50','Abonnements : 13,99 + 9,99 + 4,99','total','',
   '# Calculs express','1 200 + 20%','15% de 80','ttc(150)','evol(850; 910)','',
   '# Fiscalité 2026','Impôt, couple 2 enfants : ir(90 000; 3)','Taux marginal : tmi(90 000; 3)','Droits, un enfant : succ(400 000)','IFI : ifi(2 000 000)','Mensualité : mensualite(250 000; 3,4%; 20)',''];
-function fresh(){ const id=uid(); return {sheets:[{id,name:'Budget',lines:SAMPLE.slice()}],cur:id,prefs:{...DEF_PREFS},updatedAt:0}; }
+function fresh(){ const id=uid(); return {sheets:[{id,name:'Budget',lines:SAMPLE.slice()}],kalqs:[],cur:id,prefs:{...DEF_PREFS},updatedAt:0}; }
 function sanitize(s){
   if(!s||!Array.isArray(s.sheets)||!s.sheets.length) return fresh();
-  s.sheets=s.sheets.filter(x=>x&&Array.isArray(x.lines)).map(x=>({id:String(x.id||uid()),name:String(x.name||'Feuille'),lines:x.lines.map(String)}));
+  s.sheets=s.sheets.filter(x=>x&&Array.isArray(x.lines)).map(x=>({id:String(x.id||uid()),name:String(x.name||'Feuille'),lines:x.lines.map(String),...(x.kalq?{kalq:String(x.kalq)}:{})}));
   if(!s.sheets.length) return fresh();
   s.sheets.forEach(x=>{ if(!x.lines.length) x.lines=['']; });
+  s.kalqs=(Array.isArray(s.kalqs)?s.kalqs:[]).filter(k=>k&&Array.isArray(k.lines)).map(k=>({id:String(k.id||uid()),nom:String(k.nom||'Feuille'),lines:k.lines.map(String),le:+k.le||0}));
   if(!s.sheets.some(x=>x.id===s.cur)) s.cur=s.sheets[0].id;
   const P={...DEF_PREFS,...(s.prefs&&typeof s.prefs==='object'?s.prefs:{})};
   if('pad' in s){ P.pad=s.pad!==false; delete s.pad; }   // ancienne version : réglage du pavé au premier niveau
@@ -1652,8 +1664,9 @@ function renderTabs(){
 function renderMenu(){
   menuEl.classList.toggle('open',menuOpen);
   const d=menuEl.querySelector('[data-act="del"]');
-  d.textContent=delArmed?'Confirmer la suppression':'Supprimer';
-  d.disabled=state.sheets.length<2; d.style.opacity=state.sheets.length<2?.4:1;
+  const garde=kalqAJour(cur());   // déjà dans Mes Kalq : fermer l'onglet ne perd rien
+  d.textContent=garde?'Fermer l’onglet':delArmed?'Confirmer la suppression':'Supprimer'; d.classList.toggle('danger',!garde);
+  const seul=state.sheets.length<2&&!garde; d.disabled=seul; d.style.opacity=seul?.4:1;
 }
 function sheetText(s){
   const r=computeSheet(s.lines);
@@ -1662,17 +1675,20 @@ function sheetText(s){
 menuEl.addEventListener('click',e=>{
   const act=e.target.dataset&&e.target.dataset.act; if(!act) return;
   const s=cur();
+  if(act==='save'){ menuOpen=false; renderMenu(); enregistrer(); }
+  if(act==='kalqs'){ menuOpen=false; renderMenu(); openKalqs(); }
   if(act==='rename'){ renaming=true; menuOpen=false; renderMenu(); renderTabs(); }
   if(act==='copy'){ copy(sheetText(s),'Feuille copiée'); menuOpen=false; renderMenu(); }
   if(act==='export'){ menuOpen=false; renderMenu(); openExport(); }
   if(act==='dup'){ const id=uid(); state.sheets.splice(state.sheets.indexOf(s)+1,0,{id,name:s.name+' (copie)',lines:s.lines.slice()}); state.cur=id; menuOpen=false; save(); renderAll(); toast('Feuille dupliquée'); }
   if(act==='clear'){ menuOpen=false; renderMenu(); clearAll(); }
   if(act==='del'){
-    if(!delArmed){ delArmed=true; renderMenu(); return; }
+    const garde=kalqAJour(s); if(!garde&&!delArmed){ delArmed=true; renderMenu(); return; }
+    if(state.sheets.length<2) state.sheets.push({id:uid(),name:'Feuille 1',lines:['']});
     const i=state.sheets.indexOf(s), copyS={...s,lines:s.lines.slice()};
-    state.sheets.splice(i,1); state.cur=state.sheets[Math.max(0,i-1)].id;
+    state.sheets.splice(i,1); state.cur=state.sheets[Math.min(state.sheets.length-1,Math.max(0,i-1))].id;
     menuOpen=false; delArmed=false; active=-1; save(); renderAll();
-    toast('Feuille supprimée',{label:'Annuler',fn:()=>{ state.sheets.splice(i,0,copyS); state.cur=copyS.id; save(); renderAll(); }});
+    toast(garde?'Onglet fermé, gardé dans Mes Kalq':'Feuille supprimée',{label:'Annuler',fn:()=>{ state.sheets.splice(i,0,copyS); state.cur=copyS.id; save(); renderAll(); }});
   }
 });
 $('addSheet').addEventListener('click',()=>{
@@ -2829,6 +2845,7 @@ function renderSettings(){
         el('p',{className:'note',textContent:'L’appli cherche toute seule une nouvelle version à chaque ouverture quand il y a du réseau, et propose de l’installer. Vos feuilles et réglages restent en place ; sans réseau, l’appli marche comme avant.'})); })())]:[]),
   grp('Mes feuilles et réglages',
     el('div',{className:'btnrow'},
+      el('button',{className:'btn primary',type:'button',textContent:'Mes Kalq et fichiers',on:{click:()=>{ closeOver(); openKalqs(); }}}),
       el('button',{className:'btn',type:'button',textContent:'Copier toutes les feuilles',on:{click:()=>copy(JSON.stringify({calculEnLignes:1,sheets:state.sheets}),'Feuilles copiées')}}),
       el('button',{className:'btn',type:'button',textContent:'Copier mes réglages',on:{click:()=>copy(JSON.stringify({calculReglages:1,prefs:state.prefs}),'Réglages copiés')}}),
       el('button',{className:'btn',type:'button',textContent:'Remettre les réglages',on:{click:()=>{ state.prefs=sanitize({sheets:[{lines:['']}],prefs:{favs:state.prefs.favs}}).prefs; save(); applyPrefs(); renderPad(); refresh(); renderSettings(); toast('Réglages remis'); }}})),
@@ -3781,7 +3798,8 @@ function openExport(){
       el('button',{className:'btn primary',type:'button',on:{click:()=>exportPDF()}},el('span',{textContent:'PDF'}),el('small',{textContent:'rapport mis en page, '+(app||navigator.canShare?'à enregistrer ou envoyer':'téléchargé sur cet appareil')})),
       el('button',{className:'btn primary',type:'button',on:{click:()=>exportExcel()}},el('span',{textContent:'Excel'}),el('small',{textContent:'formules vivantes : changez une hypothèse, tout se recalcule'})),
       el('button',{className:'btn',type:'button',on:{click:()=>mailTexte()}},el('span',{textContent:'Mail avec le texte'}),el('small',{textContent:'la feuille et ses résultats dans le corps du mail'})),
-      el('button',{className:'btn',type:'button',on:{click:()=>{ copy(exportTexte(),'Feuille copiée'); closeOver(); }}},el('span',{textContent:'Copier le texte'}),el('small',{textContent:'à coller dans un mail, un message, une note'})))
+      el('button',{className:'btn',type:'button',on:{click:()=>{ copy(exportTexte(),'Feuille copiée'); closeOver(); }}},el('span',{textContent:'Copier le texte'}),el('small',{textContent:'à coller dans un mail, un message, une note'})),
+      el('button',{className:'btn',type:'button',on:{click:()=>fichierKalq([{nom:s.name,lines:s.lines,le:Date.now()}],s.name,true)}},el('span',{textContent:'Fichier Kalq'}),el('small',{textContent:'à rouvrir dans Kalq, ici ou sur un autre appareil'})))
   );
   showOver('formOver');
 }
@@ -4251,6 +4269,104 @@ async function deliver(blob,nom){
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   return 'telecharge';
 }
+/* ===================== Mes Kalq : la bibliothèque de l'appli, et les fichiers .kalq ===================== */
+// state.kalqs = [{id,nom,lines,le}] ; une feuille ouverte depuis un Kalq (ou enregistrée) garde son lien dans feuille.kalq
+const kalqDe=s=>s&&s.kalq?state.kalqs.find(k=>k.id===s.kalq)||null:null;
+const memesLignes=(a,b)=>a.join('\n').replace(/\n+$/,'')===b.join('\n').replace(/\n+$/,'');
+const kalqAJour=s=>{ const k=kalqDe(s); return !!k&&k.nom===s.name&&memesLignes(k.lines,s.lines); };
+const feuilleVide=s=>s.lines.every(l=>!l.trim());
+function nomLibre(nom,saufId){ const pris=new Set(state.kalqs.filter(k=>k.id!==saufId).map(k=>k.nom.toLowerCase())); let n=nom, i=2; while(pris.has(n.toLowerCase())) n=nom+' ('+(i++)+')'; return n; }
+function dateKalq(t){ const d=new Date(t), j=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(), e=Math.round((j(new Date())-j(d))/864e5), h=d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  return e===0?'aujourd’hui à '+h:e===1?'hier à '+h:'le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}); }
+function enregistrerKalq(s,nom){
+  let k=kalqDe(s); nom=nomLibre((nom||s.name).trim()||'Feuille',k&&k.id);
+  if(k){ k.nom=nom; k.lines=s.lines.slice(); k.le=Date.now(); }
+  else { k={id:uid(),nom,lines:s.lines.slice(),le:Date.now()}; state.kalqs.push(k); s.kalq=k.id; }
+  s.name=nom; save(); renderTabs(); toast('« '+nom+' » enregistré dans Mes Kalq');
+}
+// Déjà enregistrée : un seul toucher (ou Ctrl+S) suffit ; sinon on propose le nom
+function enregistrer(){ const s=cur(); if(kalqDe(s)) enregistrerKalq(s); else openKalqs(); }
+function ouvrirKalq(k){
+  const deja=state.sheets.find(s=>s.kalq===k.id);
+  if(deja) state.cur=deja.id;
+  else { const id=uid(), n={id,name:k.nom,lines:k.lines.slice(),kalq:k.id}, c=cur(), i=state.sheets.indexOf(c); if(!c.kalq&&feuilleVide(c)) state.sheets[i]=n; else state.sheets.push(n); state.cur=id; }
+  active=-1; menuOpen=false; save(); closeOver(); renderAll(); tabsEl.querySelector('[aria-current="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+let kalqDeplie=null;
+function openKalqs(){
+  if(document.body.classList.contains('grille')) quitterGrille();
+  $('formTitle').textContent='Mes Kalq';
+  const B=$('formBody'); B.innerHTML=''; const s=cur(), k=kalqDe(s);
+  const nom=el('input',{className:'clav',id:'kqNom',value:s.name,inputMode:'none',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'Nom du Kalq'});
+  const ok=()=>{ enregistrerKalq(s,nom.value); openKalqs(); }; nom.onEntree=ok;
+  B.append(el('h3',{textContent:'Feuille ouverte',style:'margin:0 0 8px'}),
+    el('div',{className:'kqnouv'},nom,el('button',{className:'btn primary',type:'button',textContent:'Enregistrer',on:{click:ok}})),
+    el('p',{className:'note',textContent:!k?'Pas encore enregistrée.':kalqAJour(s)?'Enregistrée '+dateKalq(k.le)+'.':'Modifiée depuis l’enregistrement ('+dateKalq(k.le)+').'}));
+  const L=state.kalqs.slice().sort((a,b)=>b.le-a.le), liste=el('div',{className:'kqliste'});
+  const ligne=x=>{
+    const n=x.lines.filter(l=>l.trim()).length, ouvert=state.sheets.some(f=>f.kalq===x.id), box=el('div',{className:'kq'});
+    box.append(el('div',{className:'kqt'},
+      el('button',{className:'kqo',type:'button',on:{click:()=>ouvrirKalq(x)}},el('b',{textContent:x.nom}),el('small',{textContent:dateKalq(x.le)+' · '+n+' ligne'+(n>1?'s':'')+(ouvert?' · ouvert':'')})),
+      el('button',{className:'kqm',type:'button',textContent:'⋯','aria-label':'Actions pour '+x.nom,'aria-expanded':String(kalqDeplie===x.id),on:{click:()=>{ kalqDeplie=kalqDeplie===x.id?null:x.id; rendre(); }}})));
+    if(kalqDeplie===x.id) box.append(el('div',{className:'btnrow',style:'padding:0 0 10px'},
+      el('button',{className:'btn',type:'button',textContent:TEL_APPLI()?'Enregistrer sur le téléphone':'Enregistrer un fichier',on:{click:()=>fichierKalq([x],x.nom)}}),
+      ...(TEL_APPLI()?[el('button',{className:'btn',type:'button',textContent:'Envoyer',on:{click:()=>fichierKalq([x],x.nom,true)}})]:[]),
+      el('button',{className:'btn danger',type:'button',textContent:'Supprimer',on:{click:()=>{
+        const i=state.kalqs.indexOf(x), liees=state.sheets.filter(f=>f.kalq===x.id); state.kalqs.splice(i,1); liees.forEach(f=>{ delete f.kalq; }); kalqDeplie=null; save(); openKalqs();
+        toast('« '+x.nom+' » supprimé',{label:'Annuler',fn:()=>{ state.kalqs.splice(i,0,x); liees.forEach(f=>{ f.kalq=x.id; }); save(); if(openOver) openKalqs(); }}); }}})));
+    return box; };
+  const cherche=el('input',{className:'clav',placeholder:'Chercher…',inputMode:'none',autocomplete:'off',autocapitalize:'off',spellcheck:false,'aria-label':'Chercher un Kalq'});
+  const rendre=()=>{ const q=cherche.value.trim().toLowerCase(), V=L.filter(x=>!q||x.nom.toLowerCase().includes(q)||x.lines.some(l=>l.toLowerCase().includes(q)));
+    liste.innerHTML=''; V.forEach(x=>liste.append(ligne(x))); if(!V.length) liste.append(el('p',{className:'note',textContent:L.length?'Rien ne correspond.':'Vos Kalq enregistrés apparaîtront ici. Touchez-en un pour l’ouvrir.'})); };
+  cherche.addEventListener('input',rendre); rendre();
+  B.append(el('h3',{textContent:'Enregistrés'+(L.length?' ('+L.length+')':''),style:'margin:16px 0 4px'}),...(L.length>5?[el('div',{className:'kqnouv'},cherche)]:[]),liste,
+    el('h3',{textContent:'Fichiers',style:'margin:16px 0 8px'}),
+    el('div',{className:'btnrow'},el('button',{className:'btn',type:'button',textContent:'Ouvrir un fichier .kalq',on:{click:choisirFichierKalq}}),
+      el('button',{className:'btn',type:'button',textContent:'Tout sauvegarder',on:{click:toutSauvegarder}})),
+    el('p',{className:'note',textContent:(TEL_APPLI()?'Les fichiers vont dans Documents › Kalq. ':'')+'Mes Kalq est gardé dans l’appli : si vous la désinstallez, il disparaît. « Tout sauvegarder » met tout dans un seul fichier, à rouvrir ici ou sur un autre appareil.'}));
+  ajouterCroix(B); showOver('formOver');
+}
+const TEL_APPLI=()=>{ const C=window.Capacitor, P=C&&C.Plugins; return !!(P&&P.Filesystem&&P.Share); };
+const nomFichier=n=>(n.replace(/[^\p{L}\p{N} ._-]+/gu,'-').replace(/\s+/g,' ').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80)||'Feuille')+'.kalq';
+async function fichierKalq(K,titre,envoyer){
+  const nom=nomFichier(titre), blob=new Blob([JSON.stringify({kalq:1,feuilles:K.map(k=>({nom:k.nom,lines:k.lines,le:k.le}))},null,1)],{type:'application/octet-stream'});
+  try{
+    if(TEL_APPLI()&&!envoyer){
+      const FS=window.Capacitor.Plugins.Filesystem, data=await blob64(blob), base=nom.slice(0,-5);
+      // un fichier du même nom laissé par une ancienne installation ne peut pas être remplacé : on en crée un autre
+      for(let i=1;i<6;i++){ const n=base+(i>1?' '+i:'')+'.kalq'; try{ await FS.writeFile({path:'Kalq/'+n,data,directory:'DOCUMENTS',recursive:true}); toast('Enregistré dans Documents › Kalq : '+n); return; }catch(e){} }
+      // téléphone qui refuse l'accès au dossier : on passe par « Partager »
+    }
+    if(await deliver(blob,nom)==='telecharge') toast('Fichier enregistré : '+nom);
+  }catch(e){ toast('Fichier impossible : '+(e&&e.message||e)); }
+}
+function toutSauvegarder(){
+  const K=state.kalqs.concat(state.sheets.filter(s=>!feuilleVide(s)&&!kalqAJour(s)).map(s=>({nom:s.name,lines:s.lines,le:Date.now()})));
+  if(!K.length){ toast('Rien à sauvegarder pour l’instant'); return; }
+  const d=new Date(), z=n=>String(n).padStart(2,'0'); fichierKalq(K,'Sauvegarde Kalq '+d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()));
+}
+function choisirFichierKalq(){
+  const i=el('input',{type:'file',multiple:true,style:'display:none'}); if(ORDI) i.accept='.kalq,.json';   // sur téléphone, .kalq est inconnu : pas de filtre
+  i.addEventListener('change',()=>{ ouvrirFichiers([...i.files]); i.remove(); }); document.body.append(i); i.click();
+}
+async function ouvrirFichiers(F){
+  const recus=[]; let rate=0;
+  for(const f of F){ try{ const d=JSON.parse(await f.text()), T=d.feuilles||d.sheets; if(!Array.isArray(T)) throw 0;
+    const V=T.filter(x=>x&&Array.isArray(x.lines)&&x.lines.length); if(!V.length) throw 0;
+    V.forEach(x=>recus.push({nom:String(x.nom||x.name||f.name.replace(/\.\w+$/,'')).slice(0,80),lines:x.lines.map(String),le:+x.le||Date.now()})); }catch(e){ rate++; } }
+  if(!recus.length){ toast('Ce fichier n’est pas un Kalq'); return; }
+  let neufs=0, dernier=null;
+  recus.forEach(x=>{ const deja=state.kalqs.find(k=>k.nom.replace(/ \(\d+\)$/,'')===x.nom.replace(/ \(\d+\)$/,'')&&memesLignes(k.lines,x.lines)); if(deja){ dernier=deja; return; }
+    dernier={id:uid(),nom:nomLibre(x.nom),lines:x.lines,le:x.le}; state.kalqs.push(dernier); neufs++; });
+  save();
+  if(recus.length===1){ ouvrirKalq(dernier); toast('« '+dernier.nom+' » ouvert'); }
+  else { openKalqs(); toast(neufs?neufs+' Kalq ajouté'+(neufs>1?'s':'')+(recus.length>neufs?', les autres y étaient déjà':''):'Tout était déjà dans Mes Kalq'); }
+}
+// Sur ordinateur : Ctrl+S enregistre, et on peut déposer un fichier .kalq sur la fenêtre
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='s'){ e.preventDefault(); if(!openOver) enregistrer(); } },true);
+document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop',e=>{ if(e.dataTransfer&&e.dataTransfer.files.length){ e.preventDefault(); ouvrirFichiers([...e.dataTransfer.files]); } });
+
 let exporting=false;
 async function exportPDF(){
   if(exporting) return; exporting=true;
