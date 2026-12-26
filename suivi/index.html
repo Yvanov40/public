@@ -92,15 +92,57 @@
       lora: ['"Lora", Georgia, "Times New Roman", serif', "Lora:wght@400;500;600"],
       garamond: ['"EB Garamond", Garamond, Georgia, "Times New Roman", serif', ""],
       playfair: ['"Playfair Display", Georgia, "Times New Roman", serif', "Playfair+Display:wght@500;600"],
-      georgia: ['Georgia, "Times New Roman", serif', ""]
+      georgia: ['Georgia, "Times New Roman", serif', ""],
+      cormorant: ['"Cormorant Garamond", Garamond, Georgia, serif', "Cormorant+Garamond:wght@600;700"],
+      josefin: ['"Josefin Sans", "Century Gothic", Futura, sans-serif', "Josefin+Sans:wght@500;600"],
+      jost: ['"Jost", Futura, "Century Gothic", sans-serif', "Jost:wght@400;500;600"],
+      fraunces: ['"Fraunces", Georgia, serif', "Fraunces:wght@500;600"],
+      shippori: ['"Shippori Mincho", "Yu Mincho", Georgia, serif', "Shippori+Mincho:wght@500;600"]
     };
     const FONDS = {
       creme: null,
       blanc: { "--fond": "#f4f5f7", "--carte": "#ffffff", "--bordure": "#e1e4e8", "--section": "#e8ebef", "--colonne": "#eef0f3" },
-      gris: { "--fond": "#ecebe8", "--carte": "#f8f7f5", "--bordure": "#d6d3cc", "--section": "#dedbd4", "--colonne": "#e4e1db" }
+      gris: { "--fond": "#ecebe8", "--carte": "#f8f7f5", "--bordure": "#d6d3cc", "--section": "#dedbd4", "--colonne": "#e4e1db" },
+      // fonds des thèmes : [clair, sombre facultatif]
+      ivoire: { "--fond": "#f8f3ea", "--carte": "#fffdf9", "--bordure": "#e4d8c6", "--section": "#ede2d2", "--colonne": "#f1e8da" },
+      perle: { "--fond": "#f3f2f0", "--carte": "#ffffff", "--bordure": "#dfdcd6", "--section": "#e8e5e0", "--colonne": "#edebe7" },
+      givre: { "--fond": "#eff4f7", "--carte": "#ffffff", "--bordure": "#d6e1e8", "--section": "#dfe9ef", "--colonne": "#e6eef3" },
+      sable: { "--fond": "#fbf4ea", "--carte": "#ffffff", "--bordure": "#ecdfcb", "--section": "#f2e6d4", "--colonne": "#f6ecdd" },
+      riz: { "--fond": "#f6f3ee", "--carte": "#fffdfa", "--bordure": "#e2dcd2", "--section": "#eae4db", "--colonne": "#efeae2" },
+      tuile: { "--fond": "#f9f1e4", "--carte": "#fffdf8", "--bordure": "#e8d9c1", "--section": "#f0e2cc", "--colonne": "#f4e9d7" },
+      serre: { "--fond": "#f1f5ef", "--carte": "#ffffff", "--bordure": "#d8e3d5", "--section": "#e2ebdf", "--colonne": "#e9f0e6" },
+      orange: { "--fond": "#fbf0e0", "--carte": "#fffcf6", "--bordure": "#eed9b9", "--section": "#f5e3c8", "--colonne": "#f8e9d3" }
     };
+    const FONDS_SOMBRES = {
+      nuit: { "--fond": "#0e1224", "--carte": "#171d36", "--bordure": "#2b3458", "--section": "#1f2747", "--colonne": "#131a30" }
+    };
+    // motifs de l'en-tête : de petits dessins au trait, très discrets (o : couleur d'accent éclaircie). [dessin, largeur, hauteur, posé en bas ?]
+    const MOTIFS = {
+      guilloche: (o) => [`<g fill="none" stroke="${o}" stroke-opacity=".22" stroke-width=".7">` + [0, 6, 12, 18].map((k) => `<ellipse cx="30" cy="30" rx="${28 - k}" ry="${10 + k}"/><ellipse cx="30" cy="30" rx="${10 + k}" ry="${28 - k}"/>`).join("") + "</g>", 60, 60],
+      rayures: (o) => [`<path d="M.5 0V20" stroke="${o}" stroke-opacity=".17"/>`, 12, 20],
+      grille: () => [`<path d="M0 .5H28M.5 0V28" stroke="#fff" stroke-opacity=".07"/><path d="M-3 .5H4M.5-3V4" stroke="#fff" stroke-opacity=".3"/>`, 28, 28],
+      montagnes: () => [`<path d="M0 92L46 40 70 62 112 14 158 66 190 42 240 92V110H0Z" fill="#fff" fill-opacity=".07"/><path d="M0 104L30 74 62 96 104 56 146 98 186 70 240 104V110H0Z" fill="#fff" fill-opacity=".09"/><path d="M112 14L100 28 108 27 113 33 119 26 125 29Z" fill="#fff" fill-opacity=".35"/>`, 240, 110, 1],
+      vagues: (o) => [`<g fill="none" stroke-width="1.4"><path d="M0 14Q30 0 60 14T120 14" stroke="#fff" stroke-opacity=".22"/><path d="M0 30Q30 16 60 30T120 30" stroke="#fff" stroke-opacity=".16"/><path d="M0 46Q30 32 60 46T120 46" stroke="${o}" stroke-opacity=".45"/><path d="M0 62Q30 48 60 62T120 62" stroke="#fff" stroke-opacity=".12"/></g>`, 120, 70, 1],
+      seigaiha: () => [`<g fill="none" stroke="#fff" stroke-opacity=".13">` + [[0, 20], [40, 20], [20, 10], [20, 30], [0, 40], [40, 40]].map(([x, y]) => [19, 13, 7].map((r) => `<path d="M${x - r} ${y}A${r} ${r} 0 0 1 ${x + r} ${y}"/>`).join("")).join("") + "</g>", 40, 20],
+      collines: (o) => [`<path d="M0 66Q60 26 130 60T260 66V96H0Z" fill="#fff" fill-opacity=".07"/><path d="M0 84Q70 52 150 80T260 84V96H0Z" fill="${o}" fill-opacity=".22"/>` + [36, 50, 62, 196, 208].map((x, k) => `<path d="M${x} ${[56, 52, 53, 74, 76][k]}q-5-14 0-${[30, 36, 27, 30, 24][k]}q5 ${[16, 20, 14, 16, 12][k]} 0 ${[30, 36, 27, 30, 24][k]}" fill="#fff" fill-opacity=".2"/>`).join(""), 260, 96, 1],
+      feuilles: (o) => [`<g fill="none" stroke="#fff" stroke-opacity=".17"><path d="M10 80Q34 50 60 14"/><path d="M22 64Q8 58 6 42 22 46 22 64ZM34 50Q18 42 18 26 36 32 34 50ZM46 34Q34 26 36 10 50 18 46 34ZM26 60Q42 64 54 54 40 46 26 60ZM40 42Q56 46 68 34 52 28 40 42Z"/></g><g fill="${o}" fill-opacity=".4"><circle cx="78" cy="66" r="2.4"/><circle cx="84" cy="60" r="1.8"/><circle cx="76" cy="58" r="1.6"/></g>`, 92, 88],
+      eventails: (o) => [`<g fill="none" stroke="${o}" stroke-opacity=".34">` + [[24, 28], [0, 14], [48, 14], [0, 42], [48, 42]].map(([x, y]) => [24, 17, 10].map((r) => `<path d="M${x - r} ${y}A${r} ${r} 0 0 1 ${x + r} ${y}"/>`).join("") + `<path d="M${x} ${y}V${y - 24}M${x} ${y}L${x - 14} ${y - 19}M${x} ${y}L${x + 14} ${y - 19}" stroke-width=".7"/>`).join("") + "</g>", 48, 28],
+      formes: () => [`<circle cx="26" cy="30" r="15" fill="#e8b33a" fill-opacity=".5"/><path d="M70 14H98V42H70Z" fill="#d9492c" fill-opacity=".45"/><path d="M18 100L36 68 54 100Z" fill="#fff" fill-opacity=".16"/><path d="M76 98A20 20 0 0 1 116 98Z" fill="#e8b33a" fill-opacity=".32"/><path d="M118 20L138 40M124 14L144 34" stroke="#fff" stroke-opacity=".3" stroke-width="3"/>`, 150, 118],
+      constellation: (o) => [`<g stroke="${o}" stroke-opacity=".4" stroke-width=".7" fill="none"><path d="M18 30L48 18 74 38 104 30 120 58"/><path d="M40 98L70 84 96 104"/></g><g fill="#fff" fill-opacity=".75"><circle cx="18" cy="30" r="1.6"/><circle cx="48" cy="18" r="1.2"/><circle cx="74" cy="38" r="2"/><circle cx="104" cy="30" r="1.2"/><circle cx="120" cy="58" r="1.7"/><circle cx="40" cy="98" r="1.3"/><circle cx="70" cy="84" r="1.8"/><circle cx="96" cy="104" r="1.2"/><circle cx="140" cy="90" r=".8"/><circle cx="24" cy="64" r=".8"/><circle cx="130" cy="12" r=".8"/></g>`, 156, 122],
+      arcs: () => [`<g fill="none" stroke-width="9">` + [["#d9772b", 74, .75], ["#e9b04a", 63, .7], ["#c4512d", 52, .7], ["#f3dfb8", 41, .55]].map(([c, r, op]) => `<circle cx="200" cy="96" r="${r}" stroke="${c}" stroke-opacity="${op}"/>`).join("") + "</g>", 276, 92, 1]
+    };
+    // l'image de fond d'un motif, prête pour le CSS
+    window.motifApparence = (cle, accent) => {
+      if (!MOTIFS[cle]) return "";
+      const [dessin, l, h, enBas] = MOTIFS[cle](melange(accent, "#ffffff", 0.4));
+      const image = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}" viewBox="0 0 ${l} ${h}">${dessin}</svg>`)}")`;
+      return enBas ? `${image} right bottom / auto repeat-x` : `${image} 0 0 / auto repeat`;
+    };
+    window.FONDS_APPARENCE = FONDS;
     const rvb = (h) => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
     const melange = (a, b, part) => "#" + rvb(a).map((v, i) => Math.round(v * (1 - part) + rvb(b)[i] * part).toString(16).padStart(2, "0")).join("");
+    const clarte = (h) => { const [r, v, b] = rvb(h).map((x) => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * v + .0722 * b; };
+    const contraste = (a, b) => { const x = clarte(a), y = clarte(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
     const DEFAUT = { principale: "#0c2d39", accent: "#a77d2f", fond: "creme", texte: "plex", titres: "garamond" };
     // couleurs de l'agenda (rendez-vous, tâches, Dutreil, perso, retard) : d'origine tant qu'on n'y touche pas
     const CAL_DEFAUT = { rdv: "#7d9c7c", tache: "#c9a45c", dutreil: "#6b77b0", perso: "#8b68c1", retard: "#c0504d" };
@@ -128,7 +170,7 @@
       const theme = r.getAttribute("data-theme");
       const sombre = theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
       const perso = a.principale.toLowerCase() !== DEFAUT.principale || a.accent.toLowerCase() !== DEFAUT.accent;
-      const toutes = ["--bleu", "--barre", "--bleu-doux", "--or", "--or-doux", "--barre-discret", "--fond", "--carte", "--bordure", "--section", "--colonne"];
+      const toutes = ["--bleu", "--barre", "--bleu-doux", "--or", "--or-doux", "--barre-discret", "--fond", "--carte", "--bordure", "--section", "--colonne", "--motif"];
       toutes.forEach((v) => st.removeProperty(v));
       if (perso) {
         if (sombre) {  // en sombre : versions éclaircies des deux couleurs, sur le fond sombre de l'appli
@@ -144,9 +186,15 @@
           st.setProperty("--bleu-doux", melange(a.principale, "#ffffff", 0.88));
           st.setProperty("--or", a.accent);
           st.setProperty("--or-doux", melange(a.accent, "#ffffff", 0.84));
-          st.setProperty("--barre-discret", melange(a.accent, "#ffffff", 0.4));
+          let part = 0.4;   // l'accent posé sur la barre s'éclaircit jusqu'à rester lisible
+          while (part < 0.85 && contraste(melange(a.accent, "#ffffff", part), a.principale) < 5) part += 0.05;
+          st.setProperty("--barre-discret", melange(a.accent, "#ffffff", part));
         }
       }
+      if (sombre && FONDS_SOMBRES[a.fond]) for (const [k, v] of Object.entries(FONDS_SOMBRES[a.fond])) st.setProperty(k, v);
+      const motif = window.motifApparence(a.motif, a.accent);
+      if (motif) st.setProperty("--motif", motif);
+      r.classList.toggle("a-motif", !!motif);
       if (!sombre && FONDS[a.fond]) for (const [k, v] of Object.entries(FONDS[a.fond])) st.setProperty(k, v);
       // polices : chargées à la demande (celles d'origine le sont déjà)
       for (const [cle, variable] of [[a.texte, "--ui"], [a.titres, "--titre"]]) {
@@ -2717,6 +2765,28 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
   html.anime :is(.jr-bouton, .t-fait, .flottant, .k-statut, .k-nature, .nature-tuile, .m-onglet, .m-client, .carte-dossier, .dates-rapides button):active { scale: .96; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) { html.anime .feuille.ouverte .feuille-boite { animation: pose .2s cubic-bezier(.2,.7,.3,1); } }
+
+/* en sombre, le ✓ d'une tâche était écrit sombre sur sombre */
+:root[data-theme="dark"].doux .jr-bouton.fait:not(:hover) { color: var(--bleu); }
+/* ---- thèmes complets : motif de l'en-tête et vignettes ---- */
+html.a-motif .entete::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--motif); border-radius: inherit; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.25), #000 75%); mask-image: linear-gradient(90deg, rgba(0,0,0,.25), #000 75%); }   /* le motif s'efface derrière les textes */
+@media (min-width: 901px) { html.a-motif:not(.barre-haut) .entete::before { -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 38%, #000 75%); mask-image: linear-gradient(180deg, rgba(0,0,0,.12) 38%, #000 75%); } }
+html.a-motif .ciel .nappe { display: none; }
+html.a-motif .ciel:not(.nuit) .astre { opacity: .6; }
+.th-groupe { font-size: 12.5px; color: var(--discret); margin: 10px 0 6px; }
+.app-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.app-theme { border: 1px solid var(--bordure); background: var(--carte); color: var(--texte); border-radius: 14px; padding: 6px 6px 8px; text-align: left; display: grid; gap: 6px; align-content: start; cursor: pointer; }
+.app-theme.choisi { border-color: var(--or); box-shadow: 0 0 0 2px var(--or); }
+.app-theme small { font-size: 11.5px; line-height: 1.3; color: var(--discret); padding: 0 4px; }
+.th-vue { display: block; border-radius: 9px; overflow: hidden; background: var(--f); }
+.th-tete { position: relative; display: flex; align-items: flex-end; height: 62px; padding: 8px 10px; background: var(--p); color: #fff; overflow: hidden; }
+.th-tete i { position: absolute; inset: 0; }
+.th-tete b { position: relative; font-size: 17px; line-height: 1.1; font-weight: 600; text-shadow: 0 1px 6px color-mix(in srgb, var(--p) 80%, transparent); }
+.th-corps { display: grid; grid-template-columns: 1fr 1fr auto; gap: 5px; padding: 7px; }
+.th-corps i { height: 20px; border-radius: var(--ray); background: var(--k); box-shadow: 0 1px 3px rgba(12,45,57,.14); }
+.th-corps i.or { width: 20px; background: var(--a); }
+@media (max-width: 900px) { .app-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- animations généreuses ---- */
 .toile-fete { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2147480500; pointer-events: none; }
@@ -12209,7 +12279,27 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     ["Ardoise et corail", "#27323d", "#d9634c"], ["Bleu roi et acier", "#1d3f8a", "#6f7b8c"], ["Prune et rose", "#3b2143", "#c2577d"],
     ["Noir et orange", "#1b1b1f", "#e07b1a"], ["Canard et sable", "#0f4c5c", "#c49a52"]
   ];
-  const NOMS_POLICES = { plex: "IBM Plex Sans", inter: "Inter", nunito: "Nunito", systeme: "Celle de l’appareil", lora: "Lora", garamond: "EB Garamond", playfair: "Playfair Display", georgia: "Georgia" };
+  // thèmes complets : couleurs, fond, polices, coins, relief et motif d'en-tête d'un coup
+  // [groupe, nom, description, réglages, page, sombre ?]
+  const THEMES = [
+    ["Sobres", "Signature", "Bleu nuit et or, l’original", { principale: "#0c2d39", accent: "#a77d2f", fond: "creme", texte: "plex", titres: "garamond", motif: "" }, { coins: "arrondis", relief: "normal" }],
+    ["Sobres", "Étude notariale", "Bordeaux, ivoire et guilloches de papier timbré", { principale: "#4a1626", accent: "#9c7a3a", fond: "ivoire", texte: "plex", titres: "playfair", motif: "guilloche" }, { coins: "arrondis", relief: "normal" }],
+    ["Sobres", "Banque privée", "Encre, bronze et fines rayures de costume", { principale: "#1a1c22", accent: "#8f7750", fond: "perle", texte: "inter", titres: "cormorant", motif: "rayures" }, { coins: "droits", relief: "plat" }],
+    ["Sobres", "Helvétique", "Blanc, graphite et rouge suisse, très net", { principale: "#22252b", accent: "#c8322b", fond: "blanc", texte: "inter", titres: "inter", motif: "grille" }, { coins: "droits", relief: "plat" }],
+    ["Voyage", "Alpes", "Bleu glacier et ligne de crêtes", { principale: "#23405a", accent: "#4f7f95", fond: "givre", texte: "inter", titres: "lora", motif: "montagnes" }, { coins: "arrondis", relief: "normal" }],
+    ["Voyage", "Riviera", "Grand bleu, corail et vagues", { principale: "#0b4f6c", accent: "#cc6a3a", fond: "sable", texte: "nunito", titres: "fraunces", motif: "vagues" }, { coins: "ronds", relief: "ombres" }],
+    ["Voyage", "Kyoto", "Indigo, vermillon et papier de riz", { principale: "#2a3358", accent: "#c04f45", fond: "riz", texte: "plex", titres: "shippori", motif: "seigaiha" }, { coins: "arrondis", relief: "plat" }],
+    ["Voyage", "Toscane", "Olive, terre cuite et cyprès", { principale: "#4a4f26", accent: "#b0603a", fond: "tuile", texte: "plex", titres: "fraunces", motif: "collines" }, { coins: "arrondis", relief: "normal" }],
+    ["Caractère", "Jardin d’hiver", "Vert serre, pivoine et feuillages", { principale: "#1e4635", accent: "#b85a72", fond: "serre", texte: "nunito", titres: "playfair", motif: "feuilles" }, { coins: "ronds", relief: "ombres" }],
+    ["Caractère", "Années folles", "Art déco, éventails dorés", { principale: "#0f3331", accent: "#a3802f", fond: "ivoire", texte: "jost", titres: "josefin", motif: "eventails" }, { coins: "droits", relief: "normal" }],
+    ["Caractère", "Bauhaus", "Formes simples, bleu, rouge et jaune", { principale: "#1e3f8c", accent: "#cf4327", fond: "blanc", texte: "jost", titres: "jost", motif: "formes" }, { coins: "ronds", relief: "plat" }],
+    ["Caractère", "Seventies", "Brun, orange brûlé et grands arcs", { principale: "#5a2d1c", accent: "#c46a1b", fond: "orange", texte: "nunito", titres: "fraunces", motif: "arcs" }, { coins: "ronds", relief: "normal" }],
+    ["Caractère", "Observatoire", "Nuit étoilée, en sombre", { principale: "#2b3a67", accent: "#b98a35", fond: "nuit", texte: "inter", titres: "cormorant", motif: "constellation" }, { coins: "arrondis", relief: "normal" }, true]
+  ];
+  const themeActif = (a) => (THEMES.find(([, , , r]) => Object.entries(r).every(([k, v]) => String(a[k] || "").toLowerCase() === v)) || [])[1];
+  const NOMS_POLICES = { plex: "IBM Plex Sans", inter: "Inter", nunito: "Nunito", systeme: "Celle de l’appareil", lora: "Lora", garamond: "EB Garamond", playfair: "Playfair Display", georgia: "Georgia",
+    cormorant: "Cormorant", josefin: "Josefin Sans", jost: "Jost", fraunces: "Fraunces", shippori: "Shippori Mincho" };
+  const NOMS_MOTIFS = { "": "Aucun", guilloche: "Guilloches", rayures: "Rayures", grille: "Grille", montagnes: "Crêtes", vagues: "Vagues", seigaiha: "Écailles", collines: "Collines", feuilles: "Feuillages", eventails: "Éventails", formes: "Formes", arcs: "Arcs", constellation: "Constellation" };
   const NOMS_CARTES = { journee: "Ma journée", honoraires: "Honoraires", taches: "Prochaines tâches", rdv: "Prochains rendez-vous", etapes: "Étapes", relancer: "À relancer", dutreil: "Échéances Dutreil" };
   const ONGLETS_PAGE = [["accueil", "Accueil"], ["kanban", "Dossiers"], ["clients", "Clients"], ["calendrier", "Agenda"], ["dutreil", "Dutreil"], ["activite", "Activité"], ["simulations", "Simulations"], ["notes", "Notes"]];
   // styles prêts : quelques réglages de mise en page d'un coup (les couleurs ne changent pas)
@@ -12234,6 +12324,35 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       corps.scrollTop = haut;
       if (donnees) afficherTout();
     };
+    const garderHaut = (faire) => { const c = $("corpsApparence"), h = c.scrollTop; faire(); c.scrollTop = h; };
+    // un thème complet : « Annuler » remet exactement l'apparence d'avant
+    const choisirTheme = ([, nom, , reglages, page, sombre]) => {
+      const a = window.lireApparence(), clairSombre = themeChoisi();
+      let brut = null; try { brut = localStorage.getItem("suivi-gp-apparence"); } catch (e) {}
+      const poserClairSombre = (v) => { try { localStorage.setItem("suivi-gp-theme", v); } catch (e) {} window.appliquerTheme(); majBoutonTheme(); };
+      // Observatoire se vit en sombre ; en le quittant, on retrouve le clair / sombre d'avant
+      const avant = sombre ? (a.clairSombreAvant || clairSombre) : "";
+      if (sombre) poserClairSombre("sombre"); else if (a.clairSombreAvant) poserClairSombre(a.clairSombreAvant);
+      garderHaut(() => garder({ ...reglages, clairSombreAvant: avant, page: { ...a.page, ...page } }));
+      if (donnees) afficherTout();
+      informer("Thème « " + nom + " » appliqué.", { texte: "Annuler", faire: () => {
+        try { if (brut) localStorage.setItem("suivi-gp-apparence", brut); else localStorage.removeItem("suivi-gp-apparence"); } catch (e) {}
+        poserClairSombre(clairSombre);
+        if (document.querySelector("#feuilleApparence.ouverte")) garderHaut(dessiner);
+        if (donnees) afficherTout();
+      } });
+    };
+    // une vignette : l'appli en miniature, avec ses vraies couleurs, sa police et son motif
+    const vignette = (t, actif) => {
+      const [, nom, desc, r, page, sombre] = t;
+      const f = sombre ? { "--fond": "#0e1224", "--carte": "#171d36", "--section": "#1f2747" } : window.FONDS_APPARENCE[r.fond] || { "--fond": "#f7f4ee", "--carte": "#fffdf9", "--section": "#e9e1d1" };
+      const rayon = page.coins === "droits" ? 1 : page.coins === "ronds" ? 9 : 5;
+      return el("button", { type: "button", class: "app-theme" + (actif === nom ? " choisi" : ""), "aria-pressed": String(actif === nom), onclick: () => choisirTheme(t) },
+        el("span", { class: "th-vue", "aria-hidden": "true", style: `--p:${r.principale};--a:${r.accent};--f:${f["--fond"]};--k:${f["--carte"]};--s:${f["--section"]};--ray:${rayon}px` },
+          el("span", { class: "th-tete", style: `font-family:${window.POLICES_APPARENCE[r.titres][0].replace(/"/g, "'")}` }, el("i", { style: `background:${window.motifApparence(r.motif, r.accent) || "none"}` }), el("b", null, nom)),
+          el("span", { class: "th-corps" }, el("i"), el("i"), el("i", { class: "or" }))),
+        el("small", null, desc));
+    };
     const dessiner = () => {
       const a = window.lireApparence();
       // précharger les polices proposées, pour l'aperçu dans les cases
@@ -12252,7 +12371,10 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const casesPolice = (cle, liste) => el("div", { class: "collabs" }, liste.map((k) => el("button", { type: "button", class: "collab" + (a[cle] === k ? " choisi" : ""),
         style: `font-family:${window.POLICES_APPARENCE[k][0]}`, onclick: () => garder({ [cle]: k }) }, NOMS_POLICES[k])));
       $("corpsApparence").replaceChildren(
-        el("h4", { class: "rubrique" }, "Thème"),
+        el("h4", { class: "rubrique" }, "Thèmes complets"),
+        el("p", { class: "aide" }, "Couleurs, polices et motif d’en-tête d’un seul toucher. Vous pouvez ensuite tout retoucher plus bas."),
+        ...["Sobres", "Voyage", "Caractère"].flatMap((g) => [el("div", { class: "th-groupe" }, g), el("div", { class: "app-themes" }, THEMES.filter(([x]) => x === g).map((t) => vignette(t, themeActif(a))))]),
+        el("h4", { class: "rubrique" }, "Clair ou sombre"),
         el("div", { class: "collabs" }, [["auto", "Automatique"], ["clair", "Clair"], ["sombre", "Sombre"]].map(([k, lib]) =>
           el("button", { type: "button", class: "collab" + (themeChoisi() === k ? " choisi" : ""), onclick: () => {
             try { localStorage.setItem("suivi-gp-theme", k); } catch (e) {}
@@ -12285,12 +12407,15 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           el("span", { class: "ev tache perso" }, "12:30 Perso"), el("span", { class: "ev tache retard" }, "En retard"), el("span", { class: "ev dutreil" }, "Dutreil")),
         el("button", { type: "button", class: "lien-sous-champ", onclick: () => { garder({ cal: { ...window.CAL_DEFAUT } }); if (donnees) afficherTout(); } }, "↺ Couleurs d’origine de l’agenda"),
         el("h4", { class: "rubrique" }, "Fond"),
-        el("div", { class: "collabs" }, [["creme", "Crème"], ["blanc", "Blanc"], ["gris", "Gris perle"]].map(([k, lib]) =>
+        el("div", { class: "collabs" }, [["creme", "Crème"], ["blanc", "Blanc"], ["gris", "Gris perle"], ["ivoire", "Ivoire"], ["sable", "Sable"], ["riz", "Papier de riz"], ["givre", "Givre"], ["serre", "Vert d’eau"]].map(([k, lib]) =>
           el("button", { type: "button", class: "collab" + (a.fond === k ? " choisi" : ""), onclick: () => garder({ fond: k }) }, lib))),
+        el("h4", { class: "rubrique" }, "Motif de l’en-tête"),
+        el("div", { class: "collabs" }, Object.entries(NOMS_MOTIFS).map(([k, lib]) =>
+          el("button", { type: "button", class: "collab" + ((a.motif || "") === k ? " choisi" : ""), onclick: () => garderHaut(() => garder({ motif: k })) }, lib))),
         el("h4", { class: "rubrique" }, "Police du texte"),
-        casesPolice("texte", ["plex", "inter", "nunito", "systeme", "lora"]),
+        casesPolice("texte", ["plex", "inter", "nunito", "jost", "systeme", "lora"]),
         el("h4", { class: "rubrique" }, "Police des titres"),
-        casesPolice("titres", ["garamond", "playfair", "lora", "georgia", "inter", "nunito"]),
+        casesPolice("titres", ["garamond", "playfair", "cormorant", "fraunces", "lora", "georgia", "shippori", "josefin", "jost", "inter", "nunito"]),
         el("h4", { class: "rubrique" }, "Mise en page"),
         reglageTaille(),
         reglage("Valider les modifications de dossiers", "valider", [[true, "Oui"], [false, "Non"]], "Une fenêtre dit ce qui va changer avant d’enregistrer un dossier, un déplacement dans le Kanban ou une modification en lot (pas dans l’agenda)."),
@@ -12316,7 +12441,10 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
             el("button", { type: "button", "aria-label": "Descendre", disabled: i === ordreCartes.length - 1, onclick: () => deplacerCarte(i, 1) }, "↓"))))),
         el("button", { type: "button", class: "lien-sous-champ", onclick: () => { garder({ page: { ...window.PAGE_DEFAUT } }); if (donnees) afficherTout(); } }, "↺ Mise en page d’origine"),
         el("p", { class: "aide" }, "Tout s’applique tout de suite, sur cet appareil seulement. Le fond choisi vaut pour le thème clair ; en thème sombre, les couleurs sont éclaircies pour rester lisibles. Les polices autres que celles d’origine demandent une connexion la première fois. Les autres applis (Audit, Succession, Plus-value, Investissement, Révision) reprennent cette apparence, sauf si vous leur en donnez une propre (bouton Apparence de chacune)."),
-        el("div", { class: "actions-fiche" }, el("button", { type: "button", onclick: () => { try { localStorage.removeItem("suivi-gp-apparence"); } catch (e) {} window.appliquerApparence(); dessiner(); if (donnees) afficherTout(); informer("Apparence d’origine rétablie."); } }, "↺ Rétablir l’apparence d’origine")));
+        el("div", { class: "actions-fiche" }, el("button", { type: "button", onclick: () => {
+          const av = a.clairSombreAvant;
+          try { localStorage.removeItem("suivi-gp-apparence"); if (av) localStorage.setItem("suivi-gp-theme", av); } catch (e) {}
+          window.appliquerTheme(); majBoutonTheme(); dessiner(); if (donnees) afficherTout(); informer("Apparence d’origine rétablie."); } }, "↺ Rétablir l’apparence d’origine")));
     };
     dessiner();
     ouvrirFeuille("feuilleApparence", ouvrirApparence);
