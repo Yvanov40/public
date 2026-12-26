@@ -106,7 +106,7 @@
     const CAL_DEFAUT = { rdv: "#7d9c7c", tache: "#c9a45c", dutreil: "#6b77b0", perso: "#8b68c1", retard: "#c0504d" };
     window.CAL_DEFAUT = CAL_DEFAUT;
     // mise en page : taille, tuiles par ligne, cases de l'accueil, menu, onglets… (d'origine tant qu'on n'y touche pas)
-    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine",
+    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine", animations: "oui",
       ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: ["etapes"] };
     const CARTES_ACCUEIL = ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"];  // dans l'ordre de la page
     window.PAGE_DEFAUT = PAGE_DEFAUT;
@@ -174,6 +174,7 @@
       r.classList.toggle("doux", pg.style !== "classique");
       r.classList.toggle("coins-droits", pg.coins === "droits");
       r.classList.toggle("coins-ronds", pg.coins === "ronds");
+      r.classList.toggle("anime", pg.animations !== "non");
       r.classList.toggle("relief-plat", pg.relief === "plat");
       r.classList.toggle("relief-ombres", pg.relief === "ombres");
       r.classList.toggle("largeur-centree", pg.largeur === "centree");
@@ -2656,6 +2657,65 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
 .k-nature.sans-tache, .nature-tuile.sans-tache { border: 1px dashed color-mix(in srgb, var(--rouge, #c0504d) 55%, transparent) !important; background: color-mix(in srgb, var(--rouge, #c0504d) 6%, var(--carte)) !important; }
 .k-nature.sans-tache b, .nature-tuile.sans-tache b, .k-nature.sans-tache i, .nature-tuile.sans-tache i { color: color-mix(in srgb, var(--rouge, #c0504d) 80%, var(--texte)) !important; }
 .k-nature.sans-tache.ouverte, .nature-tuile.sans-tache.ouverte { border-style: solid !important; }
+
+/* ---- prochaine action : sur les cartes, les clients et en haut de la fiche dossier ---- */
+.prochaine { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 5px; min-width: 0; }
+.puce-action { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; box-sizing: border-box; padding: 3px 9px; border-radius: 9px; font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap;
+  color: color-mix(in srgb, var(--pa) 60%, var(--texte)); background: color-mix(in srgb, var(--pa) 15%, var(--carte)); --pa: var(--cal-tache, #c9a45c); }
+.puce-action.rdv { --pa: var(--cal-rdv, #7d9c7c); }
+.puce-action.retard { --pa: var(--cal-retard, #c0504d); }
+.puce-action em { font-style: normal; font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.puce-action.a-planifier { background: none; border: 1px dashed color-mix(in srgb, var(--discret) 50%, transparent); color: var(--discret); font-weight: 500; cursor: pointer; }
+.puce-action.a-planifier:hover, .puce-action.a-planifier:focus-visible { border-color: var(--or); color: var(--bleu); }
+#clientsListe .puce-action { margin-top: 5px; }
+.prochaine-fiche { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 10px; }
+.prochaine-fiche > span { font-size: 13px; color: var(--discret); }
+.prochaine-fiche .prochaine { margin: 0; }
+.prochaine-fiche .puce-action { font-size: 13px; padding: 5px 11px; cursor: pointer; }
+@media (max-width: 900px) {   /* cartes étroites du téléphone : le quand, puis le quoi dessous */
+  .cartes .puce-action, .prochaine-fiche .prochaine { white-space: normal; }
+  :is(.cartes, .m-client) .puce-action { flex-direction: column; align-items: flex-start; gap: 0; padding: 4px 8px; white-space: normal; }
+  :is(.cartes, .m-client) .puce-action em { max-width: 100%; white-space: nowrap; }
+  #mClients .m-client .puce-action { grid-column: 1 / -1; justify-self: stretch; margin-top: 5px; order: 4; display: flex; font-size: 11px; color: color-mix(in srgb, var(--pa) 60%, var(--texte)); }
+  /* tâches d'une fiche : la date passe sous le texte, qui garde toute la largeur */
+  .liste-taches .tache { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .liste-taches .tache .texte { grid-column: 2; }
+  .liste-taches .tache .echeance-tache { grid-column: 2; grid-row: 2; justify-self: start; }
+  .liste-taches .tache .suppr { grid-column: 3; grid-row: 1; }
+}
+
+/* ---- dates en un toucher ---- */
+.dates-rapides { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+.taches .dates-rapides { margin: 8px 0 0; }
+.dates-rapides button { border: 1px solid var(--bordure); background: var(--carte); color: var(--bleu); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.dates-rapides button:hover { border-color: var(--or); }
+.dates-rapides button.choisi { background: var(--bleu); border-color: var(--bleu); color: var(--carte); }
+
+/* ---- ma journée : l'avancement ---- */
+.jr-avancement { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; font-size: 12.5px; color: var(--discret); font-variant-numeric: tabular-nums; }
+.jr-barre { flex: 1; height: 6px; border-radius: 999px; background: var(--section); overflow: hidden; }
+.jr-barre i { display: block; height: 100%; border-radius: 999px; background: var(--or); }
+.jr-avancement.fini { color: color-mix(in srgb, #5b8a5a 75%, var(--texte)); font-weight: 600; }
+.jr-avancement.fini .jr-barre i { background: #6f9a6e; }
+
+/* ---- animations (Apparence › Animations) ---- */
+@keyframes apparait { from { transform: translateY(10px); opacity: 0; } }
+@keyframes pose { from { transform: translateY(14px) scale(.985); opacity: 0; } }
+@keyframes deplie { from { transform: translateY(-6px); opacity: 0; } }
+@keyframes coche { 40% { transform: scale(1.28); } }
+@keyframes raye { from { background-size: 0 1.5px; } to { background-size: 100% 1.5px; } }
+@media (prefers-reduced-motion: no-preference) {
+  html.anime .vue.entree :is(.acc-carte, .k-statut, .k-bloc, .m-onglet, .nature-tuile, .m-client, #clientsListe tr, .indic) { animation: apparait .3s cubic-bezier(.2,.7,.3,1) backwards; }
+  html.anime .vue.entree :is(.acc-carte, .k-statut, .m-onglet, .m-client, #clientsListe tr, .indic):nth-child(2) { animation-delay: .04s; }
+  html.anime .vue.entree :is(.acc-carte, .k-statut, .m-onglet, .m-client, #clientsListe tr, .indic):nth-child(3) { animation-delay: .08s; }
+  html.anime .vue.entree :is(.acc-carte, .k-statut, .m-onglet, .m-client, #clientsListe tr, .indic):nth-child(n+4) { animation-delay: .12s; }
+  html.anime .tuile-page:not([hidden]) { animation: deplie .18s ease-out; }
+  html.anime .se-coche :is(.jr-bouton.fait, .t-fait) { animation: coche .32s ease-out; background: #6f9a6e !important; border-color: #6f9a6e !important; color: #fff !important; }
+  html.anime .se-coche :is(.jr-texte, .t-ouvrir) b { width: fit-content; max-width: 100%; background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 1.5px; animation: raye .34s ease-out; }
+  html.anime :is(.jr-bouton, .t-fait, .flottant, .k-statut, .k-nature, .nature-tuile, .m-onglet, .m-client, .carte-dossier, .dates-rapides button) { transition: scale .12s ease-out, background .15s, border-color .15s; }
+  html.anime :is(.jr-bouton, .t-fait, .flottant, .k-statut, .k-nature, .nature-tuile, .m-onglet, .m-client, .carte-dossier, .dates-rapides button):active { scale: .96; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) { html.anime .feuille.ouverte .feuille-boite { animation: pose .2s cubic-bezier(.2,.7,.3,1); } }
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -4750,6 +4810,88 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       }) : (taches.length ? [] : [el("em", null, "Aucun rendez-vous prévu dans les 30 prochains jours.")])));
   }
 
+  // ---- animations : coupées par le réglage (Apparence) ou par celui de l'appareil ----
+  const animer = () => window.lireApparence().page.animations !== "non" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // une valeur qui change glisse de l'ancienne à la nouvelle ; un nouvel affichage en cours de route reprend au même point
+  const valeursAnimees = {};
+  function glisserValeur(cle, vers, dessiner) {
+    let v = valeursAnimees[cle];
+    if (!v || v.vers !== vers) v = valeursAnimees[cle] = { de: v ? v.vers : 0, vers, debut: performance.now() };
+    v.dessiner = dessiner;   // seul le dernier affichage est suivi
+    const duree = 700;
+    if (!animer() || document.hidden || v.de === vers || performance.now() - v.debut >= duree) { dessiner(vers); return; }
+    const pas = () => {
+      if (v.dessiner !== dessiner || valeursAnimees[cle] !== v) return;
+      const t = Math.min(1, (performance.now() - v.debut) / duree);
+      dessiner(t === 1 ? vers : v.de + (vers - v.de) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(pas);
+    };
+    pas();
+  }
+  // coche une tâche : enregistrée tout de suite, l'écran se met à jour une fois la coche animée ; « Annuler » la remet à faire
+  function cocherAvecEffet(bouton, nom, id) {
+    const t = trouverTache(id);
+    if (!t || t.fait) return;
+    const texte = t.texte, repete = !!t.repete;
+    cocherTache(nom, id, true);
+    const fin = () => {
+      afficherTout();
+      if (!repete) informer(`« ${texte} » est faite.`, { texte: "Annuler", faire: () => { cocherTache(nom, id, false); afficherTout(); } });
+    };
+    const ligne = bouton.closest(".jr-ligne, .t-tuile");
+    if (!ligne || !animer()) { fin(); return; }
+    ligne.classList.add("se-coche");
+    setTimeout(fin, 420);
+  }
+
+  // ---- la prochaine action d'un dossier (ou d'un client) : sa première tâche datée ou son prochain rendez-vous ----
+  const quandCourt = (iso, heure) => {
+    const j = Math.round((versDate(iso) - aujourdhui()) / 86400000);
+    return (j === 0 ? "aujourd’hui" : j === 1 ? "demain" : versDate(iso).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })) + (heure ? " " + heure : "");
+  };
+  const tachesDuDossier = (d) => tachesDe(d.client).filter((t) => !t.fait && t.pour && (t.dossier === d.id || !t.dossier));
+  function premiereAction(taches, rdvs) {
+    const l = [...taches.map((t) => ({ type: "tache", date: t.pour, heure: t.heure || "", titre: t.texte, retard: tacheEnRetard(t) })),
+      ...rdvs.filter((r) => estIso(r.date || "") && !rdvPasse(r)).map((r) => ({ type: "rdv", date: r.date, heure: r.heure || "", titre: r.objet || "Rendez-vous", retard: false }))];
+    return l.sort((a, b) => (a.date + (a.heure || "99")).localeCompare(b.date + (b.heure || "99")))[0] || null;
+  }
+  const rdvDuDossier = (d) => ({ date: d.rdv, heure: d.rdv_heure, duree: d.rdv_duree, objet: d.rdv_objet });
+  const puceAction = (a) => el("span", { class: "puce-action " + (a.retard ? "retard" : a.type), title: a.titre },
+    (a.type === "rdv" ? "📅 " : "☑ ") + (a.retard ? "En retard · " : "") + quandCourt(a.date, a.heure), el("em", null, a.titre));
+  // sous une carte de dossier en cours : ce qui vient, ou de quoi le planifier en un toucher
+  function ligneProchaine(d, planifier) {
+    if (!"12".includes(etapeDe(d)) || d.archives || !d.client) return null;
+    const taches = tachesDuDossier(d), a = premiereAction(taches, [rdvDuDossier(d)]);
+    const attente = etapeDe(d) === "1";
+    let ajout = null;
+    if (!taches.length && (!attente || !a)) {
+      const faire = (e) => { e.preventDefault(); e.stopPropagation(); planifier(attente); };
+      ajout = el("span", { class: "puce-action a-planifier", role: "button", tabindex: "0", onclick: faire,
+        onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") faire(e); } }, attente ? "＋ Planifier une relance" : "＋ Planifier une tâche");
+      ajout.addEventListener("pointerdown", (e) => e.stopPropagation());   // ni glisser, ni appui long de la carte
+    }
+    return a || ajout ? el("div", { class: "prochaine" }, a ? puceAction(a) : null, ajout) : null;
+  }
+  const planifierPour = (d) => (attente) => nouvelleTache({ client: d.client, dossier: d.id, texte: attente ? "Relancer" + (d.tache ? " : " + d.tache : "") : (d.tache || `${sansNumero(d.type)} à faire`) });
+
+  // ---- dates en un toucher, sous un champ date ----
+  function raccourcisDate(champDate) {
+    const dans = (n) => { const d = aujourdhui(); d.setDate(d.getDate() + n); return enIso(d); };
+    const versLundi = ((8 - aujourdhui().getDay()) % 7) || 7;
+    const mois = aujourdhui(); const jour = mois.getDate(); mois.setDate(1); mois.setMonth(mois.getMonth() + 1);
+    mois.setDate(Math.min(jour, new Date(mois.getFullYear(), mois.getMonth() + 1, 0).getDate()));   // 31 janvier + 1 mois : 28 février
+    const choix = [["Aujourd’hui", dans(0)], ["Demain", dans(1)], ["Lundi", dans(versLundi)], ["+ 1 sem.", dans(7)], ["+ 2 sem.", dans(14)], ["+ 1 mois", enIso(mois)]];
+    const boutons = choix.map(([lib, iso]) => el("button", { type: "button", title: fmtDate(iso), onclick: () => {
+      champDate.value = iso;
+      champDate.dispatchEvent(new Event("input", { bubbles: true })); champDate.dispatchEvent(new Event("change", { bubbles: true }));
+    } }, lib));
+    const maj = () => boutons.forEach((b, k) => b.classList.toggle("choisi", choix[k][1] === champDate.value));
+    champDate.addEventListener("input", maj); champDate.addEventListener("change", maj);
+    maj();
+    return el("div", { class: "dates-rapides" }, boutons);
+  }
+  const SUGGESTIONS_TACHE = ["Relancer pour les pièces", "Envoyer le projet", "Appeler le notaire", "Préparer le RDV", "Facturer"];
+
   function carteDossier(i, dansClient) {   // dansClient : dans la fiche du client, le nom du client ne se répète pas
     const d = donnees.dossiers[i];
     const p = prevu(d);
@@ -4767,6 +4909,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       dansClient ? el("div", { class: "ligne" }, [etape, d.precision, sansNumero(d.type) !== d.tache ? sansNumero(d.type) : "", d.notaire].filter(Boolean).join(" · ")) : el("div", { class: "ligne" }, [d.precision ? (etapeDe(d) === "1" ? "⏳ " : "") + d.precision : "", d.tache, d.notaire].filter(Boolean).join(" · ") || sansNumero(d.type),
         ...collabsDe(d).map((c) => el("span", { class: "collab-carte", title: "Collaborateur : " + c }, c))),
       comm ? el("div", { class: "ligne comm" }, comm) : null,
+      ligneProchaine(d, planifierPour(d)),
       (bas || anc || d.ca) ? el("div", { class: "bas" }, el("span", null, bas, bas && anc ? "   " : "", marqueAnc || ""), d.ca ? el("span", { class: "or" }, euros(d.ca)) : null) : null);
     activerGlisser(carte, i);
     return carte;
@@ -4854,13 +4997,16 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     const total = regl + art4;
     const part = total ? Math.min(100, Math.round(ca / total * 100)) : 0;
     const filtre = texteRecherche() || Object.values(selections).some((x) => x.size) || $("masquerArchives").checked;
+    const jauge = el("i", { style: `width:${part}%` }), reste = el("b", null, euros(total - ca));
     $("mReleve").replaceChildren(
       el("div", { class: "m-releve-ligne" }, el("span", null, "Prévisionnel réglementés"), el("b", null, euros(regl))),
       el("div", { class: "m-releve-ligne" }, el("span", null, "Prévisionnel libres"), el("b", null, euros(art4))),
       el("div", { class: "m-releve-ligne or" }, el("span", null, "Encaissé"), el("b", null, euros(ca))),
-      el("div", { class: "m-jauge", role: "img", "aria-label": `${part} % du prévisionnel encaissé` }, el("i", { style: `width:${part}%` })),
-      el("div", { class: "m-releve-ligne reste" }, el("span", null, "Reste à encaisser"), el("b", null, euros(total - ca))),
+      el("div", { class: "m-jauge", role: "img", "aria-label": `${part} % du prévisionnel encaissé` }, jauge),
+      el("div", { class: "m-releve-ligne reste" }, el("span", null, "Reste à encaisser"), reste),
       el("div", { class: "m-note" }, filtre ? `Pour les ${liste.length} dossiers filtrés.` : `Sur ${liste.length} dossiers, ${part} % du prévisionnel est encaissé.`));
+    glisserValeur("jauge", part, (v) => { jauge.style.width = v + "%"; });
+    glisserValeur("reste", total - ca, (v) => { reste.textContent = euros(v); });
     const auj = aujourdhui();
     const rdv = liste.filter(([d]) => !d.archives && d.rdv)
       .map(([d, i]) => [Math.round((versDate(d.rdv) - auj) / 86400000), d, i]);
@@ -5222,10 +5368,11 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const ca = ds.reduce((s, d) => s + (Number(d.ca) || 0), 0);
       const etapes = [...new Set(ds.map(etapeDe))].sort().map((n) => ETAPES.find((e) => e[0] === n)[1]).join(", ");
       const aFaire = ds.filter((d) => etapeDe(d) === "2").length;
+      const suite = premiereAction(tachesDe(nom).filter((t) => !t.fait && t.pour), [...rdvsDe(nom), ...ds.map(rdvDuDossier)]);
       return menuSurAppui(el("button", { class: "m-client" + (aFaire ? " a-faire" : ""), type: "button", onclick: (e) => { if (e.currentTarget.dataset.bloque) { delete e.currentTarget.dataset.bloque; return; } ouvrirClient(nom); } },
         el("b", null, nom, badgeTaches(nom)), el("span", { class: "r" }, p ? euros(p - ca) : ""),
         el("span", null, aFaire ? el("em", { class: "marque-a-faire" }, aFaire > 1 ? `${aFaire} à faire` : "À faire") : null,
-          ds.length ? `${aFaire ? " · " : ""}${ds.length} dossier${ds.length > 1 ? "s" : ""}${aFaire ? "" : " · " + etapes}` : "Sans dossier"), el("span", { class: "r or" }, ca ? euros(ca) : "")), (x, y) => { clientsChoisis.clear(); clientsChoisis.add(nom); menuClients(x, y); });
+          ds.length ? `${aFaire ? " · " : ""}${ds.length} dossier${ds.length > 1 ? "s" : ""}${aFaire ? "" : " · " + etapes}` : "Sans dossier"), el("span", { class: "r or" }, ca ? euros(ca) : ""), suite ? puceAction(suite) : null), (x, y) => { clientsChoisis.clear(); clientsChoisis.add(nom); menuClients(x, y); });
     };
     $("mClients").replaceChildren(el("button", { class: "bouton-discret", type: "button", style: "margin:0 0 10px", onclick: nouveauClient }, "＋ Nouveau client"),
       ...decouperParDemandeur(tries.slice(0, max)).flatMap(([dem, clients]) => [dem ? el("h4", { class: "clients-groupe" }, ...titreDemandeur(dem, clients)) : null, ...clients.map(tuileClient)]),
@@ -5251,7 +5398,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
   // dossiers « À faire » sans tâche à venir dans l'agenda (ni tâche du dossier, ni tâche du client sans dossier)
   const SANS_TACHE = "__sans_tache";
   function sansTachePlanifiee(ids) {
-    return ids.filter((i) => { const d = donnees.dossiers[i]; return !tachesDe(d.client).some((t) => !t.fait && t.pour && (t.dossier === d.id || !t.dossier)); });
+    return ids.filter((i) => { const d = donnees.dossiers[i]; return !tachesDuDossier(d).length; });
   }
   function afficherKanbanOrdi(liste) {
     const recherche = texteRecherche();
@@ -5536,13 +5683,14 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const etapes = [...new Set(ds.map(etapeDe))].sort().map((n) => ETAPES.find((e) => e[0] === n)[1]).join(", ");
       const notaires = [...new Set(ds.map((d) => d.notaire).filter(Boolean))];
       const aFaire = ds.filter((d) => etapeDe(d) === "2").length;
+      const suite = premiereAction(tachesDe(nom).filter((t) => !t.fait && t.pour), [...rdvsDe(nom), ...ds.map(rdvDuDossier)]);
       const tr = el("tr", { class: "ligne" + (clientsChoisis.has(nom) ? " multi" : "") + (aFaire ? " a-faire" : ""), "data-nom": nom, onclick: (e) => { if (e.currentTarget.dataset.bloque) { delete e.currentTarget.dataset.bloque; return; } clicClient(e, nom); },
         oncontextmenu: (e) => { if (estTel()) return; e.preventDefault(); if (!clientsChoisis.has(nom)) { clientsChoisis.clear(); clientsChoisis.add(nom); majChoixClients(); } menuClients(e.clientX, e.clientY); } },
         el("td", null, el("b", null, nom), badgeTaches(nom),
           el("button", { type: "button", class: "renommer", title: "Renommer ce client", "aria-label": `Renommer ${nom}`,
             onclick: (e) => { e.stopPropagation(); renommerClient(nom); } }, "✎"), el("small", null, (fiche(nom).commentaire || "").split("\n")[0].slice(0, 90))),
         el("td", { class: "types" }, ds.length ? `${ds.length} dossier${ds.length > 1 ? "s" : ""}` : "Sans dossier",
-          el("small", null, aFaire ? el("em", { class: "marque-a-faire" }, aFaire > 1 ? `${aFaire} à faire` : "À faire") : null, aFaire && etapes !== "À faire" ? " · " + etapes.replace(/(, )?À faire(, )?/, (m, a, b) => (a && b ? ", " : "")) : aFaire ? "" : etapes)),
+          el("small", null, aFaire ? el("em", { class: "marque-a-faire" }, aFaire > 1 ? `${aFaire} à faire` : "À faire") : null, aFaire && etapes !== "À faire" ? " · " + etapes.replace(/(, )?À faire(, )?/, (m, a, b) => (a && b ? ", " : "")) : aFaire ? "" : etapes), suite ? puceAction(suite) : null),
         el("td", { class: "cache-tel" }, notaires.length === 1 ? notaires[0] : notaires.length ? `${notaires.length} demandeurs` : ""),
         el("td", { class: "n cache-tel" }, p ? euros(p) : ""),
         el("td", { class: "n or" }, ca ? euros(ca) : ""),
@@ -7370,7 +7518,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
               ? el("button", { type: "button", class: "t-fait on", "aria-label": "Remettre à faire", title: "Faite — toucher pour la remettre à faire",
                   onclick: () => { cocherTache(nom, t.id, false); informer(`« ${t.texte} » est de nouveau à faire.`); afficherTout(); } }, "✓")
               : el("button", { type: "button", class: "t-fait", "aria-label": "Fait", title: "Fait",
-                  onclick: () => { cocherTache(nom, t.id, true); informer(`« ${t.texte} » est fait.`); afficherTout(); } }, "✓"));
+                  onclick: (e) => cocherAvecEffet(e.currentTarget, nom, t.id) }, "✓"));
         }),
         taches.length > 9 ? el("button", { type: "button", class: "bouton-discret tuile-suite", onclick: () => { location.hash = "#calendrier"; } }, `Voir les ${taches.length} tâches de la semaine dans l’agenda`) : null]
         : [el("p", { class: "m-vide" }, toutes ? `Rien d’autre de prévu cette semaine (${toutes} tâche(s) sans date dans les fiches clients).` : "Aucune tâche. Ajoutez-en depuis la fiche d’un client.")]));
@@ -9476,6 +9624,11 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
 
   function montrerVue() {
     const v = vueCourante();
+    if (montrerVue.derniere !== v) {
+      montrerVue.derniere = v;
+      document.querySelectorAll(".vue.entree").forEach((x) => x.classList.remove("entree"));
+      if (animer() && !sensVue) { const c = $("vue-" + v); c.classList.add("entree"); setTimeout(() => c.classList.remove("entree"), 700); }
+    }
     if (sensVue) {
       const cible = $("vue-" + v);
       cible.classList.remove("depuis-droite", "depuis-gauche");
@@ -9594,6 +9747,14 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
               onclick: () => { terminerFeuille(); noterRelance(i); } }, "↻ Relancé aujourd’hui"),
             d.relance ? el("small", null, `dernière relance : ${fmtDate(d.relance)}`) : null) : null])),
       champ("Statut", [boutonsStatut, champStatut]),
+      i >= 0 ? (() => {
+        const l = ligneProchaine(d, () => allerATuile("feuilleDossier", "Tâches du client"));
+        const puce = l && l.querySelector(".puce-action:not(.a-planifier)");
+        if (puce) { puce.setAttribute("role", "button"); puce.tabIndex = 0;
+          const ouvrir = () => allerATuile("feuilleDossier", puce.classList.contains("rdv") ? "Rendez-vous" : "Tâches du client");
+          puce.addEventListener("click", ouvrir); puce.addEventListener("keydown", (e) => { if (e.key === "Enter") ouvrir(); }); }
+        return l ? el("div", { class: "prochaine-fiche" }, el("span", null, "Prochaine action"), l) : "";
+      })() : "",
       (() => {
         // honoraires et exercice rejoignent les caractéristiques : 8 tuiles, 2 rangées de 4
         const honos = el("div", null, el("div", { class: "trois" },
@@ -10176,7 +10337,8 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       bloc.replaceChildren(
         el("h4", null, `À faire pour ${dossier ? "le client" : "ce client"}${ouvertes.length ? ` (${ouvertes.length})` : ""}`),
         el("div", { class: "tache-ajout" }, texte, date, heure, el("button", { type: "button", "aria-label": "Ajouter", onclick: ajouter }, "+")),
-        el("div", { class: "suggestions" }, ["Relancer pour les pièces", "Envoyer le projet", "Appeler le notaire", "Préparer le RDV", "Facturer"].map((sug) =>
+        raccourcisDate(date),
+        el("div", { class: "suggestions" }, SUGGESTIONS_TACHE.map((sug) =>
           el("button", { type: "button", onclick: () => { texte.value = sug; texte.focus(); } }, sug))),
         el("div", { class: "liste-taches" }, ouvertes.length ? ouvertes.map(ligne) : el("p", { class: "m-vide" }, "Rien à faire pour l’instant.")),
         faites.length ? el("details", { class: "repli" }, el("summary", null, `Faites (${faites.length})`), el("div", null, faites.map(ligne))) : "");
@@ -10613,6 +10775,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     if (!t) { informer("Cette tâche n’existe plus."); return; }
     tacheEnCours = { nom, id };
     $("titreTache").textContent = t.fait ? "Tâche faite" : "Tâche";
+    const champPour = el("input", { name: "pour", type: "date", value: t.pour || "" });
     const iDossier = t.dossier ? donnees.dossiers.findIndex((d) => d.id === t.dossier) : -1;
     $("corpsTache").replaceChildren(
       champ("Tâche", el("input", { name: "texte", type: "text", value: t.texte || "", autocapitalize: "sentences" })),
@@ -10631,8 +10794,9 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         return contacts.length ? el("div", { class: "liens tache-contacts" }, contacts.slice(0, 6).map(puceLien)) : "";  // (replaceChildren écrirait « null »)
       })(),
       el("div", { class: "deux" },
-        champ("Pour le", el("input", { name: "pour", type: "date", value: t.pour || "" })),
+        champ("Pour le", champPour),
         champ("À", el("input", { name: "heure", type: "time", value: t.heure || "" }))),
+      raccourcisDate(champPour),
       el("div", { class: "deux" }, champ("Durée", choixDuree("duree", t.duree)),
         champ("Répéter", el("select", { name: "repete" }, REPETITIONS.map(([v, lib]) => el("option", { value: v, selected: (t.repete || "") === v }, lib))))),
       el("div", { class: "deux cases-tache" },
@@ -10829,13 +10993,17 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
           estTache && e.fait ? el("button", { type: "button", class: "jr-bouton", title: "À refaire", "aria-label": "Remettre à faire", onclick: () => {
             const t = trouverTache(e.ref.tache); cocherTache(e.ref.client, e.ref.tache, false); afficherTout(); informer(`« ${t ? t.texte : "Tâche"} » est de nouveau à faire.`);
           } }, "↺") : null,
-          estTache && !e.fait ? el("button", { type: "button", class: "jr-bouton fait", title: "Fait", onclick: () => {
-            const t = trouverTache(e.ref.tache); cocherTache(e.ref.client, e.ref.tache, true); afficherTout(); informer(`« ${t ? t.texte : "Tâche"} » est faite.`);
-          } }, "✓") : null));
+          estTache && !e.fait ? el("button", { type: "button", class: "jr-bouton fait", title: "Fait", onclick: (ev) => cocherAvecEffet(ev.currentTarget, e.ref.client, e.ref.tache) }, "✓") : null));
     };
     const date = versDate(jour).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     const ecart = Math.round((versDate(jour) - versDate(auj)) / 86400000);
     const nomJour = estAujourdhui ? "" : ecart === 1 ? "Demain · " : ecart === -1 ? "Hier · " : "";
+    // où en est la journée : les tâches faites sur le total
+    const duJour = elements.filter((e) => e.type === "tache"), nbFaites = duJour.filter((e) => e.fait).length;
+    const barre = el("i"), fini = duJour.length > 0 && nbFaites === duJour.length;
+    const avancement = duJour.length ? el("div", { class: "jr-avancement" + (fini ? " fini" : "") }, el("div", { class: "jr-barre" }, barre),
+      el("span", null, fini ? "✓ Tout est fait" : `${nbFaites} sur ${duJour.length}`)) : null;
+    if (duJour.length) glisserValeur("journee", nbFaites / duJour.length * 100, (v) => { barre.style.width = v + "%"; });
     zone.replaceChildren(
       el("div", { class: "jr-tete" },
         el("button", { type: "button", class: "jr-fleche", "aria-label": "Jour précédent", title: "Jour précédent", onclick: () => changerJourJournee(-1) }, "‹"),
@@ -10843,6 +11011,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         el("button", { type: "button", class: "jr-fleche", "aria-label": "Jour suivant", title: "Jour suivant", onclick: () => changerJourJournee(1) }, "›"),
         !estAujourdhui ? el("button", { type: "button", class: "jr-auj", onclick: () => changerJourJournee(0) }, "Aujourd’hui") : null,
         el("small", null, elements.length ? `${elements.filter((e) => e.type === "tache").length} tâche(s) · ${elements.filter((e) => e.type === "rdv").length} rendez-vous` : "")),
+      avancement,
       estAujourdhui && retard.length ? el("div", { class: "jr-retard" }, el("span", null, `${retard.length} tâche${retard.length > 1 ? "s" : ""} des jours passés ${retard.length > 1 ? "ne sont pas faites" : "n’est pas faite"}.`),
         el("button", { type: "button", onclick: () => replacerRetards(retard) }, "Replacer aujourd’hui")) : null,
       ...(elements.length ? elements.map(ligne) : [el("p", { class: "m-vide" }, !estAujourdhui ? (jourTravaille(jour) ? "Rien de prévu ce jour-là." : "Jour non travaillé : rien de prévu.") : retard.length ? "Rien d’autre de prévu aujourd’hui." : "Rien de prévu aujourd’hui.")]));
@@ -10931,12 +11100,14 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
     $("titreRdv").textContent = r ? "Rendez-vous" : "Nouveau rendez-vous";
     const dossiers = donnees.dossiers.map((d, i) => [d, i]).filter(([d]) => cleClient(d.client) === cleClient(nom));
     const demain = new Date(); demain.setDate(demain.getDate() + 1);
+    const champLe = el("input", { name: "date", type: "date", value: r ? r.date : (proposition.date || enIso(demain)) });
     $("corpsRdv").replaceChildren(
       nom ? el("div", { class: "tache-liens" }, el("button", { type: "button", onclick: () => ouvrirClient(nom) }, "👤 ", nom))
         : champ("Client", [aideClient(el("input", { name: "client", type: "text", autocomplete: "off", placeholder: "Nom du client", value: proposition.perso ? NOM_PERSO : "" })), casePerso("corpsRdv")]),
       el("div", { class: "deux" },
-        champ("Le", el("input", { name: "date", type: "date", value: r ? r.date : (proposition.date || enIso(demain)) })),
+        champ("Le", champLe),
         champ("À", el("input", { name: "heure", type: "time", value: r ? (r.heure || "") : (proposition.heure || "") }))),
+      raccourcisDate(champLe),
       el("div", { class: "deux" }, champ("Durée", choixDuree("duree", r ? r.duree : "60")),
         champ("Dossier (facultatif)", el("select", { name: "dossier" }, el("option", { value: "" }, "— aucun —"),
           dossiers.map(([d]) => el("option", { value: d.id || "", selected: r ? r.dossier === d.id : !!proposition.dossier && proposition.dossier === d.id }, `${d.tache || sansNumero(d.type)}${d.exercice ? " · " + d.exercice : ""}`))))),
@@ -10977,18 +11148,21 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
   }
 
   function nouvelleTache(proposition = {}) {
-    tacheEnCours = { nouveau: true };
+    tacheEnCours = { nouveau: true, dossier: proposition.dossier || "" };
     $("titreTache").textContent = "Nouvelle tâche";
-    const demain = new Date(); demain.setDate(demain.getDate() + 1);
     const jourPropose = proposition.pour || (vueCourante() === "calendrier" && jourCalendrier ? jourCalendrier : "");  // vide : prochain créneau libre
+    const champPour = el("input", { name: "pour", type: "date", value: jourPropose });
+    const champTexte = el("input", { name: "texte", type: "text", autocapitalize: "sentences", placeholder: "Appeler, relancer, envoyer…", value: proposition.texte || "" });
     $("corpsTache").replaceChildren(
-      champ("Client", [aideClient(el("input", { name: "client", type: "text", list: "liste-clients-tache", autocomplete: "off", placeholder: "Nom du client", value: proposition.perso ? NOM_PERSO : "" })), casePerso("corpsTache"),
+      champ("Client", [aideClient(el("input", { name: "client", type: "text", list: "liste-clients-tache", autocomplete: "off", placeholder: "Nom du client", value: proposition.perso ? NOM_PERSO : (proposition.client || "") })), casePerso("corpsTache"),
         el("datalist", { id: "liste-clients-tache" }, nomsClients().map((n) => el("option", { value: n })))]),
-      champ("Tâche", el("input", { name: "texte", type: "text", autocapitalize: "sentences", placeholder: "Appeler, relancer, envoyer…" })),
+      champ("Tâche", champTexte),
+      el("div", { class: "suggestions" }, SUGGESTIONS_TACHE.map((sug) => el("button", { type: "button", onclick: () => { champTexte.value = sug; } }, sug))),
       choixQui(personneCalcul()),
       el("div", { class: "deux" },
-        champ("Pour le", el("input", { name: "pour", type: "date", value: jourPropose })),
+        champ("Pour le", champPour),
         champ("À", el("input", { name: "heure", type: "time", value: proposition.heure || "" }))),
+      raccourcisDate(champPour),
       el("div", { class: "deux" }, champ("Durée", choixDuree("duree", "")),
         el("div", { class: "cases-nouvelle", style: "margin-top:22px" },
           el("label", { class: "case" }, el("input", { type: "checkbox", name: "fixe" }), "📌 Heure fixe"),
@@ -10997,7 +11171,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       el("p", { class: "aide" }, "Sans date ni heure, la tâche se range à la suite, au prochain créneau libre. Avec une date sans heure, elle prend le premier créneau libre de ce jour-là. Les rendez-vous et les tâches 📌 ne bougent pas."),
       champ("Note", avecLiens(el("textarea", { name: "note", style: "min-height:80px", placeholder: "Détails, numéro à appeler, lien…" }, ""))));
     ouvrirFeuille("feuilleTache", () => nouvelleTache(proposition));
-    setTimeout(() => $("corpsTache").querySelector("[name=client]").focus(), 60);
+    if (!proposition.client) setTimeout(() => $("corpsTache").querySelector("[name=client]").focus(), 60);
   }
   function enregistrerTache() {
     if (!tacheEnCours) return;
@@ -11012,7 +11186,9 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
       const pourQui = enEquipe() && equipe().includes(v.qui) ? v.qui : personneCalcul();   // dans l'agenda de qui
       // ni date ni heure : la tâche se range à la suite (ou, prioritaire, au premier créneau libre devant les autres)
       if (!v.pour) pourPersonne(pourQui, () => { if (v.prio || !Number(v.duree)) { v.pour = premierJourTravaille(); v.heure = ""; } else { const [jour, h] = premierCreneau(v.duree); if (jour) { v.pour = jour; v.heure = h; } } });
-      majTaches(nom, (l) => [...l, { id, ...(enEquipe() ? { qui: pourQui } : {}), texte: v.texte, pour: v.pour || "", heure: v.pour ? (v.heure || "") : "", duree: v.duree || "", fixe: !!v.fixe, repete: v.repete || "", prio: !!v.prio,
+      // planifiée depuis un dossier : la tâche lui reste rattachée (sauf si on a changé de client entre-temps)
+      const dos = tacheEnCours.dossier && donnees.dossiers.find((d) => d.id === tacheEnCours.dossier && cleClient(d.client) === cleClient(nom));
+      majTaches(nom, (l) => [...l, { id, ...(enEquipe() ? { qui: pourQui } : {}), ...(dos ? { dossier: dos.id, dossier_libelle: [dos.tache, sansNumero(dos.type)].filter(Boolean).join(" – ") } : {}), texte: v.texte, pour: v.pour || "", heure: v.pour ? (v.heure || "") : "", duree: v.duree || "", fixe: !!v.fixe, repete: v.repete || "", prio: !!v.prio,
         note: v.note || "", fait: null, cree: new Date().toISOString() }]);
       const resume = apresAgenda([v.pour], v.heure ? id : null, v.heure ? [] : [id]);
       const t = trouverTache(id);
@@ -11824,6 +12000,7 @@ html.doux .acc-carte .m-jauge, html.doux .m-jauge { height: 8px; }
         tel ? reglage("Barre du bas", "bas", [["complet", "Icônes et noms"], ["icones", "Icônes seules"]]) : null,
         reglage("Style", "style", [["doux", "Moderne et doux"], ["classique", "Classique"]], "Moderne et doux : cartes blanches sans trait, ombres légères, pastilles pastel, icônes au trait."),
         reglage("Coins", "coins", [["arrondis", "Arrondis"], ["ronds", "Très arrondis"], ["droits", "Droits"]]),
+        reglage("Animations", "animations", [["oui", "Oui"], ["non", "Non"]], "Tâches cochées, montants, ouverture des fiches et des onglets. Coupées aussi si l’appareil demande de réduire les animations."),
         reglage("Relief", "relief", [["plat", "Plat"], ["normal", "Normal"], ["ombres", "Ombres portées"]]),
         reglage("Onglet à l’ouverture", "ouverture", ONGLETS_PAGE.filter(([v]) => !a.page.masques.includes(v)).map(([v, lib]) => [v, lib])),
         el("div", { class: "champ" }, el("label", null, "Onglets affichés"),
