@@ -160,7 +160,7 @@
       return Object.fromEntries(["rdv", "tache", "dutreil", "perso", "retard"].map((k, i) => [k, l[i]]));
     };
     // mise en page : taille, tuiles par ligne, cases de l'accueil, menu, onglets… (d'origine tant qu'on n'y touche pas)
-    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine", animations: "oui",
+    const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine", animations: "oui", blocs: "pastel",
       ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: ["etapes"] };
     const CARTES_ACCUEIL = ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"];  // dans l'ordre de la page
     window.PAGE_DEFAUT = PAGE_DEFAUT;
@@ -238,6 +238,7 @@
       r.classList.toggle("coins-ronds", pg.coins === "ronds");
       r.classList.toggle("anime", pg.animations !== "non");
       r.classList.toggle("anime-plus", pg.animations === "oui");
+      r.classList.toggle("blocs-plein", pg.blocs === "plein"); r.classList.toggle("blocs-contour", pg.blocs === "contour");
       r.classList.toggle("relief-plat", pg.relief === "plat");
       r.classList.toggle("relief-ombres", pg.relief === "ombres");
       r.classList.toggle("largeur-centree", pg.largeur === "centree");
@@ -3084,6 +3085,61 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
   html.anime-plus .vue.entree .semaine-col:nth-child(4) .frise-bloc { animation-delay: .12s; }
   html.anime-plus .vue.entree .semaine-col:nth-child(n+5) .frise-bloc { animation-delay: .17s; }
 }
+
+/* ================= agenda : repères et mouvement ================= */
+/* la charge de la journée, sous la date */
+.jauge-jour { position: absolute; left: 50%; bottom: 3px; width: min(46%, 72px); height: 3px; margin-left: calc(min(46%, 72px) / -2); border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--barre-texte) 20%, transparent); }
+.jauge-jour::before { content: ""; position: absolute; inset: 0; background: var(--barre-discret); border-radius: 3px; transform: scaleX(var(--q)); transform-origin: 0 50%; }
+.jauge-jour.pleine::before { background: #ff8f78; }
+/* l'heure exacte, dans la colonne des heures ; un ruban y suit la lumière du jour */
+.semaine-axe em.axe-maintenant { position: absolute; right: 1px; transform: translateY(-50%); z-index: 3; font: 700 10px/1 var(--ui); font-variant-numeric: tabular-nums; background: var(--or); color: #fff; border-radius: 6px; padding: 4px 3px; }
+:root[data-theme="dark"] .semaine-axe em.axe-maintenant { color: #14181c; }
+html.doux .semaine-axe::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 2px; border-radius: 2px; opacity: .55;
+  background: linear-gradient(color-mix(in srgb, var(--or) 25%, transparent), var(--or) 38%, color-mix(in srgb, var(--or) 45%, var(--barre)) 72%, var(--barre)); }
+html.doux .semaine .frise-maintenant::before { width: 8px; height: 8px; top: -5px; left: -4px; }
+/* en cours : plein, avec ce qui est déjà écoulé ; passé : en retrait */
+html.doux:root:root:root .frise-bloc.encours:not(.faite) { background: color-mix(in srgb, var(--e) 66%, #0d1c24) !important; color: #fff !important; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--e) 80%, transparent); }
+html.doux:root .frise-bloc.encours:not(.faite) small { color: rgba(255,255,255,.88); }
+html.doux .frise-bloc.encours:not(.faite)::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: calc(100% * var(--avance)); background: rgba(0,0,0,.16); }
+html.doux .frise-bloc.passe:not(.retard) { opacity: .7; }
+html.doux .frise-maintenant { z-index: 0; }   /* le trait passe derrière le rendez-vous en cours, sans barrer son texte */
+/* styles au choix : plein ou contour */
+html.doux.blocs-plein:root:root:root .frise-bloc:not(.faite), html.doux.blocs-plein:root:root:root :is(.cal-jour, .semaine-sans-heure) .ev:not(.faite) { background: color-mix(in srgb, var(--e) 72%, #0d1c24) !important; color: #fff !important; }
+html.doux.blocs-plein:root .frise-bloc:not(.faite) small, html.doux.blocs-plein:root .ev:not(.faite) small { color: rgba(255,255,255,.88); }
+html.doux.blocs-contour:root:root:root .frise-bloc:not(.encours), html.doux.blocs-contour:root:root:root :is(.cal-jour, .semaine-sans-heure) .ev { background: var(--carte) !important; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--e) 65%, var(--carte)); }
+/* mois : plus la journée est chargée, plus elle se colore */
+html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or) calc(5% + 17% * var(--q)), var(--carte)); }
+/* journée en liste */
+.jl-bilan { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 4px 10px; font-size: 13px; color: var(--discret); }
+.jl-charge { display: flex; align-items: center; gap: 8px; margin-left: auto; font-variant-numeric: tabular-nums; }
+.jl-charge i { position: relative; width: 72px; height: 5px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, var(--or) 20%, transparent); }
+.jl-charge i::before { content: ""; position: absolute; inset: 0; background: var(--or); border-radius: 5px; transform: scaleX(var(--q)); transform-origin: 0 50%; }
+.scene-vide { display: grid; justify-items: center; gap: 2px; padding: 26px 0 18px; text-align: center; color: var(--discret); }
+.scene-vide svg { width: 190px; height: auto; overflow: visible; margin-bottom: 10px; }
+.scene-vide b { font: 600 21px/1.2 var(--titre); color: var(--bleu); }
+.scene-vide .sc-f { fill: color-mix(in srgb, var(--bleu) 12%, var(--carte)); }
+.scene-vide .sc-f0 { fill: none; }
+.scene-vide .sc-o { fill: color-mix(in srgb, var(--or) 75%, var(--carte)); stroke: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html.anime-plus .scene-vide .sc-lent { animation: sc-flotte 4.5s ease-in-out infinite alternate; }
+  html.anime-plus .scene-vide .sc-leve { animation: sc-leve 1.1s cubic-bezier(.2,.8,.25,1) backwards; }
+  html.anime-plus .scene-vide .sc-tour { animation: tourner 24s linear infinite; }
+  html.anime-plus .cal-panneau:is(.glisse-g, .glisse-d) { animation: none; }
+  html.anime-plus .glisse-g { --vers: 46px; } html.anime-plus .glisse-d { --vers: -46px; }
+  html.anime-plus :is(.glisse-g, .glisse-d) :is(.semaine-tete > *, .jl-titre) { animation: ag-date .34s cubic-bezier(.2,.8,.25,1) backwards; }
+  html.anime-plus :is(.glisse-g, .glisse-d) :is(.frise-bloc, .semaine-sans-heure .ev, .jour-liste-tuiles > *, .scene-vide) { animation: ag-bloc .4s cubic-bezier(.2,.8,.25,1) backwards; }
+  html.anime-plus :is(.glisse-g, .glisse-d) .semaine-col:nth-child(3) .frise-bloc { animation-delay: .05s; }
+  html.anime-plus :is(.glisse-g, .glisse-d) .semaine-col:nth-child(4) .frise-bloc { animation-delay: .09s; }
+  html.anime-plus :is(.glisse-g, .glisse-d) .semaine-col:nth-child(n+5) .frise-bloc { animation-delay: .13s; }
+  html.anime-plus :is(.glisse-g, .glisse-d) .jauge-jour::before { animation: ag-jauge .6s .1s cubic-bezier(.2,.8,.25,1) backwards; }
+  html.anime-plus .cal-grille:is(.glisse-g, .glisse-d) .cal-jour > * { animation: ag-bloc .36s cubic-bezier(.2,.8,.25,1) backwards; }
+  html.anime:not(.anime-plus) :is(.cal-grille, .cal-semaine).glisse-g { animation: arrive-droite .2s ease-out; }
+}
+@keyframes sc-flotte { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes sc-leve { from { transform: translateY(34px); opacity: 0; } }
+@keyframes ag-date { from { transform: translateX(calc(var(--vers) / 3)); opacity: 0; } }
+@keyframes ag-bloc { from { transform: translateX(var(--vers)); opacity: 0; } }
+@keyframes ag-jauge { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -7286,7 +7342,7 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
   function friseJour(elements, iso = jourCalendrier, compacte = false, pxImpose = 0) {
     const pxMin = pxImpose || (compacte ? 0.95 : 1.1);  // 1 h = 66 px : un créneau de 15 min reste lisible
     const marge = compacte ? 2 : 44;      // place laissée aux heures à gauche
-    const frise = el("div", { class: "frise" + (compacte ? " compacte" : ""), "data-jour": iso, style: `height:${(FIN_FRISE - DEBUT_FRISE) * pxMin}px` });
+    const frise = el("div", { class: "frise" + (compacte ? " compacte" : ""), "data-jour": iso, "data-px": pxMin, style: `height:${(FIN_FRISE - DEBUT_FRISE) * pxMin}px` });
     // double-clic dans un endroit libre : nouvelle tâche ce jour-là, à l'heure visée (arrondie au quart d'heure)
     frise.addEventListener("contextmenu", (ev) => {
       if (estTel() || ev.target.closest(".frise-bloc")) return;
@@ -7348,8 +7404,9 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     }
     for (const p of places) {
       const largeur = 100 / Math.max(1, p.nbCol);
-      const bloc = el("div", { class: `frise-bloc f-${p.e.type}${p.e.fait ? " faite" : ""}${p.e.retard ? " retard" : ""}${p.e.fixe ? " fixe" : ""}${p.e.perso ? " perso" : ""}`,
-        style: `top:${p.haut}px;height:${p.h}px;--lignes:${p.lignes};left:calc(${marge}px + (100% - ${marge + 4}px) * ${p.col * largeur / 100});width:calc((100% - ${marge + 4}px) * ${largeur / 100} - 3px)` },
+      const quand = iso === enIso(aujourdhui()) ? (p.b <= minuteActuelle() ? " passe" : p.a <= minuteActuelle() ? " encours" : "") : iso < enIso(aujourdhui()) ? " passe" : "";
+      const bloc = el("div", { "data-a": p.a, "data-b": p.b, class: `frise-bloc${quand} f-${p.e.type}${p.e.fait ? " faite" : ""}${p.e.retard ? " retard" : ""}${p.e.fixe ? " fixe" : ""}${p.e.perso ? " perso" : ""}`,
+        style: `--avance:${((minuteActuelle() - p.a) / Math.max(1, p.b - p.a)).toFixed(3)};top:${p.haut}px;height:${p.h}px;--lignes:${p.lignes};left:calc(${marge}px + (100% - ${marge + 4}px) * ${p.col * largeur / 100});width:calc((100% - ${marge + 4}px) * ${largeur / 100} - 3px)` },
         el("b", null, `${p.e.fixe && !tel ? "📌 " : ""}${p.e.titre.replace(/^\d\d:\d\d(–\d\d:\d\d)? /, "")}`),
         el("small", null, `${plage(p.e.heure, p.b - p.a)} · ${p.e.type === "tache" ? p.e.client || "" : p.e.sous}`),
         el("i", { class: "poignee", title: "Tirer pour changer la durée" }));
@@ -7557,12 +7614,11 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     jourCalendrier = enIso(d);
     if (d.getMonth() !== moisCalendrier.getMonth() || d.getFullYear() !== moisCalendrier.getFullYear()) moisCalendrier = new Date(d.getFullYear(), d.getMonth(), 1);
     afficherCalendrier();
-    const pan = $("calPanneau");
-    pan.classList.remove("glisse-g", "glisse-d"); void pan.offsetWidth; pan.classList.add(n > 0 ? "glisse-g" : "glisse-d");
+    glisserAgenda($("calPanneau"), n);
   }
   function changerMoisCalendrier(n) {
     moisCalendrier = new Date(moisCalendrier.getFullYear(), moisCalendrier.getMonth() + n, 1);
-    afficherCalendrier();
+    afficherCalendrier(); glisserAgenda($("calGrille"), n);
   }
 
   // ---- vue Semaine (ordinateur) : sept colonnes comme la frise du jour ----
@@ -7573,12 +7629,52 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     const jours = [...Array(7).keys()].map((k) => { const d = new Date(lundi); d.setDate(d.getDate() + k); return d; });
     $("calSemaine").replaceChildren(grilleJours(ev, jours));
   }
+  // la charge d'une journée : temps déjà pris / temps travaillé (7 h si le jour n'est pas travaillé)
+  function chargeJour(liste, iso) {
+    const pris = liste.filter((e) => e.heure && e.type !== "dutreil").reduce((t, e) => t + (Number(e.duree) || (e.type === "rdv" ? DUREE_RDV : DUREE_TACHE)), 0);
+    const total = plagesDu(iso).reduce((t, [a, b]) => t + b - a, 0) || 420;
+    return { pris, total, q: pris / total };
+  }
+  const enDuree = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}`);
+  function jaugeJour(liste, iso) {
+    const c = chargeJour(liste, iso);
+    return c.pris ? el("i", { class: "jauge-jour" + (c.q > 1 ? " pleine" : ""), title: `${enDuree(c.pris)} pris sur ${enDuree(c.total)}`, style: `--q:${Math.min(1, c.q).toFixed(3)}` }) : null;
+  }
+  // ce qui bouge avec l'heure, sans redessiner l'agenda : le trait, la pastille, ce qui est en cours ou passé
+  const minuteActuelle = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  function majHeureAgenda() {
+    const m = minuteActuelle(), auj = enIso(aujourdhui());
+    for (const f of document.querySelectorAll("#vue-calendrier .frise[data-px]")) {
+      const px = +f.dataset.px, iso = f.dataset.jour, trait = f.querySelector(".frise-maintenant");
+      if (trait) trait.style.top = (m - DEBUT_FRISE) * px + "px";
+      for (const b of f.querySelectorAll(".frise-bloc")) {
+        const a = +b.dataset.a, z = +b.dataset.b, encours = iso === auj && a <= m && m < z;
+        b.classList.toggle("encours", encours);
+        b.classList.toggle("passe", iso < auj || (iso === auj && z <= m));
+        if (encours) b.style.setProperty("--avance", ((m - a) / (z - a)).toFixed(3));
+      }
+    }
+    const pastille = document.querySelector("#vue-calendrier .axe-maintenant");
+    if (pastille) { pastille.textContent = enHeure(m); pastille.style.top = (m - DEBUT_FRISE) * +pastille.dataset.px + "px"; }
+  }
+  setInterval(() => { if (!document.hidden && vueCourante() === "calendrier") majHeureAgenda(); }, 30000);
+  // les colonnes glissent du bon côté quand on change de jour, de semaine ou de mois
+  let finGlisse = null;
+  function glisserAgenda(cible, sens) {
+    if (!cible) return;
+    clearTimeout(finGlisse);
+    for (const x of document.querySelectorAll("#vue-calendrier .glisse-g, #vue-calendrier .glisse-d")) x.classList.remove("glisse-g", "glisse-d");
+    void cible.offsetWidth; cible.classList.add(sens > 0 ? "glisse-g" : "glisse-d");
+    finGlisse = setTimeout(() => cible.classList.remove("glisse-g", "glisse-d"), 650);
+  }
   // des colonnes de jours, heure par heure (7 jours sur ordinateur, 2 jours sur téléphone)
   function grilleJours(ev, jours, tel = false, pxImpose = 0) {
     const auj = enIso(aujourdhui());
     const pxMin = pxImpose || (tel ? 1.05 : 0.95);
     const axe = el("div", { class: "semaine-axe", style: `height:${(FIN_FRISE - DEBUT_FRISE) * pxMin}px` },
-      ...[...Array((FIN_FRISE - DEBUT_FRISE) / 60 + 1).keys()].map((k) => el("span", { style: `top:${k * 60 * pxMin}px` }, `${DEBUT_FRISE / 60 + k} h`)));
+      ...[...Array((FIN_FRISE - DEBUT_FRISE) / 60 + 1).keys()].map((k) => el("span", { style: `top:${k * 60 * pxMin}px` }, `${DEBUT_FRISE / 60 + k} h`)),
+      jours.some((d) => enIso(d) === auj) && minuteActuelle() > DEBUT_FRISE && minuteActuelle() < FIN_FRISE
+        ? el("em", { class: "axe-maintenant", "data-px": pxMin, style: `top:${(minuteActuelle() - DEBUT_FRISE) * pxMin}px` }, enHeure(minuteActuelle())) : null);
     const colonnes = jours.map((d, k) => {
       const iso = enIso(d);
       const liste = ev[iso] || [];
@@ -7589,7 +7685,8 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
         el("button", { type: "button", class: "semaine-tete", title: tel ? "Voir la journée en liste" : null, onclick: () => { jourCalendrier = iso; if (tel) ouvrirJourListe(); else afficherCalendrier(); } },
           el("span", null, d.toLocaleDateString("fr-FR", { weekday: "short" })), el("b", null, d.getDate()),
           tel ? el("small", { class: "mois-tete" }, d.toLocaleDateString("fr-FR", { month: "short" })) : null,
-          congeDu(iso) ? el("em", { class: "conge" }, congeDu(iso).libelle || "Congé") : null),
+          congeDu(iso) ? el("em", { class: "conge" }, congeDu(iso).libelle || "Congé") : null,
+          jaugeJour(liste, iso)),
         // téléphone : flèches pour passer aux jours d'avant ou d'après
         tel && k === 0 ? el("button", { type: "button", class: "fleche-jours avant", "aria-label": "Jours précédents", onclick: () => changerDeuxJours(-1) }, "‹") : null,
         tel && k === jours.length - 1 ? el("button", { type: "button", class: "fleche-jours apres", "aria-label": "Jours suivants", onclick: () => changerDeuxJours(1) }, "›") : null,
@@ -7677,6 +7774,28 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     const x = jourSuivantUtile(jourCalendrier, evenementsCalendrier(), sens);
     changerJourCalendrier(Math.round((versDate(x) - versDate(jourCalendrier)) / 86400000));
   }
+  // une journée vide : un petit dessin au trait, celui du thème
+  const SCENES = {
+    "": '<g class="sc-lent"><path d="M66 30q-5-6 0-12t0-12M80 30q-5-6 0-12t0-12M94 30q-5-6 0-12t0-12" stroke="var(--or)"/></g><path d="M50 40h60v18a24 24 0 0 1-24 24H74a24 24 0 0 1-24-24z" class="sc-f"/><path d="M110 46h7a10 10 0 0 1 0 20h-9M40 90h80"/>',
+    guilloche: '<circle cx="106" cy="66" r="15" class="sc-o"/><circle cx="106" cy="66" r="9" stroke="var(--carte)"/><path d="M36 18h62v28M36 18v66h52" class="sc-f0"/><path d="M48 34h38M48 46h30M48 58h34"/><path class="sc-lent" d="M124 14c-20 6-32 20-38 42 20-4 34-18 38-42zM86 56l-8 16" stroke="var(--or)"/>',
+    rayures: '<path d="M34 34l46-22 46 22zM40 82h80M34 90h92" class="sc-f"/><path d="M48 40v36M58 40v36M75 40v36M85 40v36M102 40v36M112 40v36"/><circle cx="80" cy="25" r="4" class="sc-o"/>',
+    grille: '<circle cx="80" cy="50" r="38"/><path d="M80 16v5M80 79v5M46 50h5M109 50h5"/><path d="M80 50V28"/><path class="sc-tour" d="M80 50h22" stroke="var(--or)" style="transform-origin:80px 50px"/><circle cx="80" cy="50" r="3" class="sc-o"/>',
+    montagnes: '<circle cx="112" cy="26" r="10" class="sc-o sc-leve"/><path d="M20 86l38-56 22 32 14-18 46 42z" class="sc-f"/><path d="M47 46l11 8 11-8"/>',
+    vagues: '<circle cx="80" cy="44" r="18" class="sc-o sc-leve"/><path d="M18 60q10-9 20 0t20 0 20 0 20 0 20 0 20 0" class="sc-lent"/><path d="M28 74q10-9 20 0t20 0 20 0 20 0 20 0M44 88q10-9 20 0t20 0 20 0"/>',
+    seigaiha: '<circle cx="80" cy="46" r="26" class="sc-o sc-leve"/><path d="M38 26q42 10 84 0M46 40h68M56 30v58M104 30v58M80 32v8" stroke-width="4"/>',
+    collines: '<circle cx="54" cy="30" r="11" class="sc-o sc-leve"/><path d="M14 84q36-40 70-14 26-28 62 14z" class="sc-f"/><path d="M104 60q-7-18 0-36 7 18 0 36zM120 66q-6-15 0-30 6 15 0 30z" fill="var(--bleu)"/>',
+    feuilles: '<path d="M80 90V34"/><g class="sc-lent"><path d="M80 60q-32 2-38-26 32-2 38 26z" class="sc-f"/><path d="M80 48q4-32 38-34 0 32-38 34z" class="sc-f"/></g><path d="M62 78h36l-5 14H67z" class="sc-o"/>',
+    eventails: '<path d="M52 24h56q-4 22-28 24-24-2-28-24zM80 48v34M64 86h32" class="sc-f"/><path d="M58 33h44" stroke="var(--or)"/><g class="sc-lent"><circle cx="72" cy="16" r="3" class="sc-o"/><circle cx="86" cy="9" r="4" class="sc-o"/><circle cx="96" cy="18" r="2.5" class="sc-o"/></g>',
+    formes: '<rect x="30" y="44" width="40" height="40" fill="var(--bleu)"/><circle cx="92" cy="40" r="24" class="sc-o sc-lent"/><path d="M84 86l24-40 24 40z" class="sc-f"/>',
+    arcs: '<path d="M32 84a48 48 0 0 1 96 0" stroke-width="9"/><path d="M46 84a34 34 0 0 1 68 0" stroke="var(--or)" stroke-width="9"/><path d="M60 84a20 20 0 0 1 40 0" stroke-width="9" opacity=".45"/>',
+    constellation: '<path d="M96 20a30 30 0 1 0 18 44 26 26 0 0 1-18-44z" class="sc-f"/><g class="sc-lent" fill="var(--or)" stroke="none"><circle cx="118" cy="28" r="3"/><circle cx="132" cy="48" r="2"/><circle cx="40" cy="24" r="2.5"/><circle cx="30" cy="60" r="2"/></g><path d="M118 28l14 20" stroke="var(--or)" stroke-width="1" opacity=".6"/>'
+  };
+  function sceneVide(titre, sous) {
+    const d = el("div", { class: "scene-vide" });
+    d.innerHTML = `<svg viewBox="0 0 160 100" aria-hidden="true" fill="none" stroke="var(--bleu)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SCENES[window.lireApparence().motif || ""] || SCENES[""]}</svg>`;
+    d.append(el("b", null, titre), el("span", null, sous));
+    return d;
+  }
   function vueJourListe(ev, ligne) {
     const iso = jourCalendrier, auj = enIso(aujourdhui());
     const tous = (ev[iso] || []).slice();
@@ -7687,11 +7806,13 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     // aujourd'hui : un repère « maintenant » entre ce qui est passé et ce qui vient
     const maint = iso === auj ? new Date().getHours() * 60 + new Date().getMinutes() : null;
     let repere = maint === null;
+    const suivant = maint === null ? null : avec.find((e) => !e.fait && enMinutes(e.heure) > maint);
+    const texteRepere = maint === null ? "" : enHeure(maint) + (suivant ? ` · suite dans ${enDuree(enMinutes(suivant.heure) - maint)}` : avec.length ? " · plus rien ensuite" : "");
     avec.forEach((e) => {
-      if (!repere && (enMinutes(e.heure) || 0) + (+e.duree || 0) > maint) { repere = true; liste.append(el("div", { class: "jour-liste-maintenant" }, "maintenant")); }
+      if (!repere && (enMinutes(e.heure) || 0) + (+e.duree || 0) > maint) { repere = true; liste.append(el("div", { class: "jour-liste-maintenant" }, texteRepere)); }
       liste.append(ligne(e));
     });
-    if (!repere && avec.length) liste.append(el("div", { class: "jour-liste-maintenant" }, "maintenant"));
+    if (!repere && avec.length) liste.append(el("div", { class: "jour-liste-maintenant" }, texteRepere));
     const d = versDate(iso);
     return el("div", { class: "jour-liste" + (jourTravaille(iso) ? "" : " repos") },
       el("div", { class: "jour-liste-tete" },
@@ -7702,7 +7823,9 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
           el("b", null, d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))),
         el("button", { type: "button", class: "jl-fleche", "aria-label": "Jour suivant", onclick: () => changerJourListe(1) }, "›")),
       congeDu(iso) ? el("p", { class: "conge-jour" }, `🌴 ${congeDu(iso).libelle || "Congé"}`) : null,
-      tous.length ? liste : el("p", { class: "jour-liste-vide" }, "Rien de prévu ce jour-là."),
+      tous.length ? el("div", { class: "jl-bilan" }, tous.some((e) => e.type === "tache") ? el("span", null, ((f, n) => (f === n ? "Tout est fait 🎉" : `${f} tâche${f > 1 ? "s" : ""} faite${f > 1 ? "s" : ""} sur ${n}`))(tous.filter((e) => e.type === "tache" && e.fait).length, tous.filter((e) => e.type === "tache").length)) : null,
+        chargeJour(tous, iso).pris ? el("span", { class: "jl-charge" }, el("i", { style: `--q:${Math.min(1, chargeJour(tous, iso).q).toFixed(3)}` }), `${enDuree(chargeJour(tous, iso).pris)} sur ${enDuree(chargeJour(tous, iso).total)}`) : null) : null,
+      tous.length ? liste : sceneVide(congeDu(iso) ? "Bon congé !" : jourTravaille(iso) ? "Journée libre" : "Jour de repos", "Rien de prévu ce jour-là."),
       el("button", { type: "button", class: "jour-liste-ajout", onclick: (x) => { const r = x.currentTarget.getBoundingClientRect(); menuCreation(r.left + 20, r.top - 8, iso, ""); } }, "＋ Ajouter ce jour-là"),
       el("p", { class: "aide" }, "Touchez pour ouvrir · appui long pour les actions · glissez pour changer de jour"));
   }
@@ -7892,7 +8015,7 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     indexEvenements.clear();
     const auj = enIso(aujourdhui());
     const titreMois = moisCalendrier.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    const changerMois = (n) => { moisCalendrier = new Date(moisCalendrier.getFullYear(), moisCalendrier.getMonth() + n, 1); afficherCalendrier(); };
+    const changerMois = changerMoisCalendrier;
     const semaine = modeCalendrier === "semaine" && !estTel();
     const tel = estTel(), moisCache = tel && !moisTel;
     const joursT = tel ? joursTel(ev) : null, j2 = tel ? joursT[joursT.length - 1] : null;
@@ -7900,7 +8023,7 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
     const d1 = tel ? versDate(jourCalendrier) : null, dN = tel ? versDate(j2) : null;
     const titreDeux = tel ? (d1.getMonth() === dN.getMonth() ? `${d1.getDate()}–${dN.getDate()} ${dN.toLocaleDateString("fr-FR", { month: "short" })}`
       : `${d1.getDate()} ${d1.toLocaleDateString("fr-FR", { month: "short" })}–${dN.getDate()} ${dN.toLocaleDateString("fr-FR", { month: "short" })}`) : "";
-    const changerSemaine = (n) => { const d = versDate(jourCalendrier); d.setDate(d.getDate() + 7 * n); jourCalendrier = enIso(d); moisCalendrier = new Date(d.getFullYear(), d.getMonth(), 1); afficherCalendrier(); };
+    const changerSemaine = (n) => { const d = versDate(jourCalendrier); d.setDate(d.getDate() + 7 * n); jourCalendrier = enIso(d); moisCalendrier = new Date(d.getFullYear(), d.getMonth(), 1); afficherCalendrier(); glisserAgenda($("calSemaine"), n); };
     const lundi = lundiDe(jourCalendrier), dimanche = new Date(lundi); dimanche.setDate(dimanche.getDate() + 6);
     const titreSemaine = `Semaine du ${lundi.getDate()}${lundi.getMonth() !== dimanche.getMonth() ? " " + lundi.toLocaleDateString("fr-FR", { month: "long" }) : ""} au ${dimanche.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
     $("calEntete").replaceChildren(
@@ -7939,7 +8062,9 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
       if (congeDu(iso)) classes.push("conge");
       if (iso === auj) classes.push("aujourdhui");
       if (iso === jourCalendrier) classes.push("choisi");
-      cellules.push(el("button", { type: "button", class: classes.join(" "), "data-jour": iso, "data-appui": iso,
+      const charge = Math.min(1, chargeJour(liste, iso).q);
+      if (charge) classes.push("charge");
+      cellules.push(el("button", { type: "button", style: charge ? `--q:${charge.toFixed(2)}` : null, class: classes.join(" "), "data-jour": iso, "data-appui": iso,
         ondblclick: (ev) => { if (!estTel() && !ev.target.closest(".ev")) nouvelleTache({ pour: iso }); },
         oncontextmenu: (ev) => { if (estTel() || ev.target.closest(".ev")) return; ev.preventDefault(); menuCreation(ev.clientX, ev.clientY, iso, ""); }, "aria-label": `${jour.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}, ${liste.length} élément(s)`,
         onclick: (ev) => { if (ev.currentTarget.dataset.bloque) return; jourCalendrier = iso; afficherCalendrier(); if (estTel()) $("calPanneau").scrollIntoView({ behavior: "smooth", block: "start" }); } },
@@ -7954,7 +8079,7 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
           puce.addEventListener("contextmenu", (ev) => { ev.preventDefault(); ev.stopPropagation(); ouvrirRoue(ev.clientX, ev.clientY, e, false); });
           return puce;
         }),
-        liste.length ? el("span", { class: "points" }, liste.slice(0, 4).map((e) => el("i", { style: `background:${COULEURS_CAL[e.type]}` }))) : ""));
+        liste.length ? el("span", { class: "points" }, liste.slice(0, 4).map((e) => el("i", { style: `background:${e.perso ? couleurPerso : COULEURS_CAL[e.type]}` }))) : ""));
     }
     $("calGrille").replaceChildren(...cellules);
     // vue Semaine : la grille du mois et le détail du jour laissent la place aux sept colonnes
@@ -12763,6 +12888,7 @@ html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(-
         el("div", { class: "app-apercu" }, el("span", { class: "ev rdv" }, "10:00 Rendez-vous"), el("span", { class: "ev tache" }, "11:00 Tâche"),
           el("span", { class: "ev tache perso" }, "12:30 Perso"), el("span", { class: "ev tache retard" }, "En retard"), el("span", { class: "ev dutreil" }, "Dutreil")),
         el("button", { type: "button", class: "lien-sous-champ", onclick: () => { garder({ cal: { ...window.CAL_DEFAUT } }); if (donnees) afficherTout(); } }, "↺ Couleurs d’origine de l’agenda"),
+        reglage("Style des rendez-vous et des tâches", "blocs", [["pastel", "Pastel"], ["plein", "Plein"], ["contour", "Contour"]]),
         el("h4", { class: "rubrique" }, "Fond"),
         el("div", { class: "collabs" }, [["creme", "Crème"], ["blanc", "Blanc"], ["gris", "Gris perle"], ["ivoire", "Ivoire"], ["sable", "Sable"], ["riz", "Papier de riz"], ["givre", "Givre"], ["serre", "Vert d’eau"]].map(([k, lib]) =>
           el("button", { type: "button", class: "collab" + (a.fond === k ? " choisi" : ""), onclick: () => garder({ fond: k }) }, lib))),
