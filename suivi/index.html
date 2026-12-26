@@ -147,6 +147,18 @@
     // couleurs de l'agenda (rendez-vous, tâches, Dutreil, perso, retard) : d'origine tant qu'on n'y touche pas
     const CAL_DEFAUT = { rdv: "#7d9c7c", tache: "#c9a45c", dutreil: "#6b77b0", perso: "#8b68c1", retard: "#c0504d" };
     window.CAL_DEFAUT = CAL_DEFAUT;
+    // chaque motif accorde aussi l'agenda : rendez-vous, tâches, Dutreil, perso, retard
+    const CAL_MOTIFS = {
+      guilloche: ["#8a4a63", "#b08a3c", "#4f6d63", "#6f7fa6", "#d0452f"], rayures: ["#4c5566", "#a98d5f", "#4f8088", "#8a7398", "#b8433a"], grille: ["#3d4654", "#8f98a5", "#4a7fb5", "#9a86b5", "#c8322b"],
+      montagnes: ["#3f7f9c", "#b59a62", "#5f6fa3", "#8d7bb0", "#c0504d"], vagues: ["#1f86a8", "#d98b55", "#4a6b9c", "#a576ad", "#c63f3a"], seigaiha: ["#4a5a94", "#c99a5b", "#5f8a86", "#b07aa0", "#b8342a"],
+      collines: ["#7c8440", "#cf8e4a", "#6b7f95", "#9a7196", "#b03a2a"], feuilles: ["#4f8a63", "#c99a5a", "#5f83a0", "#b9708f", "#b83a35"], eventails: ["#2c7a73", "#b8953f", "#5f6c9a", "#93719a", "#b5402f"],
+      formes: ["#1e5fc2", "#e0a92a", "#3f9a88", "#8a5fb8", "#d13b22"], arcs: ["#7f8a4a", "#d9862f", "#4f8a94", "#a06a8a", "#b8321f"], constellation: ["#7f9be0", "#d9b765", "#6fb8b0", "#b08fe0", "#e06a5f"]
+    };
+    window.calApparence = (a) => {
+      const l = CAL_MOTIFS[a.motif];
+      if (!l || Object.keys(CAL_DEFAUT).some((k) => String(a.cal[k]).toLowerCase() !== CAL_DEFAUT[k])) return a.cal;
+      return Object.fromEntries(["rdv", "tache", "dutreil", "perso", "retard"].map((k, i) => [k, l[i]]));
+    };
     // mise en page : taille, tuiles par ligne, cases de l'accueil, menu, onglets… (d'origine tant qu'on n'y touche pas)
     const PAGE_DEFAUT = { taille: 100, valider: true, tuiles: 3, accCols: 3, menu: "gauche", bas: "complet", style: "doux", coins: "arrondis", relief: "normal", largeur: "pleine", animations: "oui",
       ouverture: "accueil", masques: [], cartes: ["journee", "honoraires", "taches", "rdv", "etapes", "relancer", "dutreil"], cartesMasquees: ["etapes"] };
@@ -207,10 +219,11 @@
         if (cle === DEFAUT.texte && variable === "--ui" || cle === DEFAUT.titres && variable === "--titre") st.removeProperty(variable); else st.setProperty(variable, pol[0]);
       }
       // agenda : variables --cal-… ; la classe agenda-perso active les règles qui s'en servent
-      const calPerso = Object.keys(CAL_DEFAUT).some((k) => String(a.cal[k]).toLowerCase() !== CAL_DEFAUT[k]);
+      const cal = window.calApparence(a);   // celles du thème, sauf si on a choisi les siennes
+      const calPerso = Object.keys(CAL_DEFAUT).some((k) => String(cal[k]).toLowerCase() !== CAL_DEFAUT[k]);
       r.classList.toggle("agenda-perso", calPerso);
-      for (const k of Object.keys(CAL_DEFAUT)) { if (calPerso) st.setProperty("--cal-" + k, a.cal[k]); else st.removeProperty("--cal-" + k); }
-      if (window.majCouleursAgenda) window.majCouleursAgenda(a.cal);
+      for (const k of Object.keys(CAL_DEFAUT)) { if (calPerso) st.setProperty("--cal-" + k, cal[k]); else st.removeProperty("--cal-" + k); }
+      if (window.majCouleursAgenda) window.majCouleursAgenda(cal);
       // dossier / client : deux couleurs toujours distinctes (or et bleu par défaut)
       if (a.coulDossier) st.setProperty("--c-dossier", a.coulDossier); else st.removeProperty("--c-dossier");
       if (a.coulClient) st.setProperty("--c-client", a.coulClient); else st.removeProperty("--c-client");
@@ -2964,6 +2977,113 @@ html.anime .th-rapide { animation: descend .3s cubic-bezier(.25,1.2,.4,1); }
 nav.bas a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 nav.bas a span { transition: scale .45s ease-out; }
 html.anime nav.bas a.appuye span { scale: 1.18; }
+
+/* ================= téléphone : le bandeau tient sur une seule ligne ================= */
+.qui-initiale { display: none; }
+#btnChercheTel, #btnFermerRecherche { display: none; }
+@media (max-width: 900px) {
+  .entete-int, html.doux .entete-int { flex-wrap: nowrap; gap: 6px; min-height: 0; padding: 7px 12px 8px 14px; }
+  .entete-int > div:first-child:not(.entete-recherche) { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; flex: 1 1 0; min-width: 0; }
+  .entete h1, html.doux .entete h1 { order: 1; flex: 0 1 auto; min-width: 0; font-size: 20px; line-height: 1.25; }
+  .etat-sync { order: 0; margin: 0; flex: none; padding: 12px 8px 12px 0; }
+  .etat-sync i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .etat-sync:not(.erreur) #etatSyncTexte { display: none; }
+  .etat-sync.erreur { order: 3; flex: 1 0 100%; padding: 0 0 2px; font-size: 11.5px; }   /* un problème reste écrit en toutes lettres */
+  .btn-qui { order: 2; margin: 0 0 0 4px; border: 0; background: none; padding: 5px; flex: none; }
+  .qui-texte { display: none; }
+  .qui-initiale { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--barre-discret) 26%, transparent); color: var(--barre-texte); font: 600 13.5px/1 var(--ui); font-style: normal; }
+  .btn-qui.autre .qui-initiale { background: var(--barre-discret); color: var(--barre); }
+  .entete .icone { width: 38px; height: 38px; display: grid; place-items: center; }
+  .entete .btn-eclair { display: none !important; }
+  .entete .entete-recherche { display: none; }
+  .entete #btnChercheTel { display: grid; position: relative; }
+  body.filtres-actifs #btnChercheTel::after { content: ""; position: absolute; right: 7px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--barre-discret); box-shadow: 0 0 0 2px var(--barre); }
+  body.recherche-ouverte .entete-int > *:not(.entete-recherche) { display: none !important; }
+  body.recherche-ouverte .entete .entete-recherche { display: flex; align-items: center; gap: 6px; flex: 1; width: 100%; }
+  html.doux .entete-recherche input { padding: 8px 14px; height: 38px; }
+  .entete-recherche .btn-filtres { height: 38px; }
+  #btnFermerRecherche { display: grid; font-size: 22px; line-height: 1; }
+  html.anime body.recherche-ouverte .entete-recherche { animation: deplie-recherche .24s cubic-bezier(.2,.8,.2,1); }
+  html.doux:not(.coins-droits) .entete { border-radius: 0 0 18px 18px; }
+}
+@keyframes deplie-recherche { from { transform: translateX(40px); opacity: 0; } }
+
+/* ================= agenda : accordé au thème ================= */
+/* une bande aux couleurs du thème porte les jours, avec son motif */
+html.doux .semaine { position: relative; border-top: 0; }
+html.doux .semaine::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 48px; background: var(--barre); border-radius: 14px; }
+html.doux.a-motif .semaine::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 48px; background: var(--motif); opacity: .75; border-radius: 14px; pointer-events: none; }
+html.doux[data-motif="formes"] .semaine::after, html.doux[data-motif="formes"] .jour-liste-tete::after { opacity: .35 !important; }
+html.coins-droits .semaine::before, html.coins-droits .semaine::after { border-radius: 0 !important; }
+html.doux .semaine .semaine-tete { position: relative; z-index: 1; height: 48px; box-sizing: border-box; background: none; box-shadow: none; color: var(--barre-texte); }
+html.doux .semaine-tete span { color: color-mix(in srgb, var(--barre-texte) 78%, transparent); }
+html.doux .semaine-tete b { color: var(--barre-texte); font: 600 20px/1.1 var(--titre); font-variant-numeric: lining-nums; }
+html.doux .semaine-col.aujourdhui .semaine-tete b { background: var(--barre-discret); color: var(--barre); border-radius: 999px; min-width: 32px; padding: 4px 8px; text-align: center; box-sizing: border-box; }
+html.coins-droits.doux .semaine-col.aujourdhui .semaine-tete b { border-radius: 0; }
+html.doux .semaine-col.choisi .semaine-tete { box-shadow: none; }
+html.doux .semaine-col.choisi:not(.aujourdhui) .semaine-tete b { box-shadow: 0 2px 0 var(--barre-discret); border-radius: 0; }
+html.doux .semaine-col { border-left-color: color-mix(in srgb, var(--bordure) 70%, transparent); }
+html.doux .semaine-axe-col + .semaine-col { border-left-color: transparent; }
+html.doux .semaine-col.aujourdhui { background: color-mix(in srgb, var(--or) 5%, transparent); }
+html.doux .semaine-sans-heure { border-bottom-color: color-mix(in srgb, var(--bordure) 60%, transparent) !important; }
+/* heures creuses : un voile uni plutôt que des hachures ; lignes d'heures plus légères */
+html.doux .frise-repos { background: color-mix(in srgb, var(--bleu) 5%, transparent) !important; }
+html.doux .frise-heure { border-top-color: color-mix(in srgb, var(--bordure) 65%, transparent); }
+html.doux .semaine-axe span, html.doux .frise-heure span { font-weight: 500; }
+/* l'heure qu'il est */
+html.doux .frise-maintenant { border-top: 2px solid var(--or); animation: none !important; }
+html.doux .frise-maintenant::before { background: var(--or); width: 10px; height: 10px; border-radius: 50%; top: -6px; left: -5px; }
+html.doux .jour-liste-maintenant { color: var(--or); animation: none !important; }
+html.doux .jour-liste-maintenant::before, html.doux .jour-liste-maintenant::after { background: var(--or); }
+@media (prefers-reduced-motion: no-preference) { html.anime-plus .frise-maintenant::before { --oc: var(--or); animation: onde 2.2s ease-out infinite; } }
+/* rendez-vous et tâches : un aplat pastel et une barre franche */
+.frise-bloc, .ev, .cal-element { --e: var(--cal-tache, #c9a45c); }
+.frise-bloc.f-rdv, .ev.rdv { --e: var(--cal-rdv, #7d9c7c); }
+.frise-bloc.f-dutreil, .ev.dutreil { --e: var(--cal-dutreil, #6b77b0); }
+.frise-bloc.retard, .ev.retard { --e: var(--cal-retard, #c0504d); }
+.frise-bloc.perso, .ev.perso { --e: var(--cal-perso, #8b68c1); }
+html.doux:root:root:root .frise-bloc, html.doux:root:root:root :is(.cal-jour, .semaine-sans-heure) .ev { border: 0 !important; border-left: 4px solid var(--e) !important; background: color-mix(in srgb, var(--e) 20%, var(--carte)) !important; color: color-mix(in srgb, var(--e) 38%, var(--texte)) !important; }
+html.doux:root:root:root .frise-bloc.f-rdv { background: color-mix(in srgb, var(--e) 30%, var(--carte)) !important; }
+html.doux:not(.relief-plat) .frise-bloc { box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--e) 60%, transparent); }
+html.doux:root:root:root :is(.cal-jour, .semaine-sans-heure) .ev { border-left-width: 3px !important; }
+html.doux .cal-jour .ev { display: block; width: 100%; box-sizing: border-box; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.doux .cal-jour.autre { background: color-mix(in srgb, var(--fond) 60%, var(--carte)); }
+html.doux:not(.coins-droits) .frise-bloc { border-radius: 5px 10px 10px 5px; }
+html.coins-droits :is(.frise-bloc, .ev) { border-radius: 0 !important; }
+html.doux .frise-bloc b { font-weight: 650; }
+/* mois : la rangée des jours et aujourd'hui aux couleurs du thème */
+html.doux .cal-jsem { background: var(--barre); color: color-mix(in srgb, var(--barre-texte) 85%, transparent); text-transform: capitalize; }
+html.doux .cal-jour.weekend:not(.autre) { background: color-mix(in srgb, var(--bleu) 3%, var(--carte)); }
+html.doux .cal-jour .num { font: 600 15px/1.35 var(--titre); font-variant-numeric: lining-nums; }
+html.doux .cal-jour.aujourdhui .num { background: var(--or); color: #fff; }
+/* journée en liste */
+html.doux .jour-liste-tete { background: var(--barre); color: var(--barre-texte); border-radius: 16px; padding: 5px; position: relative; isolation: isolate; overflow: hidden; }
+html.coins-droits .jour-liste-tete { border-radius: 0; }
+html.doux.a-motif .jour-liste-tete::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--motif); opacity: .75; }
+html.doux .jour-liste-tete button { background: rgba(255,255,255,.12); color: var(--barre-texte); }
+html.doux .jl-titre b { color: var(--barre-texte); font-family: var(--titre) !important; }
+html.doux .jl-titre span { color: color-mix(in srgb, var(--barre-texte) 75%, transparent); }
+html.doux .jl-titre.auj b { color: var(--barre-discret); }
+html.doux .jour-liste-tuiles .cal-element { background: color-mix(in srgb, var(--c) 13%, var(--carte)); }
+@media (max-width: 900px) {
+  html.doux .semaine.deux-jours .semaine-tete { padding: 0 24px; flex-wrap: nowrap; gap: 7px; align-items: center; }
+  html.doux .semaine.deux-jours .semaine-tete .mois-tete { flex-basis: auto; order: 3; color: color-mix(in srgb, var(--barre-texte) 65%, transparent); font-size: 12px; }
+  html.doux .semaine.deux-jours .semaine-tete b { font-size: 22px; }
+  html.doux .semaine.deux-jours .semaine-tete.coin-options { color: var(--barre-texte); padding: 0; }
+  html.doux .fleche-jours { z-index: 2; color: var(--barre-texte); top: 0; height: 48px; width: 30px; }
+  html.doux:root .semaine.deux-jours .frise-bloc { padding: 3px 6px; }
+  html.doux .cal-jour .ev { display: none; }
+  html.doux:root:root:root .semaine.deux-jours .frise-bloc.fixe { border-left-width: 6px !important; }
+  html.doux .semaine.deux-jours .frise-bloc b { font-size: 11.5px; }
+  html.doux .semaine.deux-jours .frise-bloc small { font-size: 10px; }
+}
+/* les éléments se posent à l'arrivée sur l'agenda */
+@media (prefers-reduced-motion: no-preference) {
+  html.anime-plus .vue.entree .frise-bloc { animation: surgit .42s cubic-bezier(.25,.75,.35,1) backwards; }
+  html.anime-plus .vue.entree .semaine-col:nth-child(3) .frise-bloc { animation-delay: .07s; }
+  html.anime-plus .vue.entree .semaine-col:nth-child(4) .frise-bloc { animation-delay: .12s; }
+  html.anime-plus .vue.entree .semaine-col:nth-child(n+5) .frise-bloc { animation-delay: .17s; }
+}
 @media (prefers-reduced-motion: reduce) { html.doux * { transition: none !important; } }
 </style>
 <script>/* dialogue : début */
@@ -3143,11 +3263,13 @@ html.anime nav.bas a.appuye span { scale: 1.18; }
       <a href="#simulations" data-vue="simulations" class="nav-second"><i class="ic">🧮</i> Simulations</a>
     </nav>
     <button class="btn-eclair" id="btnEclair" aria-label="Recherche éclair" title="Recherche éclair">🔍</button>
+    <button class="icone tel-seul" id="btnChercheTel" aria-label="Rechercher et filtrer" title="Rechercher"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <button class="icone" id="btnActualiserTel" aria-label="Actualiser" title="Actualiser">↻</button>
     <button class="icone" id="btnMenu" aria-label="GitHub, import et export">⋯</button>
     <div class="entete-recherche">
       <input id="rechercheTel" type="search" placeholder="Rechercher un client, une tâche, une société…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher">
       <button class="btn-filtres" id="btnFiltres" type="button">Filtres<i id="nbFiltres"></i></button>
+      <button class="icone" id="btnFermerRecherche" type="button" aria-label="Fermer la recherche">×</button>
     </div>
   </div>
 </header>
@@ -6643,7 +6765,7 @@ html.anime nav.bas a.appuye span { scale: 1.18; }
     Object.assign(COULEURS_CAL, { rdv: c.rdv, tache: c.tache, dutreil: c.dutreil });
     couleurPerso = c.perso;
   };
-  window.majCouleursAgenda(window.lireApparence().cal);
+  window.majCouleursAgenda(window.calApparence(window.lireApparence()));
   const NOMS_CAL = { rdv: "Rendez-vous", tache: "Tâches", dutreil: "Échéances Dutreil" };
 
   // tous les événements, par date : { iso: [ { type, titre, sous, ouvrir, retard } ] }
@@ -10626,7 +10748,12 @@ html.anime nav.bas a.appuye span { scale: 1.18; }
     b.hidden = !enEquipe() || !donnees;
     if (b.hidden) return;
     const vue = perimetre === "tous" ? " · toute l’équipe" : personneAffichee() !== moi() ? " · espace de " + personneAffichee() : "";
-    b.replaceChildren("👤 ", el("b", null, moi()), vue, " ▾");
+    // téléphone : une pastille avec l'initiale (celle de l'espace affiché, cerclée si ce n'est pas le sien)
+    const autre = perimetre === "tous" || personneAffichee() !== moi();
+    b.classList.toggle("autre", autre);
+    b.replaceChildren(el("i", { class: "qui-initiale", "aria-hidden": "true" }, perimetre === "tous" ? "∗" : String(personneAffichee()).trim().charAt(0).toUpperCase()),
+      el("span", { class: "qui-texte" }, "👤 ", el("b", null, moi()), vue, " ▾"));
+    b.setAttribute("aria-label", moi() + vue);
     b.title = "Qui utilise cet appareil, et quel espace afficher";
   }
   function changerPerimetre(v) {
@@ -12629,9 +12756,9 @@ html.anime nav.bas a.appuye span { scale: 1.18; }
         el("h4", { class: "rubrique" }, "Couleurs de l’agenda"),
         el("div", { class: "app-agenda" },
           [["rdv", "Rendez-vous"], ["tache", "Tâches"], ["perso", "Perso"], ["retard", "Retards"], ["dutreil", "Échéances Dutreil"]].map(([k, lib]) => {
-            const c = el("input", { type: "color", value: a.cal[k], "aria-label": lib });
-            c.addEventListener("input", () => { garder({ cal: { ...a.cal, [k]: c.value } }); if (donnees) afficherTout(); });
-            return el("label", { class: "app-couleur" }, c, el("span", null, lib, el("small", null, a.cal[k])));
+            const cal = window.calApparence(a), c = el("input", { type: "color", value: cal[k], "aria-label": lib });
+            c.addEventListener("input", () => { garder({ cal: { ...cal, [k]: c.value } }); if (donnees) afficherTout(); });
+            return el("label", { class: "app-couleur" }, c, el("span", null, lib, el("small", null, cal[k])));
           })),
         el("div", { class: "app-apercu" }, el("span", { class: "ev rdv" }, "10:00 Rendez-vous"), el("span", { class: "ev tache" }, "11:00 Tâche"),
           el("span", { class: "ev tache perso" }, "12:30 Perso"), el("span", { class: "ev tache retard" }, "En retard"), el("span", { class: "ev dutreil" }, "Dutreil")),
@@ -13054,6 +13181,16 @@ html.anime nav.bas a.appuye span { scale: 1.18; }
   const ouvrirFiltres = () => document.body.classList.add("filtres-ouverts");
   const fermerFiltres = () => { fermerSegment(); document.body.classList.remove("filtres-ouverts"); };
   $("btnFiltres").addEventListener("click", ouvrirFiltres);
+  // ---- téléphone : la recherche prend la place du titre quand on touche la loupe, et la rend en se fermant
+  const montrerRecherche = (oui) => { document.body.classList.toggle("recherche-ouverte", oui); };
+  $("btnChercheTel").addEventListener("click", () => { montrerRecherche(true); $("rechercheTel").focus(); });
+  $("btnFermerRecherche").addEventListener("click", () => {
+    if ($("rechercheTel").value) { $("rechercheTel").value = ""; $("rechercheTel").dispatchEvent(new Event("input")); }
+    $("rechercheTel").blur(); montrerRecherche(false);
+  });
+  if ($("rechercheTel").value || $("recherche").value) montrerRecherche(true);   // une recherche gardée reste visible
+  // la pastille de synchronisation dit où on en est quand on la touche
+  $("etatSync").addEventListener("click", () => { if (estTel() && !$("etatSync").classList.contains("erreur")) informer($("etatSyncTexte").textContent); });
   $("fermerFiltres").addEventListener("click", fermerFiltres);
   $("fermerFiltresHaut").addEventListener("click", fermerFiltres);
   $("voileFiltres").addEventListener("click", fermerFiltres);
