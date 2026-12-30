@@ -4365,9 +4365,15 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     if (!github) return;
     etatSync("envoi", "Lecture sur GitHub…");
     try {
+      const avant = donnees && donnees.modifie;
       const { texte, sha } = await lireGithub();
       const contenu = JSON.parse(texte);
       const dossiers = Array.isArray(contenu) ? contenu : contenu.dossiers;
+      // quelque chose a été fait ici pendant la lecture (une tâche cochée…) : on fusionne, au lieu de remplacer et de le perdre
+      if (Array.isArray(dossiers) && donnees && donnees.modifie && donnees.modifie !== avant && await fusionnerAvecGithub({ texte, sha })) {
+        githubJoint(); planifierEnvoi();
+        return;
+      }
       if (!Array.isArray(dossiers)) throw { message: "Le fichier GitHub ne contient pas de dossiers." };
       const clients = (!Array.isArray(contenu) && contenu.clients) ? contenu.clients : regrouper(dossiers);
       donnees = { version: 2, dossiers, clients, importe: new Date().toISOString(), modifie: null, fichier: github.chemin, source: "github" };
@@ -4379,6 +4385,7 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
       localStorage.setItem(CLE_STOCKAGE + "-base", JSON.stringify({ dossiers: donnees.dossiers, clients: donnees.clients, ...sectionsAnnexes() }));
       localStorage.setItem(CLE_STOCKAGE, JSON.stringify(donnees));
       localStorage.setItem(CLE_STOCKAGE + "-sha", sha);
+      repartirDici();
       if (nouveaux) { donnees.modifie = new Date().toISOString(); setTimeout(envoyerGithub, 500); }  // identifiants ajoutés : on les partage
       etatSync("", "À jour avec GitHub · " + heure());
       if (pretPourAuto) setTimeout(() => { if (reparerAgenda()) afficherTout(); }, 300);
@@ -4591,15 +4598,33 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
   const pareil = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
   // listes d'éléments avec identifiant (tâches, rendez-vous) : fusionnées élément par élément,
   // pour que deux appareils qui touchent à des tâches différentes du même client gardent tous les deux leur travail
-  function fusionnerListes(b, l, r) {
+  // Une suppression l'emporte sur un simple déplacement dans l'agenda : l'agenda se recale tout seul sur les autres appareils,
+  // et ce recalage faisait revenir la tâche supprimée.
+  const memeTache = (x, y) => { const nu = ({ pour, heure, place_auto, _rang, ...t }) => JSON.stringify(Object.entries(t).sort((m, n) => (m[0] < n[0] ? -1 : 1))); return nu(x) === nu(y); };
+  const memeDossier = (x, y) => { const nu = ({ tache_agenda, ...d }) => d; return pareil(nu(x), nu(y)); };
+  // client supprimé d'un côté : il ne revient pas. Seul ce qui a été AJOUTÉ de l'autre côté entre-temps (une tâche, un rendez-vous, un texte)
+  // est gardé, dans une fiche neuve, sans les anciennes tâches ni les anciens commentaires.
+  function resteDuClient(f, b) {
+    if (!f) return null;
+    const r = { nom: f.nom };
+    let neuf = false;
+    for (const [k, v] of Object.entries(f)) {
+      if (Array.isArray(v)) {
+        const connus = new Set((b[k] || []).map((x) => x && x.id)), l = v.filter((x) => x && x.id && !connus.has(x.id));
+        if (l.length) { r[k] = l; neuf = true; }
+      } else if (["commentaire", "notes", "coordonnees"].includes(k) && String(v || "").trim() && v !== b[k]) { r[k] = v; neuf = true; }
+    }
+    return neuf ? r : null;
+  }
+  function fusionnerListes(b, l, r, meme = pareil) {
     const carte = (x) => new Map((Array.isArray(x) ? x : []).filter((e) => e && e.id).map((e) => [e.id, e]));
     const B = carte(b), L = carte(l), R = carte(r);
     const res = [];
     for (const id of new Set([...R.keys(), ...L.keys()])) {
       const eb = B.get(id), el_ = L.get(id), er = R.get(id);
       if (!eb) { res.push(el_ && er ? fusionnerObjets({}, el_, er) : (el_ || er)); continue; }   // ajouté d'un côté
-      if (!el_) { if (er && !pareil(er, eb)) res.push(er); continue; }   // supprimé ici, sauf s'il a changé ailleurs
-      if (!er) { if (!pareil(el_, eb)) res.push(el_); continue; }        // supprimé ailleurs, sauf s'il a changé ici
+      if (!el_) { if (er && !meme(er, eb)) res.push(er); continue; }   // supprimé ici, sauf s'il a changé ailleurs
+      if (!er) { if (!meme(el_, eb)) res.push(el_); continue; }        // supprimé ailleurs, sauf s'il a changé ici
       res.push(fusionnerObjets(eb, el_, er));
     }
     // éléments sans identifiant (très anciens) : on garde la version de GitHub
@@ -4629,7 +4654,7 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     const resultat = { ...r };
     for (const cle of new Set([...Object.keys(l || {}), ...Object.keys(r || {}), ...Object.keys(b || {})])) {
       if ((cle === "taches" || cle === "rdvs" || cle === "journal") && (Array.isArray((l || {})[cle]) || Array.isArray((r || {})[cle]))) {
-        resultat[cle] = fusionnerListes((b || {})[cle], (l || {})[cle], (r || {})[cle]);
+        resultat[cle] = fusionnerListes((b || {})[cle], (l || {})[cle], (r || {})[cle], cle === "taches" ? memeTache : pareil);
         continue;
       }
       resultat[cle] = pareil((l || {})[cle], (b || {})[cle]) ? (r || {})[cle] : (l || {})[cle];
@@ -4646,25 +4671,50 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
       const b = B.get(id), l = L.get(id), r = R.get(id);
       if (!b) { dossiers.push(l && r ? fusionnerObjets({}, l, r) : (l || r)); continue; }  // ajouté d'un côté
       if (!l && !r) continue;
-      if (!l) { if (!pareil(r, b)) dossiers.push(r); continue; }   // supprimé ici : sauf s'il a changé ailleurs
-      if (!r) { if (!pareil(l, b)) dossiers.push(l); continue; }   // supprimé ailleurs : sauf s'il a changé ici
+      if (!l) { if (!memeDossier(r, b)) dossiers.push(r); continue; }   // supprimé ici : sauf s'il a changé ailleurs
+      if (!r) { if (!memeDossier(l, b)) dossiers.push(l); continue; }   // supprimé ailleurs : sauf s'il a changé ici
       dossiers.push(fusionnerObjets(b, l, r));
     }
-    const clients = {};
+    const clients = {}, restes = [];
     const cb = base.clients || {}, cl = local.clients || {}, cr = distant.clients || {};
     for (const cle of new Set([...Object.keys(cr), ...Object.keys(cl)])) {
-      clients[cle] = cb[cle] ? fusionnerObjets(cb[cle], cl[cle] || cb[cle], cr[cle] || cb[cle]) : { ...(cr[cle] || {}), ...(cl[cle] || {}) };
+      if (cb[cle] && !(cl[cle] && cr[cle])) {   // supprimé (ou renommé) d'un côté
+        const reste = resteDuClient(cl[cle] || cr[cle], cb[cle]);
+        // renommé ou regroupé : ce qui a été ajouté à l'ancien nom suit le nouveau
+        const autre = cl[cle] ? cr : cl, connus = new Set((cb[cle].taches || []).concat(cb[cle].rdvs || []).map((x) => x && x.id));
+        const suite = reste && Object.keys(autre).find((k) => [...(autre[k].taches || []), ...(autre[k].rdvs || [])].some((x) => x && connus.has(x.id)));
+        if (reste) restes.push([suite || cle, reste]);
+      } else clients[cle] = fusionnerObjets(cb[cle] || {}, cl[cle] || cr[cle], cr[cle] || cl[cle]);   // ajouté des deux côtés : les tâches de chacun sont gardées
+    }
+    for (const [cle, reste] of restes) {
+      const f = clients[cle] = { ...(clients[cle] || { nom: reste.nom }) };
+      for (const [k, v] of Object.entries(reste)) if (Array.isArray(v)) f[k] = [...(f[k] || []), ...v.filter((x) => !(f[k] || []).some((y) => y.id === x.id))]; else if (!f[k]) f[k] = v;
+    }
+    // une tâche ou un rendez-vous passé à un autre client d'un côté, modifié ou coché de l'autre : une seule copie, chez le nouveau client, avec les deux changements
+    for (const sorte of ["taches", "rdvs"]) {
+      const ou = (cs) => { const m = new Map(); for (const [cle, f] of Object.entries(cs)) for (const x of (Array.isArray(f[sorte]) ? f[sorte] : [])) if (x && x.id) m.set(x.id, [cle, x]); return m; };
+      const B1 = ou(cb), L1 = ou(cl), R1 = ou(cr);
+      for (const [id, [cleL, l]] of L1) {
+        if (!R1.has(id)) continue;
+        const [cleR, r] = R1.get(id), [cleB, b] = B1.get(id) || [null, {}];
+        if (cleL === cleR) continue;
+        const cible = cleL === cleB ? cleR : cleL;
+        for (const f of Object.values(clients)) if ((f[sorte] || []).some((x) => x && x.id === id)) f[sorte] = f[sorte].filter((x) => !x || x.id !== id);
+        const f = clients[cible] = clients[cible] || { nom: ((cl[cible] || cr[cible]) || {}).nom || cible };
+        f[sorte] = [...(f[sorte] || []), fusionnerObjets(b, l, r)];
+      }
     }
     return { dossiers, clients };
   }
-  async function fusionnerAvecGithub() {
+  async function fusionnerAvecGithub(lu) {
     const base = JSON.parse(localStorage.getItem(CLE_STOCKAGE + "-base") || "null");
     if (!base) return false;
-    const { texte, sha } = await lireGithub();
+    const { texte, sha } = lu || await lireGithub();
     const contenu = JSON.parse(texte);
     const distant = { dossiers: Array.isArray(contenu) ? contenu : contenu.dossiers, clients: contenu.clients || {} };
     assurerIds(distant.dossiers);
     migrerTypes(distant.dossiers);
+    const copieBase = JSON.stringify({ ...(Array.isArray(contenu) ? {} : contenu), ...distant });   // (avant la fusion, qui reprend ces objets)
     const resultat = fusionner(base, donnees, distant);
     donnees.dossiers = resultat.dossiers;
     donnees.clients = resultat.clients;
@@ -4688,8 +4738,13 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     appliquerAnnexes(pris);
     reparerNotes();
     setTimeout(() => { if (reparerAgenda()) afficherTout(); }, 300);   // après une fusion : doublons et chevauchements
+    // ce qu'on vient de lire devient le point de départ de la prochaine comparaison
     shaDistant = sha;
+    localStorage.setItem(CLE_STOCKAGE + "-sha", sha);
+    localStorage.setItem(CLE_STOCKAGE + "-base", copieBase);
+    donnees.modifie = donnees.modifie || new Date().toISOString();
     localStorage.setItem(CLE_STOCKAGE, JSON.stringify(donnees));
+    repartirDici();
     afficherTout();
     return true;
   }
@@ -4702,7 +4757,7 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     try {
       let sha = shaDistant;
       if (forcer) sha = (await lireGithub()).sha;  // écraser : on prend la version actuelle comme base
-      const contenu = contenuComplet();
+      const contenu = contenuComplet(), modifieEnvoye = donnees.modifie;
       const r = await fetch(adresseFichier(), {
         method: "PUT", headers: { ...entetes(), "Content-Type": "application/json" },
         body: JSON.stringify({ message: "Mise à jour depuis le téléphone", content: versBase64(contenu), sha, branch: github.branche })
@@ -4721,10 +4776,13 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
       const resultat = await r.json();
       shaDistant = resultat.content.sha;
       localStorage.setItem(CLE_STOCKAGE + "-sha", shaDistant);
-      localStorage.setItem(CLE_STOCKAGE + "-base", JSON.stringify({ dossiers: donnees.dossiers, clients: donnees.clients, ...sectionsAnnexes() }));
-      donnees.modifie = null;
+      // le point de départ est ce qui a été ENVOYÉ : ce qui a changé ici pendant l'envoi (une tâche cochée…) reste à envoyer
+      localStorage.setItem(CLE_STOCKAGE + "-base", JSON.stringify(JSON.parse(contenu)));
+      const encore = donnees.modifie !== modifieEnvoye;
+      if (!encore) donnees.modifie = null;
       localStorage.setItem(CLE_STOCKAGE, JSON.stringify(donnees));
       etatSync("", "Enregistré sur GitHub · " + heure());
+      if (encore) planifierEnvoi();
       clearTimeout(minuteurReessai); essaisEnvoi = 0;
       majAlerte();
       githubJoint();
@@ -4957,6 +5015,8 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
   const pileAnnuler = [];
   let etatCourant = null, sansPile = false, dernierePhoto = 0;
   const photographier = () => JSON.stringify({ dossiers: donnees.dossiers, clients: donnees.clients, ...sectionsAnnexes() });
+  // la version d'un autre appareil vient d'arriver : « Annuler » repart d'ici (sinon il déferait aussi le travail des autres)
+  function repartirDici() { pileAnnuler.length = 0; etatCourant = photographier(); }
   function annulerDerniere() {
     if (!donnees || !pileAnnuler.length) { informer("Rien à annuler."); return; }
     const avant = JSON.parse(pileAnnuler.pop());
@@ -7980,37 +8040,8 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
               choix("dureeRdv", "Durée d’un rendez-vous", [30, 45, 60, 90, 120], "min"),
               el("label", { class: "auto-choix", title: "Quand un dossier reçoit un rendez-vous, sa tâche se place ce nombre de jours travaillés avant, épinglée 📌 : elle ne bouge plus avec le tri automatique." }, el("span", null, "Tâche du dossier avant son rendez-vous"),
                 el("select", { onchange: (e) => poser("avantRdv", Number(e.target.value)) }, [0, 1, 2, 3, 4, 5, 7, 10].map((v) => el("option", { value: v, selected: Number(A.avantRdv) === v }, v ? `${v} jour${v > 1 ? "s" : ""} avant, épinglée 📌` : "Ne pas la déplacer"))))),
-            interrupteur("dossiers", "Mettre dans l’agenda les dossiers « À faire » qui me sont attribués", "Selon les règles ci-dessous, nature par nature. Les rendez-vous et les tâches 📌 ne bougent jamais."),
             interrupteur("effacerSortie", "Effacer la tâche quand le dossier quitte « À faire »", "Passé en attente, terminé, sans suite ou archivé : sa tâche automatique (si elle n’est pas faite) disparaît, et l’agenda se resserre. Les tâches créées à la main sont gardées."),
-            el("label", { class: "auto-choix" }, el("span", null, "Mon nom dans les collaborateurs"),
-              el("input", { type: "text", value: /^moi$/i.test(String(A.moi || "").trim()) || !A.moi ? horairesPour || titulaire() : A.moi, onchange: (e) => poser("moi", e.target.value.trim()) })),
-            // les règles, une par nature
-            el("div", { class: "regles" }, ...(A.regles || []).map((r, k) => {
-              const majRegle = (champ, val) => { const l = (A.regles || []).map((x, j) => (j === k ? { ...x, [champ]: val } : x)); poser("regles", l); };
-              const naturesProposees = [...new Set([...naturesConnues(), r.nature].filter(Boolean))];
-              return el("div", { class: "regle" },
-                el("div", { class: "regle-ligne" }, el("span", { class: "regle-mot" }, "Si la nature est"),
-                  el("select", { onchange: (e) => majRegle("nature", e.target.value) }, naturesProposees.map((n) => el("option", { value: n, selected: n === r.nature }, n))),
-                  el("button", { type: "button", class: "regle-retirer", "aria-label": "Retirer la règle", onclick: () => poser("regles", (A.regles || []).filter((x, j) => j !== k)) }, "✕")),
-                el("div", { class: "regle-ligne" }, el("span", { class: "regle-mot" }, "mettre dans l’agenda"),
-                  el("select", { onchange: (e) => majRegle("texte", e.target.value) },
-                    el("option", { value: "tache", selected: r.texte !== "libelle" }, "la tâche du dossier"), el("option", { value: "libelle", selected: r.texte === "libelle" }, "ce libellé :")),
-                  r.texte === "libelle" ? el("input", { type: "text", value: r.libelle || "", placeholder: `ex. ${r.nature} à préparer`, onchange: (e) => majRegle("libelle", e.target.value) }) : null),
-                el("div", { class: "regle-ligne" }, el("span", { class: "regle-mot" }, "pour une durée de"),
-                  el("select", { onchange: (e) => majRegle("duree", Number(e.target.value)) }, [30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 480].map((v) =>
-                    el("option", { value: v, selected: Number(r.duree) === v }, v < 60 ? `${v} min` : `${Math.floor(v / 60)} h${v % 60 ? " " + (v % 60) : ""}`))),
-                  el("label", { class: "regle-prio" }, el("input", { type: "checkbox", checked: !!r.prio, onchange: (e) => majRegle("prio", e.target.checked) }), "prioritaire")),
-                r.prio ? el("small", { class: "regle-note" }, "Prioritaire : placée dès le premier créneau libre, devant les autres tâches, qui se décalent. Jamais devant un rendez-vous ou une tâche 📌.") : null);
-            })),
-            el("button", { type: "button", class: "bouton-discret", onclick: () => {
-              const prises = new Set((A.regles || []).map((r) => r.nature));
-              const libre = naturesConnues().find((n) => !prises.has(n)) || "Analyse";
-              poser("regles", [...(A.regles || []), { nature: libre, texte: "tache", libelle: "", duree: 60, prio: false }]);
-            } }, "＋ Ajouter une règle"),
-            el("label", { class: "auto-choix" }, el("span", null, "Pour les autres natures"),
-              el("select", { onchange: (e) => poser("autres", e.target.value) },
-                el("option", { value: "tache", selected: A.autres !== "non" }, "la tâche du dossier, durée d’une tâche"),
-                el("option", { value: "non", selected: A.autres === "non" }, "ne pas mettre dans l’agenda"))));
+          );
         })(),
         el("h4", { class: "rubrique" }, "Congés et jours off"),
         el("div", { class: "agenda-conges" }, (b.conges || []).length ? b.conges.slice().sort((x, y) => x.du.localeCompare(y.du)).map((c) => el("div", { class: "agenda-conge" },
@@ -11202,8 +11233,8 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     marge: 0,             // minutes laissées libres entre deux éléments
     pas: 15,              // arrondi des heures proposées (minutes)
     dureeTache: 30, dureeRdv: 60,
-    dossiers: false,      // un dossier « À faire » qui m'est attribué devient une tâche dans l'agenda (coupé par défaut depuis décembre 2026)
-    moi: "",              // mon nom dans les collaborateurs (vide : mon nom dans l'équipe, Yvan pour le titulaire)
+    dossiers: false,      // (ancienne création automatique de tâches, retirée : reste à « non » pour les anciennes versions)
+    moi: "",
     dureeDossier: 120,    // (ancien réglage, repris dans les règles)
     // règles par nature : quelle tâche, quelle durée, prioritaire ou non
     //   texte : "tache" (la tâche du dossier, sinon « Nature à faire ») ou "libelle" (le libellé indiqué)
@@ -11419,9 +11450,7 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     }
     return bilan;
   }
-  // Un dossier au statut « À faire » dont je suis collaborateur reçoit une tâche, posée à la suite dans l'agenda :
-  // sa tâche (« Envoyer le projet ») ou, à défaut, « Analyse à faire », « Acte à faire »… Durée réglable (2 h par défaut),
-  // non figée : elle se décale comme les autres. Rien n'est recréé tant qu'une tâche ouverte existe pour ce dossier.
+  // (Un dossier « À faire » ne crée plus de tâche : cette création automatique a été retirée en décembre 2026.)
   let planifEnCours = false;
   // un dossier qui n'est plus « À faire » (autre statut, ou archivé) : on efface sa tâche automatique non faite
   function effacerTachesSorties() {
@@ -11447,10 +11476,10 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
     for (const p of equipe()) n += pourPersonne(p, () => planifierDossiersPour(silencieux || p !== moi())) || 0;
     return n;
   }
-  // une fois (et de nouveau si un vieil appareil remet l'ancien réglage) : la création automatique est coupée pour toute l'équipe ;
-  // elle reste réactivable dans Horaires et congés (la marque « autoDossiersCoupe » garde la trace qu'on l'a coupée)
+  // les appareils qui ont encore une ancienne version lisent ce réglage : on le coupe pour toute l'équipe
   function couperTachesAutoDossiers() {
-    if (reglagesAgenda.autoDossiersCoupe) return;
+    const allume = (h) => !!(h && h.auto && h.auto.dossiers);
+    if (reglagesAgenda.autoDossiersCoupe && !allume(reglagesAgenda) && !Object.values(reglagesAgenda.personnes || {}).some(allume)) return;
     reglagesAgenda.auto = { ...(reglagesAgenda.auto || {}), dossiers: false };
     const pers = { ...(reglagesAgenda.personnes || {}) };
     for (const [n, h] of Object.entries(pers)) pers[n] = { ...h, auto: { ...((h && h.auto) || {}), dossiers: false } };
@@ -11459,52 +11488,14 @@ html.doux .cal-jour.charge:not(.conge) { background: color-mix(in srgb, var(--or
   }
   function planifierDossiersPour(silencieux) {
     couperTachesAutoDossiers();
-    const A = auto();
     if (!planifEnCours && donnees) {
       planifEnCours = true;
       let effaces = 0;
       try { effaces = effacerTachesSorties(); } finally { planifEnCours = false; }
       if (effaces && !silencieux) setTimeout(() => informer(effaces > 1 ? `${effaces} tâches de dossiers sortis de « À faire » effacées de l’agenda.` : "La tâche du dossier sorti de « À faire » est effacée de l’agenda."), 120);
-      if (effaces && !(A.dossiers && String(A.moi || "").trim())) return effaces;
+      return effaces;
     }
-    if (planifEnCours || !donnees || !A.dossiers || !String(A.moi || "").trim()) return 0;
-    planifEnCours = true;
-    const moi = cleClient(A.moi);
-    let crees = 0;
-    const jours = [], ids = [];
-    try {
-      for (const d of donnees.dossiers) {
-        const concerne = !d.archives && etapeDe(d) === "2" && d.client && d.id && collabsDe(d).some((c) => cleClient(c) === moi);
-        // un dossier qui sort de « À faire » (ou qui ne m'est plus attribué) pourra de nouveau recevoir une tâche s'il y revient
-        if (!concerne) { if (d.tache_agenda) delete d.tache_agenda; continue; }
-        // une seule tâche automatique par passage en « À faire » : si vous la supprimez ou la cochez, elle ne revient pas
-        if (d.tache_agenda) continue;
-        if (tachesDe(d.client).some((t) => !t.fait && t.dossier === d.id)) { d.tache_agenda = "existante"; continue; }   // il a déjà une tâche
-        const nature = sansNumero(d.type) === "Sans type" ? "Dossier" : sansNumero(d.type);
-        const regle = (A.regles || []).find((r) => r.nature && sansAccents(r.nature) === sansAccents(nature));
-        if (!regle && A.autres === "non") continue;            // nature sans règle : pas dans l'agenda
-        const texte = regle && regle.texte === "libelle" && String(regle.libelle || "").trim()
-          ? String(regle.libelle).trim() : (String(d.tache || "").trim() || `${nature} à faire`);
-        const duree = String(regle ? (Number(regle.duree) || 120) : (Number(A.dureeTache) || DUREE_TACHE));
-        const prio = !!(regle && regle.prio);
-        // prioritaire : au premier jour travaillé, devant les autres tâches (qui se décalent) ; sinon à la suite
-        let jour, heure;
-        if (prio) { jour = jourTravaille(enIso(aujourdhui())) ? enIso(aujourdhui()) : jourOuvreSuivant(enIso(aujourdhui())); heure = ""; }
-        else [jour, heure] = premierCreneau(duree);
-        const avRdv = creneauAvantRdv(d, duree);      // le dossier a déjà son rendez-vous : la tâche se pose avant lui, épinglée
-        if (avRdv) [jour, heure] = avRdv;
-        const id = nouvelId();
-        d.tache_agenda = id;
-        majTaches(d.client, (l) => [...l, { id, texte, pour: jour, heure, duree, fait: null, cree: new Date().toISOString(), ...(avRdv ? { fixe: true, avant_rdv: d.rdv } : prio ? { prio: true } : {}),
-          dossier: d.id, dossier_libelle: [d.tache, nature].filter(Boolean).join(" – "), auto: true }]);
-        if (jour) jours.push(jour);
-        ids.push(id);
-        crees++;
-      }
-      if (crees) apresAgenda(jours, null, ids);
-    } finally { planifEnCours = false; }
-    if (crees && !silencieux) setTimeout(() => informer((crees > 1 ? `${crees} dossiers à faire ont reçu leur tâche dans l’agenda.` : "1 dossier à faire a reçu sa tâche dans l’agenda.")), 60);
-    return crees;
+    return 0;
   }
 
   // passe une tâche en prioritaire (ou non) : elle prend le premier créneau libre, devant les autres tâches qui se décalent
